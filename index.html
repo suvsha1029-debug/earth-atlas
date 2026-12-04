@@ -7,8 +7,10 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ijc2IDc2IDQ0OCA0NDgiIGZpbGw9Im5vbmUiIGNvbG9yPSIjZDdiZThjIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICA8dGl0bGU+QXRsYXMgU2hhZGVyPC90aXRsZT4KICA8Y2lyY2xlIGNsYXNzPSJoZWxpeC1yaW5nIiBwYXRoTGVuZ3RoPSIxMDAiIGN4PSIzMDAiIGN5PSIzMDAiIHI9IjIxMCIvPgogIDxwYXRoIGNsYXNzPSJoZWxpeC1mcmFtZSIgZD0ibTMwMCA5MCAyMTAgMjEwLTIxMCAyMTBMOTAgMzAwWiIvPgogIDxwYXRoIGNsYXNzPSJoZWxpeC1yYWlscyIgZD0iTTIyMCAxNzB2MjYwbTE2MC0yNjB2MjYwIi8+CiAgPGcgY2xhc3M9ImhlbGl4LXN0cmFuZHMiPgogICAgPHBhdGggZD0iTTMwMCA5MGMtMTYgNTQtODAgOTMtODAgMTI1czQ0IDU2IDgwIDg1IDgwIDUzIDgwIDg1LTY0IDcxLTgwIDEyNSIvPgogICAgPHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjAwIDApIHNjYWxlKC0xIDEpIiBkPSJNMzAwIDkwYy0xNiA1NC04MCA5My04MCAxMjVzNDQgNTYgODAgODUgODAgNTMgODAgODUtNjQgNzEtODAgMTI1Ii8+CiAgPC9nPgo8L3N2Zz4=">
 <link rel="stylesheet" href="./src/style.css?v=85d0ad69ff">
 <link rel="stylesheet" href="./src/atlas-panels.css?v=b39eade0df">
-<link rel="stylesheet" href="./src/workbench.css?v=abbdc2b73a">
+<link rel="stylesheet" href="./src/workbench.css?v=fbb672fa9b">
 <style>/* Inline in each entry document so the mark can paint before application scripts. */
+body{-webkit-user-select:none;user-select:none}
+input:not([type]),input:is([type=text],[type=number],[type=search],[type=url],[type=email]),textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text}
 svg.helix{color:inherit;display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:12;overflow:visible}
 .helix-rails{opacity:.48;stroke-width:7}
 .helix-ring{opacity:.65}
@@ -85,7 +87,9 @@ header .brand-symbol svg path,header .brand .brand-symbol svg path{fill:none}
 <div id="pin-options" hidden><label>Pin anchor<select id="pin-kind"><option value="geo">Geographic coordinates</option><option value="land">Attach to scenario terrain</option></select></label></div>
 <div id="pin-shelf"></div><button id="show-result" hidden>Scenario inspector ↗</button></div></div>
 <section id="pin-inspector" class="instrument" hidden aria-label="Location inspector"><div class="wb-head"><strong id="pin-title">Location</strong><button id="pin-close" aria-label="Close location inspector">×</button></div>
-<button id="coord-format" aria-label="Use degrees, minutes and seconds" aria-pressed="false">DMS</button><div id="pin-location"></div><small id="pin-period"></small><table><thead><tr><th>Metric</th><th>Before</th><th>After</th><th>Change</th></tr></thead><tbody id="pin-values"></tbody></table><p id="pin-summary"></p><button id="remove-location">Remove pin</button></section>
+<button id="coord-format" aria-label="Use degrees, minutes and seconds" aria-pressed="false">DMS</button><div id="pin-location"></div>
+<label class="pin-season">Monthly weather<select id="pin-month" aria-label="Pin weather month"></select></label>
+<small id="pin-period"></small><table><thead><tr id="pin-columns"><th>Metric</th><th>Before</th><th>After</th><th>Change</th></tr></thead><tbody id="pin-values"></tbody></table><p id="pin-summary"></p><button id="remove-location">Remove pin</button></section>
 <section id="studio-result" aria-label="Terraforming results" hidden>
 <div class="result-title"><strong id="result-name"></strong><button id="result-other" hidden title="View other country">Other</button><button id="fold-result" title="Collapse inspector" aria-label="Collapse inspector">−</button><button id="clear-studio" title="Hide edits on globe" aria-label="Hide edits">×</button></div>
 <small id="result-place"></small><small id="result-boundary"></small>
@@ -214,7 +218,8 @@ header .brand-symbol svg path,header .brand .brand-symbol svg path{fill:none}
 <script defer src="./src/shorelines.js?v=4aa47d6435"></script>
 <script defer src="./src/countries.js?v=0b208774df"></script>
 <script defer src="./src/region-tools.js?v=a53dcf5b9b"></script>
-<script defer src="./src/studio-bridge.js?v=9d64212c47"></script>
-<script defer src="./src/workbench.js?v=eae147c957"></script>
+<script defer src="./src/studio-bridge.js?v=13b6d6abbc"></script>
+<script defer src="./src/pin-weather.js?v=670ac4926f"></script>
+<script defer src="./src/workbench.js?v=ce3149cbdb"></script>
 <script defer src="./src/pages.js?v=d78047c76c"></script>
 </body></html>

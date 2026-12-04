@@ -46,8 +46,9 @@ def brand(template):
 html=brand(read('atlas.html'))
 assets['terrain']=data_url(root/'terrain.jpg')
 assets['heights']=data_url(root/'heights.png')
+assets['pinNormals']='data:application/octet-stream;base64,'+b64encode((root/'pin-normals.bin').read_bytes()).decode()
 entries['assets']=json.dumps(assets,ensure_ascii=False)
-modules=['vendor/d3-array.js','vendor/d3-contour.js','atlas.js','import.js','weather.js','cartography.js','shorelines.js','countries.js','region-tools.js','studio-bridge.js','workbench.js']
+modules=['vendor/d3-array.js','vendor/d3-contour.js','atlas.js','import.js','weather.js','cartography.js','shorelines.js','countries.js','region-tools.js','studio-bridge.js','pin-weather.js','workbench.js']
 def offline_module(name):
     if name.startswith('vendor/'):
         return '/*\n'+read(name.replace('.js','-LICENSE.txt'))+'\n*/\n'+read(name)

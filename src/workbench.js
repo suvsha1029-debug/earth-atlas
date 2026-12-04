@@ -209,6 +209,16 @@ const workbench = (() => {
         return heights[i] * 256 + heights[i + 1] - 12000;
     };
     let useDMS = false;
+    const monthSelect = $('pin-month');
+    for (let month = 0; month < 12; month++) {
+        const label = new Date(2000, month, 1).toLocaleString('en', { month: 'long' });
+        monthSelect.add(new Option(label, month));
+    }
+    monthSelect.value = new Date().getMonth();
+    monthSelect.onchange = () => {
+        if (studioBridge.applied()) studioBridge.setMonth(+monthSelect.value);
+        else refresh();
+    };
     function pinCoordinates(point) {
         if (!useDMS) return coordinates(...point);
         return point
@@ -237,6 +247,7 @@ const workbench = (() => {
             state = studioBridge.current(),
             attached = attachInfo(p, state);
         const pending = studioBridge.pending();
+        if (state) monthSelect.value = state.month;
         const original = p.pos,
             current = attached
                 ? transport(original, attached.item.field.region.anchor, attached.item.at)
@@ -263,12 +274,55 @@ const workbench = (() => {
         $('pin-values').replaceChildren();
         $('pin-summary').textContent = '';
         const sides = [false, true].map((after) => (p.field ? attached : sample(original, state, after)));
-        function add(label, a, b, change) {
+        const reference = !pending && !p.field && !sides.some(Boolean);
+        $('pin-columns').hidden = reference;
+        function add(...values) {
             const row = document.createElement('tr');
-            for (const [i, v] of [label, a, b, change].entries())
-                row.append(element(i ? 'td' : 'th', v ?? '—'));
+            for (const [i, v] of values.entries()) row.append(element(i ? 'td' : 'th', v ?? '—'));
             $('pin-values').append(row);
             return row;
+        }
+        const mapped = (point, name) => {
+            const g = grids[name];
+            return g?.classes[g.data[indexAt(...point, g.width, g.height)]]?.[0];
+        };
+        if (reference) {
+            $('pin-period').textContent = 'Typical month · 1991–2020';
+            const air = add('Air temperature', '…'),
+                precip = add('Precipitation', '…'),
+                wind = add('Wind speed', '…');
+            const height = add('Elevation', '—');
+            add('Climate', mapped(original, 'climate') || '—');
+            add('Moisture', mapped(original, 'aridity') || '—');
+            const credit = element('a', 'NOAA PSL');
+            credit.href = 'https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.derived.html';
+            credit.target = '_blank';
+            credit.rel = 'noopener';
+            $('pin-summary').append(
+                credit,
+                ' · Regional averages on a roughly 2° grid. Precipitation includes snow as water.',
+            );
+            fallbackElevation(original)
+                .then((v) => {
+                    if (token === revision) height.cells[1].textContent = v + ' m';
+                })
+                .catch(() => {});
+            pinWeather
+                .sample(original, +monthSelect.value)
+                .then(({ temperature, precipitation, wind: speed }) => {
+                    if (token !== revision) return;
+                    air.cells[1].textContent = temperature.toFixed(1) + ' °C';
+                    precip.cells[1].textContent = Math.round(precipitation) + ' mm/mo';
+                    wind.cells[1].textContent = speed.toFixed(1) + ' m/s';
+                })
+                .catch(() => {
+                    if (token !== revision) return;
+                    for (const row of [air, precip, wind]) row.cells[1].textContent = '—';
+                    const retry = element('button', 'Retry');
+                    retry.onclick = refresh;
+                    $('pin-summary').replaceChildren('Monthly weather unavailable. ', retry);
+                });
+            return;
         }
         const vacated = !p.field && sides[0] && !sides[1];
         const both = sides.every(Boolean);
@@ -324,10 +378,6 @@ const workbench = (() => {
             );
         });
         add('Downwind', ...directions, both ? (directions[0] === directions[1] ? 'Same' : 'Turned') : '—');
-        const mapped = (p, name) => {
-            const g = grids[name];
-            return g?.classes[g.data[indexAt(...p, g.width, g.height)]]?.[0];
-        };
         const zoneRows = ['climate', 'aridity'].map((k) =>
             add(
                 k === 'climate' ? 'Climate' : 'Moisture',

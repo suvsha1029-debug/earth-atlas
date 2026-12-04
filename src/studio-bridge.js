@@ -499,6 +499,7 @@ const studioBridge = (() => {
         minimumZoom,
         selectAtlas,
         applied: () => !!state,
+        setMonth: (month) => update({ month }),
         current: () => (calculating ? null : state),
         pending: () => calculating,
         attachedHit: (x, y) =>
