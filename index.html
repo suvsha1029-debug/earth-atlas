@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earth Atlas · little climate</title>
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5M4 15v5h5"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></symbol>
+<symbol id="cloud" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.7-9 6 6 0 0 1 11.6 1 4 4 0 1 1 .1 8Z"/></symbol>
+<symbol id="day" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 1 0 18Z"/></symbol>
+<symbol id="spin" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5m0-11v6h-6"/></symbol>
+<symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+<symbol id="stack" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5Zm0 5 10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+</svg>
+<main>
+<canvas id="stars" aria-hidden="true"></canvas>
+<canvas id="earth" tabindex="0" aria-label="Interactive globe. Arrow keys rotate, plus and minus zoom, Enter inspects the center."></canvas>
+<span id="marker" hidden></span>
+<header>
+<svg class="logo" viewBox="0 0 40 40"><g transform="rotate(-32 20 20)"><circle cx="20" cy="20" r="15"/><ellipse cx="20" cy="20" rx="15" ry="9.5"/><ellipse cx="20" cy="20" rx="15" ry="4"/></g></svg>
+<b>little climate</b><span class="title">Earth Atlas</span>
+<button id="help" class="glass" aria-label="Data and guide"><svg><use href="#info"/></svg><span>Data & guide</span></button>
+<button id="full" class="glass round" aria-label="Toggle fullscreen" title="Fullscreen"><svg><use href="#expand"/></svg></button>
+</header>
+<aside>
+<div id="regionBox" class="glass"><svg><use href="#globe"/></svg><select id="regions" aria-label="Fly to a region"></select><svg><use href="#down"/></svg></div>
+<section>
+<div class="heading"><svg><use href="#stack"/></svg> Map layers</div>
+<div id="layers"></div>
+</section>
+</aside>
+<details id="key" class="glass" hidden><summary>Legend <svg><use href="#down"/></svg></summary><div id="legend"></div><label>Opacity <input type="range" id="opacity" min="15" max="100" value="88"></label></details>
+<div id="point" hidden class="glass" aria-live="polite"><button id="clear" aria-label="Clear pin"><svg><use href="#x"/></svg></button><div class="heading">Pinned location</div><strong id="coords"></strong><div id="readings"></div></div>
+<div id="zoom" class="glass">
+<button id="plus" aria-label="Zoom in" title="Zoom in">+</button><button id="minus" aria-label="Zoom out" title="Zoom out">−</button>
+<button id="home" title="Reset view" aria-label="Reset view"><svg><use href="#globe"/></svg></button></div>
+<footer>
+<button id="position" aria-label="Go to coordinates" title="Go to coordinates"><svg><use href="#target"/></svg><span><span id="center"></span><small id="alt"></small></span></button>
+<div class="glass" id="effects">
+<button id="clouds" aria-pressed="true"><svg><use href="#cloud"/></svg>Clouds</button>
+<button id="sun" aria-pressed="false"><svg><use href="#day"/></svg>Day / night</button>
+<button id="rotate" aria-pressed="false"><svg><use href="#spin"/></svg>Auto-rotate</button>
+</div>
+<button id="credit"></button>
+</footer>
+<div id="status" role="status">Preparing Earth imagery…</div>
+</main>
+<dialog id="guide"><button class="close" aria-label="Close">×</button>
+<h2>Explore Earth</h2><p>Drag to rotate, scroll or pinch to zoom, and click to read a location. Double-click to zoom in. Click the camera coordinates to enter your own. With the globe focused, use the arrow keys, +, −, Enter and Home. Escape clears a pin.</p>
+<p>Region names are shortcuts to overlapping views. The atlas draws no political boundaries and assigns no territory to a country. The globe uses a spherical Earth. Altitude is an approximate camera height.</p>
+<h3>Imagery & light</h3><p>September 2004 natural-colour surface composite with shaded relief, rendered at 8192 × 4096. The separate cloud layer depicts a historical composite. <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/" target="_blank" rel="noopener noreferrer">NASA Blue Marble Next Generation</a> · <a href="https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/" target="_blank" rel="noopener noreferrer">NASA Blue Marble cloud mosaic</a>.</p>
+<p>Light, ocean reflections and atmospheric haze are simulated. Day / night approximates the Sun’s position from your device clock. Clouds fade as you approach the surface. Both effects are available in Satellite view.</p>
+<h3>Climate zones</h3><p>The 1991–2020 Köppen–Geiger map groups temperature and precipitation patterns into 30 land climate classes. The atlas preserves the class IDs and colours of the published 0.1° grid and shortens the labels. <a href="https://doi.org/10.1038/s41597-023-02549-6" target="_blank" rel="noopener noreferrer">Beck et al. (2023)</a> · <a href="https://www.gloh2o.org/koppen/" target="_blank" rel="noopener noreferrer">GloH2O</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.</p>
+<h3>Aridity</h3><p>Annual precipitation divided by annual reference evapotranspiration, averaged over 1970–2000. The atlas samples the published index at 0.1° intervals. <a href="https://doi.org/10.6084/m9.figshare.7504448" target="_blank" rel="noopener noreferrer">Global Aridity Index v3.1</a> · <a href="https://doi.org/10.1038/s41597-022-01493-1" target="_blank" rel="noopener noreferrer">Zomer, Xu and Trabucco (2022)</a>.</p><p>The index thresholds used here are below 0.05 for hyper-arid, 0.05 to below 0.20 for arid, 0.20 to below 0.50 for semi-arid, 0.50 to below 0.65 for dry subhumid, and 0.65 or above for humid. Zero and missing source values are left unclassified, including open water. The dataset provider specifies non-commercial use.</p>
+<p>Readings describe long-term conditions in the selected grid cell. The layers can have different periods and coastlines. Blank areas have no classification. These overviews cannot resolve local conditions or provide a weather forecast.</p>
+<details><summary>Import a Köppen–Geiger grid</summary><p>Use a global, north-up longitude/latitude Beck GeoTIFF (decoder requires internet), or a JSON object with width, height and data in row order from 180° W, 90° N. Use IDs 1–30, with 0 for missing cells. Reload the page to restore the bundled grid.</p><input id="importGrid" type="file" accept=".tif,.tiff,.json"><p id="importMessage" role="status"></p></details>
+<p id="renderer"></p></dialog>
+<dialog id="jump"><button class="close" aria-label="Close">×</button><h2>Go to coordinates</h2><form id="form">
+<label>Latitude <input id="lat" type="number" step="any" required min="-90" max="90"></label>
+<label>Longitude <input id="lon" type="number" step="any" required min="-180" max="180"></label>
+<button class="glass" type="submit">Show location</button></form></dialog>
+<script defer src="./src/render.js"></script>
+<script defer src="./src/atlas.js"></script>
+<script defer src="./src/import.js"></script>
+<script defer src="./src/pages.js"></script>
+</body></html>

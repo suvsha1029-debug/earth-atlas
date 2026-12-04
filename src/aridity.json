@@ -1,0 +1,8 @@
+[
+  null,
+  ["HA", "Hyper-arid", "#b97543"],
+  ["AR", "Arid", "#e3ae67"],
+  ["SA", "Semi-arid", "#dfcf83"],
+  ["DS", "Dry subhumid", "#88bc8b"],
+  ["HU", "Humid", "#399d9a"]
+]

@@ -1,0 +1,13 @@
+Köppen–Geiger climate classification · 1991–2020 · GloH2O v3
+
+Beck et al. (2023), High-resolution (1 km) Köppen-Geiger maps for 1901–2099 based on constrained CMIP6 projections, Scientific Data 10, 724.
+https://doi.org/10.1038/s41597-023-02549-6
+CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
+Data and legend · https://www.gloh2o.org/koppen/
+Archive · https://ndownloader.figshare.com/files/61012822
+Member · 1991_2020/koppen_geiger_0p1.tif
+GeoTIFF SHA-256 · 59b749fe6711e72c720ff903044eb0efb4373524ee434740ed7384a0284c155b
+
+climate.png preserves every integer class ID in the published 0.1° GeoTIFF as an 8-bit grayscale value. It covers the world on a WGS 84 grid of 3600 columns by 1800 rows, from west to east and north to south. The first cell is centered on 89.95° N, 179.95° W. Zero indicates no data. Read the red channel with nearest-neighbor sampling.
+
+climate.json uses each class ID as its array index. Each entry contains the published symbol, an adapted description and the original color from legend.txt.

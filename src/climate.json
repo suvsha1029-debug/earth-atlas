@@ -1,0 +1,153 @@
+[
+  null,
+  [
+    "Af",
+    "Tropical rainforest",
+    "#0000ff"
+  ],
+  [
+    "Am",
+    "Tropical monsoon",
+    "#0078ff"
+  ],
+  [
+    "Aw",
+    "Tropical savannah",
+    "#46aafa"
+  ],
+  [
+    "BWh",
+    "Hot desert",
+    "#ff0000"
+  ],
+  [
+    "BWk",
+    "Cold desert",
+    "#ff9696"
+  ],
+  [
+    "BSh",
+    "Hot steppe",
+    "#f5a500"
+  ],
+  [
+    "BSk",
+    "Cold steppe",
+    "#ffdc64"
+  ],
+  [
+    "Csa",
+    "Temperate · dry summer · hot summer",
+    "#ffff00"
+  ],
+  [
+    "Csb",
+    "Temperate · dry summer · warm summer",
+    "#c8c800"
+  ],
+  [
+    "Csc",
+    "Temperate · dry summer · cold summer",
+    "#969600"
+  ],
+  [
+    "Cwa",
+    "Temperate · dry winter · hot summer",
+    "#96ff96"
+  ],
+  [
+    "Cwb",
+    "Temperate · dry winter · warm summer",
+    "#64c864"
+  ],
+  [
+    "Cwc",
+    "Temperate · dry winter · cold summer",
+    "#329632"
+  ],
+  [
+    "Cfa",
+    "Temperate · no dry season · hot summer",
+    "#c8ff50"
+  ],
+  [
+    "Cfb",
+    "Temperate · no dry season · warm summer",
+    "#64ff50"
+  ],
+  [
+    "Cfc",
+    "Temperate · no dry season · cold summer",
+    "#32c800"
+  ],
+  [
+    "Dsa",
+    "Cold · dry summer · hot summer",
+    "#ff00ff"
+  ],
+  [
+    "Dsb",
+    "Cold · dry summer · warm summer",
+    "#c800c8"
+  ],
+  [
+    "Dsc",
+    "Cold · dry summer · cold summer",
+    "#963296"
+  ],
+  [
+    "Dsd",
+    "Cold · dry summer · very cold winter",
+    "#966496"
+  ],
+  [
+    "Dwa",
+    "Cold · dry winter · hot summer",
+    "#aaafff"
+  ],
+  [
+    "Dwb",
+    "Cold · dry winter · warm summer",
+    "#5a78dc"
+  ],
+  [
+    "Dwc",
+    "Cold · dry winter · cold summer",
+    "#4b50b4"
+  ],
+  [
+    "Dwd",
+    "Cold · dry winter · very cold winter",
+    "#320087"
+  ],
+  [
+    "Dfa",
+    "Cold · no dry season · hot summer",
+    "#00ffff"
+  ],
+  [
+    "Dfb",
+    "Cold · no dry season · warm summer",
+    "#37c8ff"
+  ],
+  [
+    "Dfc",
+    "Cold · no dry season · cold summer",
+    "#007d7d"
+  ],
+  [
+    "Dfd",
+    "Cold · no dry season · very cold winter",
+    "#00465f"
+  ],
+  [
+    "ET",
+    "Polar tundra",
+    "#b2b2b2"
+  ],
+  [
+    "EF",
+    "Polar ice cap",
+    "#666666"
+  ]
+]

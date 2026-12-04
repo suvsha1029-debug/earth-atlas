@@ -1,0 +1,47 @@
+"""Pack the atlas as a single HTML file that opens directly from disk."""
+from pathlib import Path
+from base64 import b64encode
+import json
+
+root = Path(__file__).resolve().parent
+def read(name):
+    return (root/name).read_text(encoding='utf-8')
+def link(url,label):
+    return f'<a href="{url}" target="_blank" rel="noopener noreferrer">{label}</a>'
+def paragraph(content):
+    return f'<p>{content}</p>'
+def data_url(path):
+    mime='jpeg' if path.suffix=='.jpg' else 'png'
+    return f'data:image/{mime};base64,'+b64encode(path.read_bytes()).decode('ascii')
+assets={'images':{},'classes':{'climate':json.loads(read('climate.json'))}}
+for name in ['earth.jpg','clouds.jpg','climate.png','aridity.png']:
+    path=root/name
+    if path.exists():assets['images'][path.stem]=data_url(path)
+if 'aridity' in assets['images']:
+    assets['classes']['aridity']=json.loads(read('aridity.json'))
+nasa=link('https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/','NASA Blue Marble Next Generation')
+cloud=link('https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/','NASA Blue Marble cloud mosaic')
+beck=link('https://doi.org/10.1038/s41597-023-02549-6','Beck et al. (2023)')
+kg=link('https://www.gloh2o.org/koppen/','GloH2O')
+lic=link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')
+ai=link('https://doi.org/10.6084/m9.figshare.7504448','Global Aridity Index v3.1')
+paper=link('https://doi.org/10.1038/s41597-022-01493-1','Zomer, Xu and Trabucco (2022)')
+entries={
+    'css':read('style.css'),'renderer':read('render.js'),'app':read('atlas.js')+read('import.js')+'\nboot().catch(reportBootError);',
+    'assets':json.dumps(assets,ensure_ascii=False),'shader':json.dumps(read('shader.glsl')),
+    'imagery':paragraph(f'September 2004 natural-colour surface composite with shaded relief, rendered at 8192 × 4096. The separate cloud layer depicts a historical composite. {nasa} · {cloud}.'),
+    'climate':paragraph(f'The 1991–2020 Köppen–Geiger map groups temperature and precipitation patterns into 30 land climate classes. The atlas preserves the class IDs and colours of the published 0.1° grid and shortens the labels. {beck} · {kg} · {lic}.'),
+    'aridity':paragraph(f'Annual precipitation divided by annual reference evapotranspiration, averaged over 1970–2000. The atlas samples the published index at 0.1° intervals. {ai} · {paper}.')+paragraph('The index thresholds used here are below 0.05 for hyper-arid, 0.05 to below 0.20 for arid, 0.20 to below 0.50 for semi-arid, 0.50 to below 0.65 for dry subhumid, and 0.65 or above for humid. Zero and missing source values are left unclassified, including open water. The dataset provider specifies non-commercial use.'),
+}
+html=read('atlas.html')
+page=html.replace('<style>@@css@@</style>','<link rel="stylesheet" href="./src/style.css">')
+scripts=['render.js','atlas.js','import.js','pages.js']
+page=page[:page.index('<script>')]+'\n'.join(f'<script defer src="./src/{name}"></script>' for name in scripts)+'\n</body></html>\n'
+for key in ['imagery','climate','aridity']:
+    page=page.replace(f'@@{key}@@',entries[key])
+(root.parent/'index.html').write_text(page,encoding='utf-8')
+for key,value in entries.items():html=html.replace(f'@@{key}@@',value)
+if 'aridity' not in assets['images']:html=html.replace(",['aridity','Aridity','Moisture balance']",'')
+(root.parent/'Earth_Atlas.html').write_text(html,encoding='utf-8')
+
+
