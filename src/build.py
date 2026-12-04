@@ -27,15 +27,18 @@ lic=link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')
 ai=link('https://doi.org/10.6084/m9.figshare.7504448','Global Aridity Index v3.1')
 paper=link('https://doi.org/10.1038/s41597-022-01493-1','Zomer, Xu and Trabucco (2022)')
 entries={
-    'css':read('style.css'),'renderer':read('render.js'),'app':read('atlas.js')+read('import.js')+'\nboot().catch(reportBootError);',
-    'assets':json.dumps(assets,ensure_ascii=False),'shader':json.dumps(read('shader.glsl')),
-    'imagery':paragraph(f'September 2004 natural-colour surface composite with shaded relief, rendered at 8192 × 4096. The separate cloud layer depicts a historical composite. {nasa} · {cloud}.'),
+    'css':read('style.css'),'renderer':read('render.js'),'shader':json.dumps(read('shader.glsl')),
+    'imagery':paragraph(f'September 2004 natural-colour surface composite with shaded relief. The globe overview is 8192 × 4096. On the hosted WebGL globe, regional zoom loads detail from the 21,600 × 10,800 source image. The Clouds switch in Satellite shows a historical cloud mosaic. Choose Cloud loop for recent infrared imagery. {nasa} · {cloud}.'),
     'climate':paragraph(f'The 1991–2020 Köppen–Geiger map groups temperature and precipitation patterns into 30 land climate classes. The atlas preserves the class IDs and colours of the published 0.1° grid and shortens the labels. {beck} · {kg} · {lic}.'),
     'aridity':paragraph(f'Annual precipitation divided by annual reference evapotranspiration, averaged over 1970–2000. The atlas samples the published index at 0.1° intervals. {ai} · {paper}.')+paragraph('The index thresholds used here are below 0.05 for hyper-arid, 0.05 to below 0.20 for arid, 0.20 to below 0.50 for semi-arid, 0.50 to below 0.65 for dry subhumid, and 0.65 or above for humid. Zero and missing source values are left unclassified, including open water. The dataset provider specifies non-commercial use.'),
 }
 html=read('atlas.html')
+assets['terrain']=data_url(root/'terrain.jpg')
+assets['heights']=data_url(root/'heights.png')
+entries['assets']=json.dumps(assets,ensure_ascii=False)
+entries['app']=read('atlas.js')+read('import.js')+read('weather.js')+read('cartography.js')+'\nboot().catch(reportBootError);'
 page=html.replace('<style>@@css@@</style>','<link rel="stylesheet" href="./src/style.css">')
-scripts=['render.js','atlas.js','import.js','pages.js']
+scripts=['render.js','atlas.js','import.js','weather.js','cartography.js','pages.js']
 page=page[:page.index('<script>')]+'\n'.join(f'<script defer src="./src/{name}"></script>' for name in scripts)+'\n</body></html>\n'
 for key in ['imagery','climate','aridity']:
     page=page.replace(f'@@{key}@@',entries[key])

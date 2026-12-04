@@ -72,3 +72,52 @@ footer{height:66px}#effects{right:var(--pad);left:auto;transform:none;padding:3p
 section{left:var(--pad);top:117px;bottom:auto;width:143px;transform:none}#layers{display:grid}.layer{justify-content:flex-start;padding:4px 9px}
 #zoom{bottom:76px}#point{left:auto;right:66px;bottom:68px}
 }
+/* Cartographic key, forecast sheet and acquisition timeline */
+#weather-open{margin-left:auto;border-radius:22px;height:40px;padding:0 15px}#help{margin-left:0}
+aside{top:clamp(96px,14vh,160px)}section{margin-top:22px}
+.layer{padding:7px 12px}.preview,.layer-symbol{width:38px;height:38px}
+.layer-symbol{display:grid;place-items:center;flex:none;border-radius:50%;background:linear-gradient(140deg,#5c7667,#152c32);color:#e2ecdb;font-size:26px;line-height:1}
+[data-mode=infrared] .layer-symbol{background:linear-gradient(145deg,#627385,#192a3d);color:#e1eaf4;font-size:21px}
+#key{width:260px;padding:0;border-radius:12px;background:#101b2aef;overflow:hidden}
+#key summary{display:flex;align-items:center;justify-content:space-between;font-weight:600;letter-spacing:.04em;padding:13px 16px}
+#key[open] summary{border-bottom:1px solid var(--edge)}
+#key-title{font-size:18px;margin:14px 16px 2px;line-height:1.2}
+#key-source{font-size:11px;color:#afc0d1;margin:4px 16px 8px}
+#legend{max-height:min(42vh,360px);margin:8px 0 12px;padding:0 16px}
+#legend h3{color:#bdcddd;font-size:11px;letter-spacing:.04em;font-weight:600;margin:16px 0 6px}
+#legend .legend-entry{display:grid;grid-template-columns:18px minmax(30px,auto) 1fr;gap:8px;align-items:center;margin:0;padding:7px 0;border-bottom:1px solid #afc4da16;line-height:1.35;font-size:12px}
+#legend .legend-entry i{width:18px;height:10px;border-radius:2px;box-shadow:inset 0 0 0 1px #fff3}
+.legend-code,#opacity-value,.axis,td{font-variant-numeric:tabular-nums}
+.legend-code{font-weight:600;color:#c1ccdc}
+#key label{border-top:1px solid var(--edge);padding:11px 16px;font-size:11px}
+#opacity{flex:1}
+#legend .ramp{height:11px;border-radius:3px;box-shadow:inset 0 0 0 1px #fff3}
+#legend .axis{justify-content:space-between;font-size:10px;color:#c4d2df}
+#legend p{font-size:12px;line-height:1.5}
+#pin-weather,.wx-source button{margin-top:10px;color:var(--blue);font-size:12px}
+#loop{position:absolute;left:50%;top:86px;transform:translateX(-50%);width:240px;padding:14px;border-radius:12px}
+#loop-time{font-size:13px;margin:6px 0;font-variant-numeric:tabular-nums}
+.loop-controls{display:flex;align-items:center;gap:9px}.loop-controls input{width:0;flex:1}
+.loop-controls button{color:var(--blue);font-size:12px;min-height:29px}#refresh-loop{font-size:19px}
+#weather{width:520px;max-width:min(94vw,520px);padding:24px}
+#weather h2{font-size:22px;margin-top:8px}#wx-status{font-size:12px;color:var(--dim)}
+#wx-now{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#wx-now div{padding:12px 8px;border-top:2px solid #8bb5ce;background:#162437}
+#wx-now strong{font-size:17px;font-weight:550;display:block;margin-top:5px}
+#wx-days h3{font-size:15px;margin:18px 0 6px}
+#wx-days table{width:100%;border-collapse:collapse;font-size:12px}#wx-days th,#wx-days td{padding:8px 3px;text-align:right;border-bottom:1px solid var(--edge)}
+#wx-days :is(th,td):first-child{text-align:left}#wx-days th{color:var(--dim);font-weight:500}
+.wx-source{display:flex;align-items:baseline;justify-content:space-between;margin-top:16px;font-size:12px}
+@media(max-width:800px),(max-height:620px){
+#weather-open{height:36px;padding:0 10px;font-size:12px}#help{margin-left:0}
+#key{width:105px}#key[open]{width:min(245px,61vw);z-index:4}#key summary{padding:10px;font-size:12px}
+#key-title{font-size:16px}#legend{max-height:24vh}
+#loop{top:121px;width:220px;left:var(--pad);transform:none}
+#point{max-height:30dvh;overflow:auto}
+}
+@media(max-width:800px){
+section{width:min(480px,96%);margin:0}.layer{flex-direction:column;gap:3px;padding:6px 3px;min-width:0;font-size:11px}
+.preview,.layer-symbol{width:23px;height:23px}.layer-symbol{font-size:18px}
+#weather{padding:16px}#wx-now strong{font-size:14px}#wx-days table{font-size:11px}
+}
+@media(max-height:620px) and (min-width:600px){aside section{margin:0}.layer{flex-direction:row}.preview,.layer-symbol{width:25px;height:25px}.layer-symbol{font-size:16px}#loop{left:50%;transform:translateX(-50%);top:58px}}

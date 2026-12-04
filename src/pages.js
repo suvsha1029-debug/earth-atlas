@@ -1,5 +1,6 @@
 // Relative paths also work when Pages serves the atlas under a repository name.
 const assets = {
+    detailTiles: true,
     images: {
         earth: './src/earth.jpg',
         clouds: './src/clouds.jpg',

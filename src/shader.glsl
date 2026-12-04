@@ -4,6 +4,9 @@ uniform vec3 n,right,up,light;
 uniform vec2 center;
 uniform float d,f,cloudOpacity,opacity,night;
 uniform sampler2D earth,clouds,zone,palette;
+uniform sampler2D surfaceMap,detailMap;
+uniform float overlayKind,hasDetail;
+uniform vec2 detailOrigin;
 out vec4 result;
 const float PI=3.14159265359;
 vec2 coords(vec3 p){
@@ -31,6 +34,11 @@ void main(){
     if(radius>1.+aa){result=halo;return;}
     vec2 uv=coords(p);
     vec3 raw=sampleMap(earth,uv);
+    vec2 local=(uv-detailOrigin)*vec2(12.,6.);
+    if(hasDetail>.5 && all(greaterThanEqual(local,vec2(0))) && all(lessThan(local,vec2(1)))){
+        vec2 border=min(local,1.-local);
+        raw=mix(raw,texture(detailMap,local).rgb,smoothstep(0.,.012,min(border.x,border.y)));
+    }
     float sea=smoothstep(.009,.052,raw.b-max(raw.r,raw.g));
     vec3 land=pow(raw,vec3(.83))*vec3(1.09,1.07,1.04);
     vec3 ocean=vec3(.012,.105,.235)+raw*vec3(.65,.77,.72);
@@ -60,6 +68,11 @@ void main(){
             vec3 tint=texelFetch(palette,ivec2(id,0),0).rgb;
             color=mix(color,tint*(.82+.18*depth),opacity);
         }
+    }
+    if(overlayKind>.5){
+        vec4 map=textureGrad(surfaceMap,uv,gradient(dFdx(uv)),gradient(dFdy(uv)));
+        vec3 thematic=map.rgb*(.92+.08*depth);
+        color=mix(color,thematic,map.a);
     }
     result=mix(vec4(color,1),halo,smoothstep(1.-.55*aa,1.+.55*aa,radius));
 }

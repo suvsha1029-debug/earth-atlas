@@ -33,11 +33,40 @@ function createGPU(canvas,images){
             gl.texImage2D(t,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,image);gl.generateMipmap(t);
         }else gl.texImage2D(t,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
     });
-    let uploaded=null;
+    for(const [unit,name] of [[4,'surfaceMap'],[5,'detailMap']]){
+        gl.activeTexture(gl.TEXTURE0+unit);
+        gl.bindTexture(t,gl.createTexture());
+        gl.uniform1i(gl.getUniformLocation(program,name),unit);
+        gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+        gl.texParameteri(t,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        gl.texParameteri(t,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(t,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+        gl.texImage2D(t,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+    }
+    for(const k of ['overlayKind','detailOrigin','hasDetail'])u[k]=gl.getUniformLocation(program,k);
+    let uploaded=null,lastSurface,lastDetail;
     return function(v,grid,cover,opacity){
         const W=Math.round(v.w*v.ratio),H=Math.round(v.h*v.ratio);
         if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
         gl.viewport(0,0,W,H);
+        if(v.surface && lastSurface!==v.surface){
+            gl.activeTexture(gl.TEXTURE4);
+            let surface=v.surface;
+            if(surface.width>max){
+                const c=document.createElement('canvas');c.width=max;c.height=Math.round(surface.height*max/surface.width);
+                c.getContext('2d').drawImage(surface,0,0,c.width,c.height);surface=c;
+            }
+            gl.texImage2D(t,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,surface);
+            lastSurface=v.surface;
+        }
+        if(v.detail && lastDetail!==v.detail){
+            gl.activeTexture(gl.TEXTURE5);
+            gl.texImage2D(t,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,v.detail.image);
+            lastDetail=v.detail;
+        }
+        gl.uniform1f(u.overlayKind,v.surface?1:0);
+        gl.uniform1f(u.hasDetail,v.detail?1:0);
+        gl.uniform2fv(u.detailOrigin,v.detail?.origin||[0,0]);
         if(grid&&uploaded!==grid){
             let {width,height,data}=grid;
             if(width>max){width=max;height=Math.round(max*grid.height/grid.width);data=Uint8Array.from({length:width*height},(_,i)=>grid.data[Math.floor((Math.floor(i/width)+.5)*grid.height/height)*grid.width+Math.floor((i%width+.5)*grid.width/width)])}
@@ -53,7 +82,11 @@ function createGPU(canvas,images){
 function createCPU(canvas,images){
     const ctx=canvas.getContext('2d'),w=2048,h=w/2;
     const earth=pixels(images.earth,w,h),cloud=pixels(images.clouds,w,h);
+    let lastSurface,overlay;
     return function(v,grid,cover,opacity){
+        if(v.surface && v.surface!==lastSurface){
+            overlay=pixels(v.surface,w,h);lastSurface=v.surface;
+        }
         const s=Math.min(v.ratio,(v.moving?470:900)/Math.max(v.w,v.h));
         canvas.width=Math.round(v.w*s);canvas.height=Math.round(v.h*s);
         const img=ctx.createImageData(canvas.width,canvas.height);
@@ -68,6 +101,7 @@ function createCPU(canvas,images){
                 const base=sea?earth[i+k]*.7+[5,27,59][k]:255*Math.pow(earth[i+k]/255,.81);
                 const val=(base*(1-a)+255*a)*illum+[3,7,14][k]*sun;
                 img.data[dst+k]=id?val*(1-opacity)+grid.colors[4*id+k]*opacity:val;
+                if(v.surface && overlay[i+3]) img.data[dst+k]=overlay[i+k];
             }
             img.data[dst+3]=255;
         }

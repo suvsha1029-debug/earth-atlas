@@ -29,7 +29,7 @@ function view(w=canvas.clientWidth,h=canvas.clientHeight,thumbnail=false){
         light=basis(23.44*Math.sin((day-80)*Math.PI*2/365.24),180-15*(date.getUTCHours()+date.getUTCMinutes()/60)).n;
     }
     const radius=thumbnail?w*.465:Math.min((small?w*.47:(w-245)*.46),h*(small?.36:.405));
-    return {...v,d,w,h,cx:w*(thumbnail||small?.5:.575),cy:h*(thumbnail?.5:small?.47:.5),f:radius*Math.sqrt(8),light,night,ratio:thumbnail?1:Math.min(devicePixelRatio||1,1.7)};
+    return {...v,d,w,h,cx:w*(thumbnail||small?.5:.575),cy:h*(thumbnail?.5:small?.47:.5),f:radius*Math.sqrt(8),light,night,ratio:thumbnail?1:Math.min(devicePixelRatio||1,2.5)};
 }
 function fly(a,b,h){goal=[clamp(a,-89.99,89.99),wrap(b),clamp(h,.19,3.6)];setRotate(false);dirty=true}
 function zoom(f){fly(goal[0],goal[1],goal[2]*f)}
@@ -40,7 +40,7 @@ $('home').onclick=()=>goRegion(0);$('plus').onclick=()=>zoom(.74);$('minus').onc
 $('rotate').onclick=()=>setRotate(!rotate);
 $('clouds').onclick=()=>{clouds=!clouds;$('clouds').setAttribute('aria-pressed',clouds);dirty=true};
 $('sun').onclick=()=>{night=!night;$('sun').setAttribute('aria-pressed',night);dirty=true};
-$('opacity').oninput=()=>dirty=true;
+$('opacity').oninput=()=>{$('opacity-value').textContent=$('opacity').value+'%';dirty=true};
 $('help').onclick=$('credit').onclick=()=>$('guide').showModal();
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').hidden=true}};
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
@@ -54,6 +54,7 @@ function showPin(){
         const entry=g.classes[g.data[indexAt(...pin,g.width,g.height)]];
         row($('readings'),entry?.[2]||'#647182',entry?entry[1]:(name==='climate'?'Climate':'Aridity')+' · no data');
     }
+    showHeight();
 }
 $('clear').onclick=()=>{pin=null;showPin()};
 function syncMarker(v){
@@ -62,14 +63,17 @@ function syncMarker(v){
     if(z*v.d<=1)return;
     m.style.left=(v.cx+v.f*dot(p,v.right)/(v.d-z))+'px';m.style.top=(v.cy-v.f*dot(p,v.up)/(v.d-z))+'px';m.hidden=false;
 }
-const modes=[['satellite','Satellite','Natural colour'],['climate','Climate zones','Köppen–Geiger'],['aridity','Aridity','Moisture balance']];
+const modes=[['satellite','Satellite','Natural colour'],['terrain','Terrain','Elevation & relief'],['climate','Climate zones','Köppen–Geiger'],['aridity','Aridity','Moisture balance'],['infrared','Cloud loop','Satellite infrared']];
 function choose(name){
     mode=name;dirty=true;const g=grids[name];
     for(const btn of $('layers').children)btn.setAttribute('aria-pressed',btn.dataset.mode===name);
-    $('clouds').disabled=$('sun').disabled=!!g;$('key').hidden=!g;
-    $('key').open=!!g&&innerWidth>800;$('legend').replaceChildren();
-    if(g)for(const [code,desc,color] of g.classes.slice(1))row($('legend'),color,(name==='climate'?code+' · ':'')+desc);
-    $('credit').textContent=g?g.credit:'Imagery © NASA Blue Marble'.replace('© ','');
+    $('clouds').disabled=$('sun').disabled=name!=='satellite';$('key').hidden=name==='satellite';
+    $('key').open=name!=='satellite'&&innerWidth>800;
+    $('loop').hidden=name!=='infrared'; stopLoop();
+    if(name==='terrain')loadTerrain();
+    if(name==='infrared')fetchClouds();
+    renderLegend(name);
+    $('credit').textContent=g?.credit||({terrain:'SRTM15+ v2.7 · GMT',infrared:'Infrared imagery · EUMETSAT',satellite:'Imagery · NASA Blue Marble'})[name];
 }
 const pointers=new Map();let start=null,dragged=false,span=0;
 function distance(){const [a,b]=pointers.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
@@ -102,19 +106,21 @@ function stars(){
     dirty=true;
 }
 window.addEventListener('resize',stars);stars();
-let last=0,lastMinute=-1;
+let last=0,lastMinute=-1,wasMoving=false;
 function frame(now){
     const dt=Math.min((now-last)/1000,.1);last=now;
     if(rotate){goal[1]=wrap(goal[1]+dt*2);dirty=true}
     const delta=[goal[0]-lat,wrap(goal[1]-lon),goal[2]-height];
     const moving=Math.max(...delta.map(Math.abs))>.0001;
-    if(dirty||moving||(night&&Math.floor(Date.now()/60000)!==lastMinute)){
+    if(dirty||moving||wasMoving||(night&&Math.floor(Date.now()/60000)!==lastMinute)){
         const t=reduced||!moving?1:1-Math.exp(-dt*13);
         lat+=delta[0]*t;lon=wrap(lon+delta[1]*t);height+=delta[2]*t;
         const v=view();v.moving=moving;
+        v.surface=mode==='terrain'?terrainImage:mode==='infrared'?cloudFrames[frameIndex]?.image:null;
+        v.detail=regionalDetail(v);
         draw(v,grids[mode],clouds&&mode==='satellite'?clamp(height,0,1):0,+$('opacity').value/100);
         syncMarker(v);$('center').textContent=coordinates(lat,lon);$('alt').textContent=Math.round(height*6371).toLocaleString()+' km altitude';
-        dirty=false;lastMinute=Math.floor(Date.now()/60000);
+        dirty=false;wasMoving=moving;lastMinute=Math.floor(Date.now()/60000);
     }
     requestAnimationFrame(frame);
 }
@@ -130,6 +136,7 @@ async function boot(){
         grids[name]=grid(image.width,image.height,Uint8Array.from({length:rgba.length/4},(_,i)=>rgba[i*4]),classes,name==='climate'?'Beck et al. · 1991–2020':'Global-AI v3.1 · 1970–2000');
     }
     draw=createGPU(canvas,images);
+    if(draw)draw.hardware=true;
     $('renderer').textContent=draw?'Graphics · WebGL 2':'Graphics · software rendering';
     if(!draw)draw=createCPU(canvas,images);
     for(const [name,label,desc] of modes){
@@ -138,7 +145,11 @@ async function boot(){
         const v=view(98,98,true);draw(v,grids[name],name==='satellite'?1:0,1);
         pic.getContext('2d').drawImage(canvas,0,0,98,98);
         caption.textContent=label;const sub=document.createElement('small');sub.textContent=desc;caption.append(sub);
-        b.append(pic,caption);b.dataset.mode=name;b.onclick=()=>choose(name);$('layers').append(b);
+        if(name==='terrain'||name==='infrared'){
+            const symbol=element('span',name==='terrain'?'△':'☁','layer-symbol');
+            symbol.setAttribute('aria-hidden','true');b.append(symbol);
+        }else b.append(pic);
+        b.append(caption);b.dataset.mode=name;b.onclick=()=>choose(name);$('layers').append(b);
     }
     choose('satellite');$('status').hidden=true;requestAnimationFrame(frame);
 }

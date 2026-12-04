@@ -25,6 +25,7 @@
 <header>
 <svg class="logo" viewBox="0 0 40 40"><g transform="rotate(-32 20 20)"><circle cx="20" cy="20" r="15"/><ellipse cx="20" cy="20" rx="15" ry="9.5"/><ellipse cx="20" cy="20" rx="15" ry="4"/></g></svg>
 <b>little climate</b><span class="title">Earth Atlas</span>
+<button id="weather-open" class="glass"><svg><use href="#cloud"/></svg>Weather</button>
 <button id="help" class="glass" aria-label="Data and guide"><svg><use href="#info"/></svg><span>Data & guide</span></button>
 <button id="full" class="glass round" aria-label="Toggle fullscreen" title="Fullscreen"><svg><use href="#expand"/></svg></button>
 </header>
@@ -35,8 +36,9 @@
 <div id="layers"></div>
 </section>
 </aside>
-<details id="key" class="glass" hidden><summary>Legend <svg><use href="#down"/></svg></summary><div id="legend"></div><label>Opacity <input type="range" id="opacity" min="15" max="100" value="88"></label></details>
-<div id="point" hidden class="glass" aria-live="polite"><button id="clear" aria-label="Clear pin"><svg><use href="#x"/></svg></button><div class="heading">Pinned location</div><strong id="coords"></strong><div id="readings"></div></div>
+<details id="key" class="glass" hidden><summary>Map legend <svg><use href="#down"/></svg></summary><h2 id="key-title"></h2><p id="key-source"></p><div id="legend"></div><label id="opacity-row">Layer opacity <input type="range" id="opacity" min="15" max="100" value="88"><output id="opacity-value">88%</output></label></details>
+<div id="loop" class="glass" hidden><div class="heading">Infrared imagery</div><div id="loop-time" role="status"></div><div class="loop-controls"><button id="play" disabled>Play loop</button><input id="steps" type="range" aria-label="Infrared observation frame" min="0" max="3" value="3" disabled><button id="refresh-loop" aria-label="Refresh infrared imagery">↻</button></div><small id="loop-credit">EUMETSAT · 3-hour composites</small></div>
+<div id="point" hidden class="glass" aria-live="polite"><button id="clear" aria-label="Clear pin"><svg><use href="#x"/></svg></button><div class="heading">Pinned location</div><strong id="coords"></strong><div id="readings"></div><button id="pin-weather">View weather ↗</button></div>
 <div id="zoom" class="glass">
 <button id="plus" aria-label="Zoom in" title="Zoom in">+</button><button id="minus" aria-label="Zoom out" title="Zoom out">−</button>
 <button id="home" title="Reset view" aria-label="Reset view"><svg><use href="#globe"/></svg></button></div>
@@ -51,10 +53,14 @@
 </footer>
 <div id="status" role="status">Preparing Earth imagery…</div>
 </main>
+<dialog id="weather"><button class="close" aria-label="Close weather">×</button><div class="heading">Local forecast</div><h2 id="wx-place"></h2><p id="wx-status" role="status"></p><div id="wx-now"></div><div id="wx-days"></div><div class="wx-source"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo</a><button id="wx-refresh">Refresh</button></div></dialog>
 <dialog id="guide"><button class="close" aria-label="Close">×</button>
 <h2>Explore Earth</h2><p>Drag to rotate, scroll or pinch to zoom, and click to read a location. Double-click to zoom in. Click the camera coordinates to enter your own. With the globe focused, use the arrow keys, +, −, Enter and Home. Escape clears a pin.</p>
 <p>Region names are shortcuts to overlapping views. The atlas draws no political boundaries and assigns no territory to a country. The globe uses a spherical Earth. Altitude is an approximate camera height.</p>
 <h3>Imagery & light</h3>@@imagery@@
+<h3>Terrain and weather</h3><p>Terrain colours show elevation and depth. Shading reveals ridges and valleys on the spherical surface. The 3-arc-minute overview comes from SRTM15+ v2.7 (Tozer et al., 2019), distributed by GMT. Pin heights are 0.1° cell averages. <a href="https://www.generic-mapping-tools.org/remote-datasets/earth-relief.html">Terrain source</a>.</p>
+<p>The cloud loop plays successive infrared satellite composites. Lighter areas usually indicate colder surfaces or higher cloud tops. Coverage can be sparse near the poles. The frame time is UTC. <a href="https://view.eumetsat.int/">EUMETView</a>.</p>
+<p>Weather requests a model forecast at your pin, or at the camera centre when there is no pin. Daily totals follow the location’s time zone. Snowfall measures newly fallen snow. <a href="https://open-meteo.com/en/docs">Open-Meteo methodology</a>.</p>
 <p>Light, ocean reflections and atmospheric haze are simulated. Day / night approximates the Sun’s position from your device clock. Clouds fade as you approach the surface. Both effects are available in Satellite view.</p>
 <h3>Climate zones</h3>@@climate@@
 <h3>Aridity</h3>@@aridity@@
