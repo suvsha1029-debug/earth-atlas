@@ -64,3 +64,6 @@ body #play-card,body.studio-result #play-card,body.atlas-menu #play-card{max-hei
 #studio-result button[aria-pressed=true]{background:#403238;color:var(--gold)}
 body.move-picking #studio-result,body.move-picking #pin-inspector{display:none}
 #result-boundary{font-size:11px!important}
+
+#pin-inspector #coord-format{float:right;margin:5px 0 0 4px;font:11px Consolas,monospace;border-bottom:1px solid var(--rule);color:var(--dim)}
+#pin-inspector #coord-format[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}

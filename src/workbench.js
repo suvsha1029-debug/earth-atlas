@@ -210,6 +210,28 @@ const workbench = (() => {
         const i = indexAt(...point, 3600, 1800) * 4;
         return heights[i] * 256 + heights[i + 1] - 12000;
     };
+    let useDMS = false;
+    function pinCoordinates(point) {
+        if (!useDMS) return coordinates(...point);
+        return point
+            .map((value, i) => {
+                const seconds = Math.round(Math.abs(value) * 3600);
+                const degrees = Math.floor(seconds / 3600),
+                    minutes = Math.floor((seconds % 3600) / 60);
+                const hemisphere = i ? (value < 0 ? 'W' : 'E') : value < 0 ? 'S' : 'N';
+                return degrees + '° ' + minutes + '′ ' + (seconds % 60) + '″ ' + hemisphere;
+            })
+            .join(' · ');
+    }
+    $('coord-format').onclick = () => {
+        useDMS = !useDMS;
+        $('coord-format').setAttribute('aria-pressed', useDMS);
+        $('coord-format').setAttribute(
+            'aria-label',
+            useDMS ? 'Use decimal degrees' : 'Use degrees, minutes and seconds',
+        );
+        refresh();
+    };
     function refresh() {
         if (!selected) return;
         const token = ++revision,
@@ -226,8 +248,8 @@ const workbench = (() => {
         $('pin-location').textContent =
             (p.field ? 'Terrain anchor · ' : '') +
             (moved ? 'Current · ' : '') +
-            coordinates(...current) +
-            (moved ? '\nOriginal · ' + coordinates(...original) : '');
+            pinCoordinates(current) +
+            (moved ? '\nOriginal · ' + pinCoordinates(original) : '');
         $('pin-period').textContent = pending
             ? 'Updating climate…'
             : state

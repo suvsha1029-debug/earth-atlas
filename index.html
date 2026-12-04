@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="./src/style.css?v=85d0ad69ff">
 <link rel="stylesheet" href="./src/snow.css?v=22f66a17e2">
 <link rel="stylesheet" href="./src/island.css?v=b55fb69eee">
-<link rel="stylesheet" href="./src/workbench.css?v=ba4cf5fb63">
+<link rel="stylesheet" href="./src/workbench.css?v=617e3b2446">
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -49,7 +49,7 @@
 <div id="pin-options" hidden><label>Pin anchor<select id="pin-kind"><option value="geo">Geographic coordinates</option><option value="land">Attach to scenario terrain</option></select></label></div>
 <div id="pin-shelf"></div><button id="show-result" hidden>Scenario inspector ↗</button></div></div>
 <section id="pin-inspector" class="instrument" hidden aria-label="Location inspector"><div class="wb-head"><strong id="pin-title">Location</strong><button id="pin-close" aria-label="Close location inspector">×</button></div>
-<div id="pin-location"></div><small id="pin-period"></small><table><thead><tr><th>Metric</th><th>Before</th><th>After</th><th>Change</th></tr></thead><tbody id="pin-values"></tbody></table><p id="pin-summary"></p><button id="remove-location">Remove pin</button></section>
+<button id="coord-format" aria-label="Use degrees, minutes and seconds" aria-pressed="false">DMS</button><div id="pin-location"></div><small id="pin-period"></small><table><thead><tr><th>Metric</th><th>Before</th><th>After</th><th>Change</th></tr></thead><tbody id="pin-values"></tbody></table><p id="pin-summary"></p><button id="remove-location">Remove pin</button></section>
 <section id="studio-result" aria-label="Terraforming results" hidden>
 <div class="result-title"><strong id="result-name"></strong><button id="result-other" hidden title="View other country">Other</button><button id="fold-result" title="Collapse inspector" aria-label="Collapse inspector">−</button><button id="clear-studio" title="Hide edits on globe" aria-label="Hide edits">×</button></div>
 <small id="result-place"></small><small id="result-boundary"></small>
@@ -248,6 +248,6 @@
 <script defer src="./src/land-surface.js?v=58f2e21d98"></script>
 <script defer src="./src/island-study.js?v=690402ba25"></script>
 <script defer src="./src/studio-bridge.js?v=c4b89e3612"></script>
-<script defer src="./src/workbench.js?v=01a667b411"></script>
+<script defer src="./src/workbench.js?v=6874042f31"></script>
 <script defer src="./src/pages.js?v=d78047c76c"></script>
 </body></html>
