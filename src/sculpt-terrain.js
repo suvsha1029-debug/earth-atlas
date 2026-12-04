@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import { limit } from './sculpt-model.js?v=climate2';
+import { limit } from './sculpt-model.js?v=globe3';
 
 export const relief = (m) => 0.12 + Math.max(0, m) * 0.000235;
 const green = new T.Color('#69a858'),
@@ -19,6 +19,12 @@ export const scales = {
     flow: ['Wind', 'm/s', 0, 12, 4, '#afe0ce', '#439bb7', '#7051af'],
 };
 export const difference = ['#3589d5', '#e7e6d6', '#e66940'];
+export function terrainLighting(scene) {
+    scene.add(new T.HemisphereLight('#e1f1ff', '#91a9b5', 1.65));
+    const sun = new T.DirectionalLight('#fff4da', 2.5);
+    sun.position.set(-9, 10, -5);
+    scene.add(sun);
+}
 export function makeTerrain(f, alpha) {
     const { width, depth, cols, rows, region } = f,
         group = new T.Group();
@@ -117,7 +123,6 @@ export function makeTerrain(f, alpha) {
         let planted = 0;
         for (let i = 0; i < terrain.height.length; i++) {
             const z = terrain.height[i],
-                temp = wx.temp[i],
                 rain = wx.rain[i],
                 tree = terrain.forest[i],
                 lake = terrain.lake[i];
@@ -136,7 +141,7 @@ export function makeTerrain(f, alpha) {
                     .lerp(green, limit(0.08 + rain * 4.4))
                     .lerp(lush, tree * 0.98)
                     .lerp(rock, limit((z - 950) / 1700))
-                    .lerp(snow, Math.max(limit((z - 3500) / 1000), limit((2 - temp) / 6) * limit(rain * 2)))
+                    .lerp(snow, limit(wx.metrics.snow[i] / 18))
                     .lerp(water, limit(lake * 2));
             }
             colors.setXYZ(i, color.r, color.g, color.b);
@@ -181,6 +186,7 @@ export function makeTerrain(f, alpha) {
             y: relief(sampleHeight(terrain.height, u, v)),
             temp: weather.temp[i],
             rain: weather.rain[i],
+            snowFraction: weather.metrics.snow[i] / (weather.metrics.rain[i] + weather.metrics.snow[i] || 1),
             speed: weather.metrics.flow[i],
         };
     }
@@ -192,27 +198,5 @@ export function makeTerrain(f, alpha) {
             if (o.isInstancedMesh) o.dispose();
         });
     }
-    function snapshot(at) {
-        const grid = document.createElement('canvas');
-        grid.width = cols + 1;
-        grid.height = rows + 1;
-        const context = grid.getContext('2d'),
-            image = context.createImageData(cols + 1, rows + 1);
-        for (let i = 0; i < colors.count; i++) {
-            color.fromBufferAttribute(colors, i).convertLinearToSRGB();
-            image.data.set([color.r * 255, color.g * 255, color.b * 255, 255], 4 * i);
-        }
-        context.putImageData(image, 0, 0);
-        const texture = document.createElement('canvas'),
-            w = (texture.width = f.mask.width),
-            h = (texture.height = f.mask.height);
-        const ctx = texture.getContext('2d', { willReadFrequently: true });
-        ctx.drawImage(grid, 0.5, 0.5, cols, rows, 0, 0, w, h);
-        const rgba = ctx.getImageData(0, 0, w, h),
-            mask = f.mask.getContext('2d').getImageData(0, 0, w, h);
-        for (let i = 0; i < rgba.data.length; i += 4) rgba.data[i + 3] = mask.data[i];
-        ctx.putImageData(rgba, 0, 0);
-        return { texture, region, at, height: terrain.height, cols, rows };
-    }
-    return { group, top, update, sample, snapshot, dispose };
+    return { group, top, trees, wall, shadow, update, sample, dispose };
 }

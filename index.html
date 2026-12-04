@@ -6,7 +6,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23bce97a' d='m3 28 11-20 7 12 4-8 12 21H6Z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="./src/style.css?v=85d0ad69ff">
 <link rel="stylesheet" href="./src/snow.css?v=22f66a17e2">
-<link rel="stylesheet" href="./src/island.css?v=626638a62e">
+<link rel="stylesheet" href="./src/island.css?v=25c130c11d">
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -43,7 +43,20 @@
 <button id="sculpt-home">Edit terrain in 3D</button>
 <div class="select-land"><button id="atlas-trace">Trace</button><button id="atlas-box">Box</button></div></div>
 <button id="game-start" disabled>Move or swap land</button></div>
-<div id="studio-result" hidden><strong></strong><div class="map-key"></div><small>Simulated snapshot</small><button id="resume-studio">Edit in 3D</button><button id="clear-studio" aria-label="Hide snapshot">×</button></div>
+<section id="studio-result" aria-label="Terraforming results" hidden>
+<div class="result-title"><strong id="result-name"></strong><button id="result-other" hidden title="View other country">Other</button><button id="clear-studio" title="Hide edits on globe" aria-label="Hide edits">×</button></div>
+<small id="result-place"></small>
+<div class="result-selects"><select id="result-layer" aria-label="Globe layer"></select><select id="result-month" aria-label="Simulation month"></select></div>
+<div id="result-modes"><button data-result="before">Before</button><button data-result="after">After</button><button data-result="delta">Change</button></div>
+<div class="map-key"></div>
+<div id="result-scope"><span>Region average</span><button id="result-all" hidden>Region</button></div>
+<div class="result-row"><span></span><span>Before</span><span>After</span></div>
+<div id="result-rows"></div>
+<button class="result-row" id="result-snow" title="Land receiving snow this month"><span>❄ Snowfall</span><b></b><b></b></button>
+<small id="snow-note"></small>
+<div class="result-actions"><button id="resume-studio">Edit in 3D</button><button id="result-effects" aria-pressed="true">Weather</button></div>
+<small id="result-credit"></small>
+</section>
 <dialog id="studio-dialog"></dialog>
 <div id="move-pick" hidden><div><strong id="move-tip" role="status"></strong><small id="move-position"></small><button hidden id="trace-undo">Undo point</button><button hidden id="sculpt-selection" class="online-studio">Sculpt here</button><button hidden id="place-selection">Place here</button><button id="trace-finish" hidden>Finish outline</button><button id="move-shortcut">Zoom to China</button><details><summary>Use coordinates</summary><form id="move-coordinates"><label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any" required></label><label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any" required></label><button type="submit">Use point</button></form></details></div><button id="move-cancel">Cancel</button></div>
 <aside>
@@ -207,7 +220,7 @@
 <script defer src="./src/render.js?v=59915954df"></script>
 <script defer src="./src/vendor/d3-array.js?v=80aa70d0cd"></script>
 <script defer src="./src/vendor/d3-contour.js?v=78e1d80350"></script>
-<script defer src="./src/atlas.js?v=15a163d48e"></script>
+<script defer src="./src/atlas.js?v=64cf4fa944"></script>
 <script defer src="./src/import.js?v=53d20a8e03"></script>
 <script defer src="./src/weather.js?v=94c8542654"></script>
 <script defer src="./src/cartography.js?v=5f53472669"></script>
@@ -223,6 +236,6 @@
 <script defer src="./src/contour-map.js?v=87dd245452"></script>
 <script defer src="./src/land-surface.js?v=58f2e21d98"></script>
 <script defer src="./src/island-study.js?v=b9cf956e05"></script>
-<script defer src="./src/studio-bridge.js?v=049fc4ae06"></script>
+<script defer src="./src/studio-bridge.js?v=687e866ac6"></script>
 <script defer src="./src/pages.js?v=8831f5d98a"></script>
 </body></html>

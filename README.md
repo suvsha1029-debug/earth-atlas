@@ -1,10 +1,10 @@
 # Earth Atlas
 
-[Open Earth Atlas](https://suvsha1029-debug.github.io/earth-atlas/) · [Standalone Terrain studio](https://suvsha1029-debug.github.io/earth-atlas/terraform.html)
+[Open Earth Atlas](https://suvsha1029-debug.github.io/earth-atlas/) · [Open Terrain studio](https://suvsha1029-debug.github.io/earth-atlas/terraform.html)
 
 Choose a country and **Edit terrain in 3D**, or outline existing land with **Trace** or **Box** and choose **Sculpt here**. Double-click a new trace point to finish or an existing edge to cancel. To move land, preview a destination and confirm with **Place here**. Only an explicit country exchange moves both pieces.
 
-Drag to sculpt, right-drag to orbit and scroll to zoom. **Level** flattens terrain to a chosen elevation. Click a climate reading for its map. Original shows unedited land at home at the same simulated time. Difference shows modified minus original. **Year** cycles through all months. **Show on globe** projects a snapshot of the active layer onto the atlas. The editor retains each active piece’s undo history until you replace it or reload.
+Drag to sculpt, right-drag to orbit and scroll to zoom. **Level** flattens terrain to a chosen elevation. Click a climate reading for its map. Original shows unedited land at home at the same simulated time. Difference shows modified minus original. **Year** cycles through all months. **Show on globe** and **Back to globe** after editing apply the full terrain mesh to the atlas. On the globe, switch between Before, After and Change, choose a month or layer, and click land for a paired point reading. Snowfall shows the share of land receiving any snow during the simulated month. Snow water is the equivalent depth of melted snow. The globe uses the same lighting, terrain samples and colours as the editor, with vertical exaggeration limited for large regions. The editor retains each active piece’s undo history until you replace it or reload.
 
 The monthly rain and snow estimates split an illustrative precipitation budget by mean temperature. Snow is expressed as melted water. Daily range is the simulated high minus low. Seasonal east–west winds approximate broad circulation belts. The model does not resolve storms, individual watersheds or global circulation feedbacks.
 

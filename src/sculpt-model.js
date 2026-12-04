@@ -152,6 +152,7 @@ export function climate(field, terrain, at, month, dem, hour = 12) {
     const longitude = Array.from({ length: cols + 1 }, (_, c) =>
         Math.cos((region.west + (c / cols) * region.span - region.anchor[1]) * rad),
     );
+    let snowArea = 0;
     let totalRain = 0,
         habitat = 0,
         count = 0;
@@ -206,6 +207,7 @@ export function climate(field, terrain, at, month, dem, hour = 12) {
                 1,
             );
             previous = z;
+            if (metrics.snow[i] > 0) snowArea += weight;
             count += weight;
             totalRain += weight * rain[i];
             habitat +=
@@ -223,6 +225,7 @@ export function climate(field, terrain, at, month, dem, hour = 12) {
         rain,
         wind,
         metrics,
+        snowArea: snowArea / n,
         means,
         marine,
         stats: { temp: means.temp, rain: totalRain / n, forest: means.forest / 100, habitat: habitat / n },

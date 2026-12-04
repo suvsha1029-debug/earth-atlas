@@ -32,7 +32,7 @@ function view(w=canvas.clientWidth,h=canvas.clientHeight,thumbnail=false){
     const lowPanel=!thumbnail&&w<=675&&document.body.classList.contains('playing-world')&&!$('arrival').hidden&&$('arrival').open;
     return {...v,d,w,h,cx:w*(thumbnail||small?.5:.575),cy:h*(lowPanel?.35:thumbnail?.5:small?.47:.5),f:radius*Math.sqrt(8),light,night,ratio:thumbnail?1:Math.min(devicePixelRatio||1,2.5)};
 }
-function fly(a,b,h){const close=document.body.classList.contains('playing-world')||document.body.classList.contains('move-picking');goal=[clamp(a,-89.99,89.99),wrap(b),clamp(h,close?.009:.19,3.6)];setRotate(false);dirty=true}
+function fly(a,b,h){const close=document.body.classList.contains('playing-world')||document.body.classList.contains('move-picking');goal=[clamp(a,-89.99,89.99),wrap(b),clamp(h,studioBridge.minimumZoom()??(close?.009:.19),3.6)];setRotate(false);dirty=true}
 function zoom(f){fly(goal[0],goal[1],goal[2]*f)}
 function setRotate(v){rotate=v;$('rotate').setAttribute('aria-pressed',v);if(v)$('regions').value='custom'}
 function goRegion(i){pin=null;showPin();$('regions').value=i;fly(...regions[i].slice(1))}
@@ -96,7 +96,7 @@ canvas.onpointermove=e=>{
     }
     if(dragged){const scale=height/view().f/rad;fly(goal[0]+(e.clientY-old[1])*scale,goal[1]-(e.clientX-old[0])*scale/Math.max(.3,Math.cos(lat*rad)),goal[2]);$('regions').value='custom'}
 };
-function inspect(x,y){if(islandStudy.inspectClimate(x,y))return null;const p=hit(view(),x,y);if(p){if(islandStudy.pickPoint(angles(p)))return null;if(selectingRegion){regionCorner(angles(p));return null}pin=angles(p);showPin()}return p}
+function inspect(x,y){if(studioBridge.inspect(x,y)||islandStudy.inspectClimate(x,y))return null;const p=hit(view(),x,y);if(p){if(islandStudy.pickPoint(angles(p)))return null;if(selectingRegion){regionCorner(angles(p));return null}pin=angles(p);showPin()}return p}
 let globeClick=false,lastSelection=null;
 canvas.onpointerup=e=>{
     globeClick=pointers.has(e.pointerId)&&pointers.size===1&&!dragged;
@@ -149,6 +149,7 @@ function frame(now){
         renderScenarioGlobe(v);syncMarker(v);$('center').textContent=coordinates(lat,lon);$('alt').textContent=Math.round(height*6371).toLocaleString()+' km altitude';
         dirty=false;wasMoving=moving;lastMinute=Math.floor(Date.now()/60000);
     }
+    studioBridge.animate(now);
     requestAnimationFrame(frame);
 }
 function grid(width,height,data,classes,credit){
@@ -181,6 +182,13 @@ async function boot(){
     choose('satellite');$('status').hidden=true;$('terrain-lab').disabled=false;restoreSavedScenario();requestAnimationFrame(frame);
     $('snow-open').disabled=false;
     $('game-start').disabled=false;
+    if(location.hash==='#terrain-studio'){
+        const params=new URLSearchParams(location.search);
+        const code=Object.hasOwn(countries,params.get('a'))?params.get('a'):'IND';
+        let second=Object.hasOwn(countries,params.get('b'))?params.get('b'):'USA';
+        if(code===second)second=code==='USA'?'IND':'USA';
+        studioBridge.show({code,second},code);
+    }
     if(location.hash==='#snow-study')snowStudy.open();
     if(['#gujarat-island','#world-builder'].includes(location.hash))islandStudy.open();
     if(location.hash==='#china-arctic')islandStudy.arcticDemo();

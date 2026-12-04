@@ -7,9 +7,10 @@ import {
     restore,
     copyTerrain,
     limit,
-} from './sculpt-model.js?v=climate2';
-import { makeTerrain, scales, difference } from './sculpt-terrain.js?v=climate2';
-import { createWeather, createSwapFlight } from './sculpt-effects.js?v=climate2';
+} from './sculpt-model.js?v=globe3';
+import { createGlobeLayer } from './sculpt-globe.js?v=globe3';
+import { terrainLighting, makeTerrain, scales, difference } from './sculpt-terrain.js?v=globe3';
+import { createWeather, createSwapFlight } from './sculpt-effects.js?v=globe3';
 const $ = (id) => document.getElementById(id);
 const brushTools = [
     ['raise', 'Raise', 'Raise mountains', 'M2 21 10 6l4 7 3-4 5 12ZM7 12l3-1 3 2'],
@@ -59,10 +60,7 @@ async function start() {
     const scene = new T.Scene(),
         camera = new T.OrthographicCamera(-8, 8, 6, -6, 0.1, 95);
     scene.fog = new T.Fog('#263a34', 30, 47);
-    scene.add(new T.HemisphereLight('#e1f1ff', '#91a9b5', 1.65));
-    const sun = new T.DirectionalLight('#fff4da', 2.5);
-    sun.position.set(-9, 10, -5);
-    scene.add(sun);
+    terrainLighting(scene);
     const floor = new T.GridHelper(74, 74, '#4c6458', '#43594e');
     floor.position.y = -0.55;
     floor.material.transparent = true;
@@ -117,40 +115,74 @@ async function start() {
         const globe = document.createElement('button');
         globe.id = 'preview-globe';
         globe.textContent = 'Show on globe';
-        globe.title = 'Show active layer as a snapshot';
-        globe.onclick = () => {
-            if (flightTime !== null) return;
+        globe.title = 'Apply terrain and weather to the globe';
+        function state(changes = {}) {
+            if (changes.other) {
+                active = 1 - active;
+                enter();
+            }
+            if (changes.month !== undefined) setMonth(changes.month);
+            if (changes.layer) {
+                $('layer').value = changes.layer;
+                $('layer').onchange();
+            }
+            if (changes.mode) {
+                $('view').value = changes.mode;
+                $('view').onchange();
+            }
             if (dirty) updateField();
-            const original = division() === 1;
+            const mode = division() === 1 ? 'before' : view === 'delta' ? 'delta' : 'after';
             const items = [];
-            if (swapped && !original) {
+            if (swapped) {
                 const other = field(codes()[1 - active]),
                     at = locationFor(1 - active);
-                const piece = makeTerrain(other, alpha);
-                piece.update(
-                    other,
-                    climate(other, other, at, month, dem, hour),
-                    layer,
-                    view === 'delta'
-                        ? climate(other, other.original, other.region.anchor, month, dem, hour)
-                        : null,
-                );
-                items.push(piece.snapshot(at));
-                piece.dispose();
+                items.push({
+                    field: other,
+                    at,
+                    base: climate(other, other.original, other.region.anchor, month, dem, hour),
+                    modified: climate(other, other, at, month, dem, hour),
+                });
             }
-            items.push(original ? before.snapshot(f.region.anchor) : run.snapshot(locationFor(active)));
-            const title = [
-                name(codes()[active]),
-                $('month').selectedOptions[0].text,
-                original ? 'Original' : view === 'delta' ? 'Difference' : 'Modified',
-            ].join(' · ');
-            window.frameElement.publish(items, title, $('map-key'), $('boundary-credit'));
+            items.push({ field: f, at: locationFor(active), base: baseWx, modified: wx });
+            return {
+                items,
+                mode,
+                month,
+                layer,
+                scales,
+                time: simTime,
+                paused,
+                speed,
+                legend: $('map-key'),
+                credit: $('boundary-credit'),
+                months: $('month'),
+                layers: $('layer'),
+                snowStatus,
+            };
+        }
+        let applied = false;
+        globe.onclick = () => {
+            if (flightTime !== null || pointer || !wx) return;
+            applied = true;
+            window.frameElement.publish({ state, createGlobeLayer });
         };
         back.before(globe);
         back.textContent = 'Back to globe';
         back.onclick = (e) => {
             e.preventDefault();
-            window.frameElement.parentElement.close();
+            if (flightTime !== null || pointer) return;
+            if (
+                wx &&
+                (applied ||
+                    swapped ||
+                    dirty ||
+                    month !== 6 ||
+                    layer !== 'land' ||
+                    view !== 'after' ||
+                    [...models.values()].some((m) => m.history.length || m.future.length))
+            )
+                globe.click();
+            else window.frameElement.parentElement.close();
         };
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && !pointer) back.click();
@@ -284,7 +316,14 @@ async function start() {
         $('progress').value = p;
         $('progress-label').textContent = p >= 1 ? 'Challenge complete' : Math.round(p * 100) + '% of target';
     }
+    function snowStatus(data, i = null) {
+        if (i !== null) return data.metrics.snow[i] > 0 ? 'Yes' : 'None';
+        const pct = data.snowArea * 100;
+        return pct === 0 ? 'None' : pct < 0.1 ? 'Yes · <0.1%' : 'Yes · ' + pct.toFixed(1) + '%';
+    }
     function readings(i = null) {
+        $('snow-status').textContent = '❄ Snowfall  ' + snowStatus(baseWx, i) + ' → ' + snowStatus(wx, i);
+
         $('scope').textContent = i === null ? 'Region avg' : 'At cursor';
         for (const [key, [, , min, max]] of Object.entries(scales)) {
             const right = $(key);
@@ -296,7 +335,9 @@ async function start() {
                 const value = i === null ? data.means[key] : data.metrics[key][i];
                 cell.textContent =
                     (key === 'flow' ? (data.wind > 0 ? '→' : '←') : '') +
-                    value.toFixed(key === 'height' ? 0 : 1);
+                    (key === 'snow' && value > 0 && value < 0.05
+                        ? '<0.1'
+                        : value.toFixed(key === 'height' ? 0 : 1));
                 cell.style.setProperty('--fill', limit((value - min) / (max - min)) * 100 + '%');
             }
         }
@@ -340,6 +381,7 @@ async function start() {
             '</span></div>';
         el.querySelector('i').style.background =
             'linear-gradient(90deg,' + (diff ? difference : ramp).join(',') + ')';
+        if (diff) el.querySelector('strong').textContent += ' · After − Before';
         el.title = descriptions[layer] + (diff ? ' · Modified minus original' : '');
     }
     function updateField(baseline = false) {
@@ -641,7 +683,7 @@ async function start() {
                   ' °C  ·  ' +
                   Math.round(wx.rain[i] * 100) +
                   '% ' +
-                  (wx.temp[i] <= 1 ? 'snow' : 'rain') +
+                  (wx.metrics.snow[i] > 0 ? (wx.metrics.rain[i] > 0 ? 'mixed' : 'snow') : 'rain') +
                   ' potential';
         for (let j = 0; j <= 64; j++) {
             const a = (j * Math.PI) / 32,

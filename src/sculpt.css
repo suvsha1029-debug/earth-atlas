@@ -696,3 +696,13 @@ option {
         max-width: 80%;
     }
 }
+
+#snow-status {
+    display: block;
+    color: #c9ebff;
+    margin-top: 8px;
+    background: #233944;
+    padding: 6px;
+    border-radius: 3px;
+    font-variant-numeric: tabular-nums;
+}

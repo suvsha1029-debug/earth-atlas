@@ -152,7 +152,7 @@ export function createWeather(scene) {
                 lineCount += 3;
             }
             if (!cell || d.threshold > Math.sqrt(clamp(cell.rain, 0, 1))) continue;
-            if (cell.temp <= 1) {
+            if (cell.snowFraction === undefined ? cell.temp <= 1 : d.phase < cell.snowFraction) {
                 const fall = wrap(d.phase - time * 0.57 * d.speed, 1);
                 snow.positions.setXYZ(
                     snowCount++,
@@ -185,6 +185,7 @@ export function createWeather(scene) {
     }
     return {
         update,
+        group,
         dispose() {
             group.removeFromParent();
             for (const child of group.children) {
