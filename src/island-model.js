@@ -2,10 +2,11 @@
 function terrainMove(box=null,ocean=[14,63]){
     const {mask,climate}=islandData;
     const {west,north}=box||islandData;
+    const country=countries[box?.country],displaced=countries[box?.exchangeWith];
     const step=box?Math.max(.1,Math.ceil(Math.max(box.span,box.tall)/7)/10):.1;
-    const width=box?Math.ceil(box.span/step):islandData.width,height=box?Math.ceil(box.tall/step):islandData.height;
+    const width=country?.width??(box?Math.ceil(box.span/step):islandData.width),height=country?.height??(box?Math.ceil(box.tall/step):islandData.height);
     const ew=box?box.span/width:step,ns=box?box.tall/height:step;
-    const R=6371.0088,origin=box?[north-height*ns/2,wrap(west+width*ew/2)]:[22.4,71.5];
+    const R=6371.0088,origin=country?.anchor??(box?[north-height*ns/2,wrap(west+width*ew/2)]:[22.4,71.5]);
     const reference=!box&&ocean[0]===14&&ocean[1]===63;
     let forcing=reference?climate:null;
     const sourceAxes=basis(...origin), targetAxes=basis(...ocean);
@@ -22,9 +23,10 @@ function terrainMove(box=null,ocean=[14,63]){
         }
         let sourceArea=0,islandArea=0,shallowest=-Infinity,deepest=Infinity,maxDiff=0;
         for(let r=0;r<height;r++)for(let c=0;c<width;c++){
-            if(!box&&mask[r][c]!=='1')continue;
+            if((!box&&mask[r][c]!=='1')||(country&&country.mask[r][c]!=='1'))continue;
             const id=r*width+c,point=vertex(r+.5,c+.5),z=sample(...angles(point)),dest=move(point);
-            if(box&&z<=0)continue;
+            if(box&&!country&&z<=0)continue;
+            if(box?.trace&&!insideTrace(box.trace,north-(r+.5)*ns,west+(c+.5)*ew))continue;
             const a=r*(width+1)+c,corners=[a,a+1,a+width+2,a+width+1];
             const areas=[source,island].map(vertices=>{
                 const [p,q,s,t]=corners.map(k=>vertices[k]);return triangle(p,q,s)+triangle(p,s,t);
@@ -49,7 +51,13 @@ function terrainMove(box=null,ocean=[14,63]){
         function surround(rotated){
             return Array.from({length:height},(_,r)=>Array.from({length:width+16},(_,k)=>{
                 const n=vertex(r+.5,k-7.5);
-                return sample(...angles(rotated?move(n):n));
+                const [a,b]=angles(rotated?move(n):n);
+                if(rotated&&displaced){
+                    const col=Math.floor(((b-displaced.west+720)%360)*displaced.width/displaced.span);
+                    const row=Math.floor((displaced.north-a)*displaced.height/displaced.tall);
+                    if(displaced.mask[row]?.[col]==='1')return 0;
+                }
+                return sample(a,b);
             }));
         }
         return {cells,grid,source,island,transferred,sourceArea,islandArea,maxDiff,deepest,shallowest,mainland:surround(false),destination:surround(true)};
@@ -91,4 +99,13 @@ function terrainMove(box=null,ocean=[14,63]){
         return {heights,temp,rain,mean:mean/site.sourceArea,meanRain:meanRain/site.sourceArea,speed};
     }
     return {prepare,run,airTemperature,origin,ocean,R,sourceAxes,width,height,reference,get forcing(){return forcing},setForcing(value){forcing=value}};
+}
+
+function insideTrace(points,lat,lon){
+    let inside=false;
+    for(let i=0,j=points.length-1;i<points.length;j=i++){
+        const [a,b]=points[i],[c,d]=points[j];
+        if((a>lat)!==(c>lat)&&lon<(d-b)*(lat-a)/(c-a)+b)inside=!inside;
+    }
+    return inside;
 }

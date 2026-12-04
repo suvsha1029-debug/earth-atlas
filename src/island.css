@@ -72,6 +72,12 @@ dialog{background:#172530;border:2px solid var(--line);box-shadow:7px 7px #060c1
  #play-card h1{font-size:27px}
 }
 #move-shortcut{margin:7px 0;color:#ffd3a2}
+#exchange-tools{margin-bottom:12px}#exchange-tools summary{width:fit-content;color:#ffd2a4}
+.exchange-form{display:flex;align-items:end;gap:8px;flex-wrap:wrap}.exchange-form label{flex:1;min-width:120px}
+#cut-vector{width:100%;height:clamp(225px,38vh,430px);background:#142b34;stroke:none;display:block;border:1px solid #47616a}
+#cut-vector[hidden],.island-stage[hidden]{display:none}
+#land-coordinates{display:block;color:#c7d9de;font-variant-numeric:tabular-nums}
+#exchange-report summary{font-size:14px!important}#exchange-comparison p{font-size:12px;margin:5px 0}
 #island-location{left:var(--pad);bottom:var(--pad);transform:none;width:288px;max-height:calc(100dvh - 100px);overflow:auto}
 #island-place-title{display:block;font-size:12px;color:#bbced9;font-weight:500}
 #arrival{margin-top:6px}

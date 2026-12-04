@@ -13,18 +13,21 @@ function prepareCutout(world,box,site){
     const texH=Math.max(64,Math.round(1280*Math.min(1,tall/span)));
     const mask=cutoutCanvas(texW,texH),ctx=mask.getContext('2d',{willReadFrequently:true});
     const path=new Path2D();
-    function append(rings,shift){
+    const outline=[];
+    function append(rings,shift,precision=1000){
         for(const ring of rings){
             let lon=0,lat=0;
             for(let i=0;i<ring.length;i+=2){
                 lon+=ring[i];lat+=ring[i+1];
-                const x=(lon/1000+shift-west)/span*texW,y=(north-lat/1000)/tall*texH;
+                const x=(lon/precision+shift-west)/span*texW,y=(north-lat/precision)/tall*texH;
                 if(i===0)path.moveTo(x,y);else path.lineTo(x,y);
+                outline.push((i===0?'M':'L')+x.toFixed(2)+' '+y.toFixed(2));
             }
-            path.closePath();
+            path.closePath();outline.push('Z');
         }
     }
-    if(!box)append(shorelines.gujarat,0);
+    if(box?.country)append(countries[box.country].rings,0,10000);
+    else if(!box)append(shorelines.gujarat,0);
     else for(let lon=Math.floor(west/10)*10;lon<east;lon+=10){
         const column=wrap(lon);
         for(let lat=Math.max(-90,Math.floor(south/10)*10);lat<north;lat+=10){
@@ -37,6 +40,7 @@ function prepareCutout(world,box,site){
     // Interpolate the zero-elevation crossing across each local sampling rectangle.
     const alpha=ctx.getImageData(0,0,texW,texH).data;
     if(!alpha.some((v,i)=>(i%4===3)&&v)){
+        outline.length=0;
         const corner=(r,c)=>bilinearHeight(north-r/H*tall,west+c/W*span);
         function triangle(points){
             const land=[];
@@ -50,6 +54,7 @@ function prepareCutout(world,box,site){
             }
             if(land.length<3)return;
             land.forEach(([c,r],i)=>i?path.lineTo(c*texW/W,r*texH/H):path.moveTo(c*texW/W,r*texH/H));path.closePath();
+            land.forEach(([c,r],i)=>outline.push((i?'L':'M')+(c*texW/W).toFixed(2)+' '+(r*texH/H).toFixed(2)));outline.push('Z');
         }
         for(const cell of site.cells){
             const {r,c}=cell,mid=[c+.5,r+.5,Math.max(1,cell.z)];
@@ -88,12 +93,17 @@ function prepareCutout(world,box,site){
         const results=await Promise.allSettled(requests);
         return results.some(r=>r.status==='fulfilled');
     }
+    let tracePath='';
+    if(box?.trace){
+        tracePath=box.trace.map(([a,b],i)=>(i?'L':'M')+((b-west)*sampleX).toFixed(3)+' '+((north-a)*sampleY).toFixed(3)).join('')+'Z';
+        ctx.save();ctx.globalCompositeOperation='destination-in';ctx.fill(new Path2D(tracePath),'evenodd');ctx.restore();
+    }
     const cover=ctx.getImageData(0,0,texW,texH).data;
     function contains(u,v){
         if(u<0||u>=1||v<0||v>=1)return false;
         return cover[(Math.floor(v*texH)*texW+Math.floor(u*texW))*4+3]>90;
     }
-    return {mask,path,photo,nearest,W,H,texW,texH,contains,refinePhoto};
+    return {mask,path,tracePath,outline:outline.join(''),photo,nearest,W,H,texW,texH,contains,refinePhoto};
 }
 function cutoutTexture(skin,run,layer,colour){
     const {mask,path,photo,W,H,texW,texH,nearest}=skin;
@@ -101,41 +111,14 @@ function cutoutTexture(skin,run,layer,colour){
     if(layer==='sea'){
         ctx.fillStyle='#23546a';ctx.fillRect(0,0,texW,texH);
     }else{
-        const field=cutoutCanvas(W,H),small=field.getContext('2d');
-        for(let r=0;r<H;r++)for(let c=0;c<W;c++){
-            const i=nearest[r*W+c];
-            const left=nearest[r*W+Math.max(0,c-1)],up=nearest[Math.max(0,r-1)*W+c];
-            const shade=layer==='heights'?clamp(1+.0006*(2*run.heights[i]-run.heights[left]-run.heights[up]),.65,1.25):1;
-            small.fillStyle=colour(layer,run[layer][i],shade);small.fillRect(c,r,1,1);
-        }
-        ctx.imageSmoothingEnabled=true;ctx.drawImage(field,0,0,texW,texH);
-        if(layer==='snow'||layer==='liquid'){
-            ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.36;ctx.drawImage(photo,0,0);
-            ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
-        }
+        paintContourField(ctx,skin,run[layer],layer,colour);
         if(layer==='heights'){
-            ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.85;ctx.drawImage(photo,0,0);
+            ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.46;ctx.drawImage(photo,0,0);
             ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
-            // Isolines connect measured elevations across the source grid.
-            ctx.beginPath();
-            for(let r=0;r<H-1;r++)for(let c=0;c<W-1;c++){
-                const ids=[r*W+c,r*W+c+1,(r+1)*W+c+1,(r+1)*W+c];
-                const z=ids.map(id=>run.heights[nearest[id]]),min=Math.min(...z),max=Math.max(...z);
-                const xy=[[c+.5,r+.5],[c+1.5,r+.5],[c+1.5,r+1.5],[c+.5,r+1.5]];
-                for(let level=Math.max(100,Math.ceil(min/100)*100);level<=max;level+=100){
-                    const pts=[];
-                    for(let j=0;j<4;j++){
-                        const k=(j+1)%4;if((z[j]<level)===(z[k]<level))continue;
-                        const t=(level-z[j])/(z[k]-z[j]);
-                        pts.push([(xy[j][0]+t*(xy[k][0]-xy[j][0]))*texW/W,(xy[j][1]+t*(xy[k][1]-xy[j][1]))*texH/H]);
-                    }
-                    for(let j=1;j<pts.length;j+=2){ctx.moveTo(...pts[j-1]);ctx.lineTo(...pts[j])}
-                }
-            }
-            ctx.lineWidth=1.2;ctx.strokeStyle='rgba(58,53,35,.32)';ctx.stroke();
         }
     }
-    ctx.strokeStyle=layer==='sea'?'#77a4ac':'rgba(248,234,184,.8)';ctx.lineWidth=2.2;ctx.stroke(path);
+    ctx.strokeStyle=layer==='sea'?'#77a4ac':'rgba(248,234,184,.8)';ctx.lineWidth=2.2;ctx.stroke(path);ctx.strokeRect(0,0,texW,texH);
+    if(skin.tracePath)ctx.stroke(new Path2D(skin.tracePath));
     ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0);
     // Each mip level is canvas-filtered with premultiplied alpha before sampling.
     const levels=[];

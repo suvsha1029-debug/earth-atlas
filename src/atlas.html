@@ -35,7 +35,7 @@
 </div>
 </header>
 <div id="play-card"><h1>World builder</h1><p>Pick up land. Move it across Earth. See what changes.</p><button id="game-start" disabled>Build a world</button></div>
-<div id="move-pick" hidden><div><strong id="move-tip" role="status"></strong><button id="move-shortcut">Zoom to China</button><details><summary>Use coordinates</summary><form id="move-coordinates"><label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any" required></label><label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any" required></label><button type="submit">Use point</button></form></details></div><button id="move-cancel">Cancel</button></div>
+<div id="move-pick" hidden><div><strong id="move-tip" role="status"></strong><small id="move-position"></small><button id="trace-finish" hidden>Finish outline</button><button id="move-shortcut">Zoom to China</button><details><summary>Use coordinates</summary><form id="move-coordinates"><label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any" required></label><label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any" required></label><button type="submit">Use point</button></form></details></div><button id="move-cancel">Cancel</button></div>
 <aside>
 <div id="regionBox" class="glass"><svg><use href="#globe"/></svg><select id="regions" aria-label="Fly to a region"></select><svg><use href="#down"/></svg></div>
 <section>
@@ -47,6 +47,7 @@
 <div id="pick-region" class="glass" hidden><span id="pick-tip" role="status"></span><button id="cancel-region">Cancel</button></div>
 <button id="scenario-tag" class="glass" hidden>Edit terrain scenario ↗</button>
 <div id="island-location" class="glass" hidden><strong id="island-place-title">Your world</strong>
+<small id="land-coordinates"></small>
 <details id="arrival" open><summary>Climate effects</summary>
 <div class="arrival-calendar"><button id="season-play" aria-label="Play months">Play year</button><label for="season-month" id="season-date">July</label><input id="season-month" type="range" min="0" max="11" value="6" aria-labelledby="season-date"></div>
 <div class="arrival-numbers"><div><span>Temperature</span><strong id="arrival-temp"></strong><small id="arrival-delta"></small></div><div><span>Snow cover</span><strong id="arrival-snow"></strong><small id="arrival-area"></small></div></div>
@@ -55,6 +56,7 @@
 <label class="arrival-weather">Weather<select id="arrival-weather"><option value="usual">Typical month</option><option value="cold">3-day cold snap</option><option value="warm">3-day warm spell</option><option value="storm">3-day wet spell</option></select></label>
 <label class="arrival-toggle"><input type="checkbox" id="snow-feedback" checked> Snow cooling</label>
 <p id="arrival-effect"></p><small id="arrival-data"></small>
+<details id="exchange-report" hidden><summary>Both countries</summary><div id="exchange-comparison"></div></details>
 </details><div class="arrival-nav"><button id="island-source-globe">Source</button><button id="island-target-globe">Destination</button><button id="island-return">Edit</button><button id="island-remove" aria-label="Restore original globe">×</button></div></div>
 <div id="snow-location" class="glass" hidden><div><strong id="snow-location-title"></strong><small>Snow potential · 0 (dark) to 0.35+ (light) · 8× relief</small></div><button id="snow-back">Compare maps</button><button id="snow-remove" aria-label="Remove simulated patch">×</button></div>
 <details id="key" class="glass" hidden><summary>Map legend <svg><use href="#down"/></svg></summary><h2 id="key-title"></h2><p id="key-source"></p><div id="legend"></div><label id="opacity-row">Layer opacity <input type="range" id="opacity" min="15" max="100" value="88"><output id="opacity-value">88%</output></label></details>

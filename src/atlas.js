@@ -160,6 +160,7 @@ async function boot(){
     if(location.hash==='#snow-study')snowStudy.open();
     if(['#gujarat-island','#world-builder'].includes(location.hash))islandStudy.open();
     if(location.hash==='#china-arctic')islandStudy.arcticDemo();
+    if(location.hash==='#country-exchange'){await islandStudy.open();$('exchange-tools').open=true}
 }
 function reportBootError(err){
     $('status').textContent='The Earth imagery could not be displayed. '+err.message;

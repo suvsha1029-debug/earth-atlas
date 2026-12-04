@@ -5,6 +5,7 @@ const islandStudy=(()=>{
     let flight=null,cutEnd=null;
     let pendingBox=null,seasonPair=null,climateFrame=null,seasonTimer=0,sourceView=false,inspectedCell=null,placedPoints=null;
     let seasonLayer='snow',climateRequest=null;
+    let peer=null,flat=false,trace=[];
     let yaw=-.15,pitch=.88,zoomLevel=1,localPoints=[],pointer;
     const palettes={
         heights:[[0,[103,156,128]],[450,[166,182,137]],[1200,[181,155,107]],[2400,[159,128,108]],[3200,[235,225,200]]],
@@ -23,14 +24,14 @@ const islandStudy=(()=>{
     function chooseCentre(){
         return site.cells.reduce((best,c)=>Math.hypot(c.x,c.y)<Math.hypot(best.x,best.y)?c:best);
     }
-    function cornerHeights(run){
-        const levels=new Float64Array(site.source.length),count=new Uint8Array(levels.length);
-        for(const cell of site.cells)for(const k of cell.corners){levels[k]+=run.heights[cell.i];count[k]++}
-        const {W,H,nearest}=site.skin;
+    function cornerHeights(run,patch=site){
+        const levels=new Float64Array(patch.source.length),count=new Uint8Array(levels.length);
+        for(const cell of patch.cells)for(const k of cell.corners){levels[k]+=run.heights[cell.i];count[k]++}
+        const {W,H,nearest}=patch.skin;
         return levels.map((v,k)=>count[k]?v/count[k]:run.heights[nearest[Math.min(H-1,Math.floor(k/(W+1)))*W+Math.min(W-1,k%(W+1))]]);
     }
-    function texture(run,layer){
-        if(run.drawLayer!==layer){run.texture=cutoutTexture(site.skin,run,layer,colour);run.drawLayer=layer}
+    function texture(run,layer,patch=site){
+        if(run.drawLayer!==layer){run.texture=cutoutTexture(patch.skin,run,layer,colour);run.drawLayer=layer}
         return run.texture;
     }
     function simulate(){
@@ -39,6 +40,13 @@ const islandStudy=(()=>{
         const t=+$('island-time').value,wind=$('island-wind').value,amount=+$('island-height').value;
         baseline=world.run(site,false,t,wind,0,ridge);scenario=world.run(site,true,t,wind,amount,ridge);
         for(const run of [baseline,scenario])run.corners=cornerHeights(run);
+        if(peer){
+            const f=world.forcing;
+            peer.model.setForcing(f?{source:f.ocean,ocean:f.source,sourceElevation:f.oceanElevation,oceanElevation:f.sourceElevation}:null);
+            peer.original=peer.model.run(peer.site,false,t,wind,0,peer.site.cells[0]);
+            peer.moved=peer.model.run(peer.site,true,t,wind,box.otherAmount||0,peer.site.cells[box.otherRidge||0]||peer.site.cells[0]);
+            peer.moved.corners=cornerHeights(peer.moved,peer.site);
+        }
         $('island-height-value').textContent=fmt(amount)+' m';
         const summary=$('island-results');summary.replaceChildren();
         const table=document.createElement('table');
@@ -67,7 +75,9 @@ const islandStudy=(()=>{
     }
     function drawLocal(){
         if(!site||!dialog.open||!baseline)return;
-        const {ctx,w,h}=setupSurface(surface),run=atSea?scenario:baseline,layer=$('island-layer').value;
+        const run=atSea?scenario:baseline,layer=$('island-layer').value;
+        if(flat){drawContourSVG($('cut-vector'),site.skin,run,layer,colour);return}
+        const {ctx,w,h}=setupSurface(surface);
         const ca=Math.cos(yaw),sa=Math.sin(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
         const scale=Math.min(w,h*1.24)/site.span*.92*zoomLevel;
         localPoints=site.planar.map(([x,y],i)=>{
@@ -86,6 +96,9 @@ const islandStudy=(()=>{
         fit();simulate();
     }
     function sample(lat,lon){const i=4*indexAt(lat,lon,3600,1800);return heights[i]*256+heights[i+1]-12000}
+    function countryBox(code,other){
+        const {west,north,span,tall}=countries[code];return {west,north,span,tall,country:code,exchangeWith:other};
+    }
     function rebuild(bounds,destination){
         const simulation=terrainMove(bounds,destination),s=simulation.prepare(sample);
         const china=bounds&&Math.abs(simulation.origin[0]-34)<.00001&&Math.abs(wrap(simulation.origin[1]-112))<.00001;
@@ -97,7 +110,14 @@ const islandStudy=(()=>{
         s.planar=s.source.map(p=>[simulation.R*dot(p,simulation.sourceAxes.right),-simulation.R*dot(p,simulation.sourceAxes.up)]);
         s.span=Math.max(20,...s.planar.flat().map(Math.abs))*2;
         s.skin=prepareCutout(simulation,bounds,s);
-        site=s;world=simulation;box=bounds;target=destination;
+        let counterpart=null;
+        if(bounds?.exchangeWith){
+            const other=countryBox(bounds.exchangeWith,bounds.country);
+            const model=terrainMove(other,simulation.origin),patch=model.prepare(sample);
+            if(!patch.cells.length||patch.maxDiff||Math.abs(patch.sourceArea-patch.islandArea)>.01)throw Error('The second terrain could not be matched.');
+            patch.skin=prepareCutout(model,other,patch);counterpart={model,site:patch};
+        }
+        site=s;world=simulation;box=bounds;target=destination;peer=counterpart;
         s.skin.refinePhoto().then(updated=>{
             if(!updated||site!==s)return;
             for(const run of [baseline,scenario])if(run?.drawLayer==='heights')run.drawLayer=null;
@@ -105,7 +125,8 @@ const islandStudy=(()=>{
         });
         forcingControls();
         if(!world.reference&&+$('island-time').value>11)$('island-time').value='6';
-        $('move-name').textContent=(china?'Central China':bounds?'Land near '+coordinates(...world.origin):'Gujarat')+' → '+(arctic?'Arctic Ocean':world.reference?'Arabian Sea':coordinates(...destination));
+        $('move-name').textContent=peer?countries[box.country].name+' → '+countries[box.exchangeWith].name:(china?'Central China':bounds?'Land near '+coordinates(...world.origin):'Gujarat')+' → '+(arctic?'Arctic Ocean':world.reference?'Arabian Sea':coordinates(...destination));
+        $('exchange-report').hidden=!peer;
         $('island-match').textContent=fmt(s.sourceArea)+' km² at source → '+fmt(s.islandArea)+' km² at destination · '+fmt(s.cells.length)+' paired cells · '+s.maxDiff+' m maximum elevation difference before edits. Destination ground or seabed ranges from '+fmt(s.deepest)+' to '+fmt(s.shallowest)+' m relative to sea level.';
         selected=ridge=chooseCentre();$('island-loading').hidden=true;$('island-body').hidden=false;
     }
@@ -164,9 +185,20 @@ const islandStudy=(()=>{
         if(!seasonPair){
             const input=+$('island-time').value;
             seasonPair=[seasonalSnow(world,site,false,baseline,input,feedback),seasonalSnow(world,site,true,scenario,input,feedback)];
+            if(peer){
+                peer.year=seasonalSnow(peer.model,peer.site,true,peer.moved,input,feedback);
+                peer.originalYear=seasonalSnow(peer.model,peer.site,false,peer.original,input,feedback);
+            }
         }
         const original=seasonPair[0](month,'usual');
         climateFrame=seasonPair[1](month,weather);
+        if(peer){
+            peer.frame=peer.year(month,weather);
+            const summary=(from,to,patch,before,frame)=>countries[from].name+' in '+countries[to].name+' · '+before.mean.toFixed(1)+' → '+frame.mean.toFixed(1)+' °C · '+Math.round(frame.cover)+'% snow · '+frame.wet.toFixed(3)+' rain potential · '+fmt(frame.heights.reduce((sum,z,i)=>sum+z*patch.cells[i].area,0)/patch.sourceArea)+' m mean elevation';
+            $('exchange-comparison').replaceChildren(element('p',summary(box.country,box.exchangeWith,site,original,climateFrame)),element('p',summary(box.exchangeWith,box.country,peer.site,peer.originalYear(month,'usual'),peer.frame)));
+        }
+        const cell=inspectedCell===null?null:site.cells[inspectedCell];
+        $('land-coordinates').textContent=(cell?'Cell ':'From ')+coordinates(...(cell?angles(cell.point):world.origin))+' → '+coordinates(...(cell?angles(cell.dest):target));
         const temp=inspectedCell===null?climateFrame.mean:climateFrame.temp[inspectedCell];
         const before=inspectedCell===null?original.mean:original.temp[inspectedCell];
         const snow=inspectedCell===null?climateFrame.cover:climateFrame.snow[inspectedCell];
@@ -209,6 +241,8 @@ const islandStudy=(()=>{
         dialog.close();endSelection();pin=null;showPin();choose('satellite');placed=true;
         sourceView=source;inspectedCell=null;$('arrival').hidden=true;
         document.body.classList.add('playing-world');$('island-place-title').textContent=$('move-name').textContent;
+        $('land-coordinates').textContent=coordinates(...world.origin)+' → '+coordinates(...target);
+        $('island-source-globe').textContent=peer?'Other country':'Source';
         $('island-location').hidden=false;$('key').open=false;$('regions').value='custom';fly(...(source?world.origin:world.ocean),landingZoom());
         if(animate&&!reduced)startFlight();
         if(!source&&!flight)arrived();
@@ -233,12 +267,12 @@ const islandStudy=(()=>{
         advance(travel.start);
     }
     function paint(v){
-        if(pick==='land'&&first&&cutEnd){
-            const a=first,b=[cutEnd[0],a[1]+wrap(cutEnd[1]-a[1])];
-            const corners=[a,[a[0],b[1]],b,[b[0],a[1]],a],{ctx}=setupSurface(ink);
+        if((pick==='land'&&first&&cutEnd)||(pick==='trace'&&trace.length)){
+            const a=first||trace[0],end=cutEnd||trace[trace.length-1],b=[end[0],a[1]+wrap(end[1]-a[1])];
+            const corners=pick==='trace'?[...trace,b,a]:[a,[a[0],b[1]],b,[b[0],a[1]],a],{ctx}=setupSurface(ink);
             let continuous=false,allVisible=true;
             ctx.save();ctx.beginPath();
-            for(let i=0;i<4;i++){
+            for(let i=0;i<corners.length-1;i++){
                 const [lat,lon]=corners[i],[nextLat,nextLon]=corners[i+1];
                 const segments=Math.max(1,Math.ceil(Math.max(Math.abs(nextLat-lat),Math.abs(nextLon-lon))/2));
                 for(let k=0;k<=segments;k++){
@@ -253,22 +287,26 @@ const islandStudy=(()=>{
         }
         if(!placed)return false;
         const {ctx,w,h}=setupSurface(ink),layer=$('island-layer').value;
-        for(const isIsland of [false,true]){
+        vectorNeighbourhood(ctx,v);
+        const pieces=peer?[[site,scenario,false],[peer.site,peer.moved,false],[peer.site,peer.frame||peer.moved,true],[site,scenario,true]]:[[site,scenario,false],[site,scenario,true]];
+        for(const [patch,terrain,isIsland] of pieces){
             const moving=isIsland&&flight;
-            const points=(isIsland?site.island:site.source).map((normal,k)=>{
+            const points=(isIsland?patch.island:patch.source).map((normal,k)=>{
                 let n=normal;
                 if(moving){
                     const [x,y]=site.planar[k],east=x/world.R,north=-y/world.R,up=dot(site.source[k],world.sourceAxes.n),axes=flight.axes;
                     n=axes.n.map((p,i)=>p*up+axes.right[i]*east+axes.up[i]*north);
                 }
-                const z=dot(n,v.n),radius=isIsland?1+Math.max(0,scenario.corners[k])*8/6371000+(moving?flight.lift:0):1,scale=v.f*radius/(v.d-radius*z);
+                const z=dot(n,v.n),radius=isIsland?1+Math.max(0,terrain.corners[k])*8/6371000+(moving?flight.lift:0):1,scale=v.f*radius/(v.d-radius*z);
                 return [v.cx+scale*dot(n,v.right),v.cy-scale*dot(n,v.up),radius*z,z*v.d>=1];
             });
-            if(!isIsland&&!site.seaTexture)site.seaTexture=cutoutTexture(site.skin,null,'sea',colour);
+            if(!points.some(p=>p[3]))continue;
+            if(!isIsland&&!patch.seaTexture)patch.seaTexture=cutoutTexture(patch.skin,null,'sea',colour);
             const showEffects=climateFrame&&!flight&&!sourceView;
-            if(isIsland)placedPoints=points;
-            drawCutout(ctx,w,h,points,world.width,world.height,isIsland?texture(showEffects?climateFrame:scenario,showEffects?seasonLayer:layer):site.seaTexture);
-            if(isIsland&&showEffects&&inspectedCell!==null){
+            if(isIsland&&patch===site)placedPoints=points;
+            const modelRun=showEffects?(patch===site?climateFrame:peer.frame):terrain;
+            drawCutout(ctx,w,h,points,patch.skin.W,patch.skin.H,isIsland?texture(modelRun,showEffects?seasonLayer:layer,patch):patch.seaTexture,isIsland&&!flight);
+            if(isIsland&&patch===site&&showEffects&&inspectedCell!==null){
                 const corners=site.cells[inspectedCell].corners.map(i=>points[i]);
                 if(corners.every(p=>p[3])){
                     const x=corners.reduce((a,p)=>a+p[0],0)/4,y=corners.reduce((a,p)=>a+p[1],0)/4;
@@ -282,7 +320,38 @@ const islandStudy=(()=>{
     $('island-from-lab').onclick=()=>{lab.close();open()};
     $('island-from-snow').onclick=()=>{$('snow-study').close();open()};
     $('island-before').onclick=()=>{atSea=false;refresh()};$('island-after').onclick=()=>{atSea=true;refresh()};
-    $('island-show').onclick=()=>place(false,true);$('island-source-globe').onclick=()=>place(true);$('island-target-globe').onclick=()=>place(false);
+    $('island-show').onclick=()=>place(false,!peer);$('island-source-globe').onclick=()=>peer?reverseExchange():place(true);$('island-target-globe').onclick=()=>place(false);
+    $('flat-mode').onclick=()=>{
+        flat=!flat;$('flat-mode').setAttribute('aria-pressed',flat);surface.closest('.island-stage').hidden=flat;
+        $('cut-vector').hidden=!flat;drawLocal();
+    };
+    function exchangeCountries(a,b){
+        if(a===b){$('exchange-hint').textContent='Choose two different countries.';return}
+        try{
+            rebuild(countryBox(a,b),countries[b].anchor);baseline=null;reset();
+            $('exchange-hint').textContent='Exchange the main region and nearby islands at their original scale.';
+            $('exchange-report').open=innerWidth>675;place(false);
+        }catch(error){$('exchange-hint').textContent=error.message}
+    }
+    function reverseExchange(){
+        const {country:a,exchangeWith:b,otherAmount=0,otherRidge=0}=box;
+        const next=countryBox(b,a),f=world.forcing;
+        next.otherAmount=+$('island-height').value;next.otherRidge=ridge.i;
+        rebuild(next,countries[a].anchor);
+        if(f){world.setForcing({source:f.ocean,ocean:f.source,sourceElevation:f.oceanElevation,oceanElevation:f.sourceElevation});forcingControls()}
+        ridge=site.cells[otherRidge]||chooseCentre();$('island-height').value=otherAmount;simulate();place(false);
+    }
+    for(const [code,region] of Object.entries(countries).sort((a,b)=>a[1].name.localeCompare(b[1].name))){
+        for(const id of ['exchange-a','exchange-b'])$(id).add(new Option(region.name,code));
+    }
+    $('exchange-a').value='JPN';$('exchange-b').value='NOR';
+    $('exchange-go').onclick=()=>exchangeCountries($('exchange-a').value,$('exchange-b').value);
+    $('cut-vector').onclick=e=>{
+        const svg=e.currentTarget,p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+        const {skin}=site,u=p.x/skin.texW,v=p.y/skin.texH;if(!skin.contains(u,v))return;
+        selected=site.cells[skin.nearest[Math.floor(v*skin.H)*skin.W+Math.floor(u*skin.W)]];
+        $('move-inspector').open=true;inspectCell();
+    };
     for(const event of ['pointerdown','wheel','keydown'])canvas.addEventListener(event,()=>{if(flight){stopFlight();fly(...world.ocean,landingZoom());arrived()}},{passive:true});
     $('island-return').onclick=open;$('island-remove').onclick=clearPlacement;
     $('island-centre').onclick=()=>{ridge=selected;atSea=true;simulate()};
@@ -324,9 +393,10 @@ const islandStudy=(()=>{
         pick=null;first=null;cutEnd=null;$('move-pick').hidden=true;document.body.classList.remove('move-picking');canvas.classList.remove('picking');dirty=true;
     }
     function startPick(mode){
-        dialog.close();endSelection();clearPlacement();setRotate(false);pin=null;showPin();pick=mode;first=null;
-        $('move-tip').textContent=mode==='land'?'Tap the first corner of your cut.':'Tap Earth to drop your land.';
-        $('move-shortcut').textContent=mode==='land'?'Zoom to China':'Drop in the Arctic';
+        dialog.close();endSelection();clearPlacement();setRotate(false);pin=null;showPin();pick=mode;first=null;trace=[];cutEnd=null;
+        $('move-tip').textContent=mode==='trace'?'Tap around your land, then finish the outline.':mode==='land'?'Tap the first corner of your cut.':'Tap Earth to drop your land.';
+        $('move-shortcut').textContent=mode==='destination'?'Drop in the Arctic':'Zoom to China';
+        $('trace-finish').hidden=mode!=='trace';$('trace-finish').disabled=true;$('move-position').textContent=coordinates(lat,lon);
         $('move-pick').querySelector('details').open=false;$('move-coordinates').reset();
         $('move-pick').hidden=false;document.body.classList.add('move-picking');canvas.classList.add('picking');canvas.focus();
     }
@@ -337,6 +407,13 @@ const islandStudy=(()=>{
     }
     function pickPoint(point){
         if(!pick)return false;
+        $('move-position').textContent=coordinates(...point);
+        if(pick==='trace'){
+            const last=trace[trace.length-1],b=last?last[1]+wrap(point[1]-last[1]):point[1];
+            if(last&&Math.hypot(point[0]-last[0],b-last[1])<.001)return true;
+            trace.push([point[0],b]);cutEnd=null;pin=point;showPin();
+            $('trace-finish').disabled=trace.length<3;$('move-tip').textContent=trace.length+' outline points · tap to add another.';return true;
+        }
         if(pick==='land'&&!first){first=point;cutEnd=null;$('move-tip').textContent='Pick the opposite corner. Drag to turn Earth.';pin=point;showPin();dirty=true;return true}
         try{
             if(pick==='land'){
@@ -347,17 +424,28 @@ const islandStudy=(()=>{
                 pendingBox=bounds;startPick('destination');fly(point[0],point[1],1.6);return true;
             }else{
                 const selectedId=selected.id,ridgeId=ridge.id,fresh=!!pendingBox;
-                rebuild(pendingBox||box,point);pendingBox=null;
+                const bounds=pendingBox||box;
+                rebuild(bounds?.exchangeWith?{...bounds,exchangeWith:null}:bounds,point);pendingBox=null;
                 if(fresh){baseline=null;reset()}else{selected=site.grid.get(selectedId);ridge=site.grid.get(ridgeId);simulate()}
             }
         }catch(error){$('move-tip').textContent=error.message;if(pick==='land'){first=null;pin=null;showPin()}return true}
         stopPick();pin=null;showPin();$('season-month').value=+$('island-time').value<12?$('island-time').value:6;place(false,true);return true;
     }
     $('move-land').onclick=()=>{pendingBox=null;startPick('land')};$('move-target').onclick=()=>{pendingBox=null;startPick('destination')};
-    $('move-shortcut').onclick=()=>{if(pick==='land')fly(34,112,.12);else if(pick==='destination')pickPoint(arcticTrip.target)};
+    $('move-trace').onclick=()=>{pendingBox=null;startPick('trace')};
+    $('trace-finish').onclick=()=>{
+        if(trace.length<3)return;
+        const a=trace.map(p=>p[0]),b=trace.map(p=>p[1]),west=Math.min(...b),north=Math.max(...a),span=Math.max(...b)-west,tall=north-Math.min(...a);
+        if(span<.2||tall<.2||span>180){$('move-tip').textContent='Trace a land area at least 0.2° wide and under 180° across.';return}
+        const bounds={west,north,span,tall,trace:trace.slice()};
+        if(!terrainMove(bounds).prepare(sample).cells.length){$('move-tip').textContent='This outline contains no sampled land. Add a point on land.';return}
+        pendingBox=bounds;startPick('destination');fly(north-tall/2,west+span/2,1.6);
+    };
+    $('move-shortcut').onclick=()=>{if(pick==='destination')pickPoint(arcticTrip.target);else fly(34,112,.12)};
     canvas.addEventListener('pointermove',e=>{
-        if(pick!=='land'||!first)return;
-        const point=hit(view(),e.clientX,e.clientY);cutEnd=point?angles(point):null;dirty=true;
+        if(!pick)return;
+        const point=hit(view(),e.clientX,e.clientY);cutEnd=point?angles(point):null;
+        if(cutEnd)$('move-position').textContent=coordinates(...cutEnd);dirty=true;
     });
     $('move-coordinates').onsubmit=e=>{
         e.preventDefault();const input=e.currentTarget.elements;
