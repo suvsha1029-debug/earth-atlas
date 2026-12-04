@@ -4,6 +4,8 @@
 
 ## World builder
 
+**Surprise me** draws a new piece of land and chooses a destination. **Play on Earth** flies the cutout across the globe. Use **Skip flight** to jump to its destination. The preview and globe share a vector coastline mask, smoothly shaded terrain, satellite texture and 100 m contours. Numerical readouts come from the sampled cells. [Natural Earth land outlines](https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/)
+
 Choose **Build a world**. **Pick land** takes two corners on the globe. **Pick destination** places that land at any point on Earth. Both steps accept coordinates. Raise a ridge or lower a pass, change the map to temperature or rain potential, and use **Play on Earth** to visit the cleared source and its destination. **My versions** stores independent snapshots on this device. **Atlas tools** opens the map layers, weather, terrain editor and snow experiment. [Open World builder](https://suvsha1029-debug.github.io/earth-atlas/#world-builder)
 
 The starter move places Gujarat in the Arabian Sea at 14° N, 63° E. Its Natural Earth outline selects cell centres from the GEBCO elevation grid. Custom boxes select positive-elevation cells. A rigid rotation transfers the footprint on the atlas sphere and carries each cell's original height. The spherical area calculation uses each cell’s four corners in the source and destination frames. This grid representation approximates the coastline and does not measure administrative land area. [Natural Earth Admin 1](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/)

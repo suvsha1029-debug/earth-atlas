@@ -37,7 +37,7 @@ html=read('atlas.html').replace('@@snow-dialog@@',read('snow.html')).replace('@@
 assets['terrain']=data_url(root/'terrain.jpg')
 assets['heights']=data_url(root/'heights.png')
 entries['assets']=json.dumps(assets,ensure_ascii=False)
-modules=['atlas.js','import.js','weather.js','cartography.js','mesh.js','lab.js','snow-model.js','snow-study.js','island-data.js','island-model.js','island-study.js']
+modules=['atlas.js','import.js','weather.js','cartography.js','mesh.js','lab.js','snow-model.js','snow-study.js','island-data.js','shorelines.js','island-model.js','land-surface.js','island-study.js']
 entries['app']='\n'.join(read(name) for name in modules)+'\nboot().catch(reportBootError);'
 def asset_path(name):
     version=sha256(read(name).encode()).hexdigest()[:10]

@@ -5,7 +5,7 @@
 <title>Earth Atlas · World builder</title>
 <link rel="stylesheet" href="./src/style.css?v=85d0ad69ff">
 <link rel="stylesheet" href="./src/snow.css?v=22f66a17e2">
-<link rel="stylesheet" href="./src/island.css?v=39fbf71dca">
+<link rel="stylesheet" href="./src/island.css?v=c6a942be46">
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -118,11 +118,11 @@
 <h2 id="island-title">World builder</h2>
 <div id="island-loading" role="status">Reading the terrain…</div>
 <div id="island-body" hidden>
-<div class="move-toolbar"><button id="move-land">Pick land</button><button id="move-target">Pick destination</button><button id="move-preset">Gujarat island preset</button></div>
-<p id="move-name"></p>
+<div class="move-toolbar"><button id="move-land">Pick land</button><button id="move-target">Pick destination</button><button id="move-random">Surprise me</button><button id="move-preset">Gujarat island preset</button></div>
+<p id="move-name" aria-live="polite"></p>
 <div class="island-layout"><div>
 <div class="island-tabs" aria-label="Terrain to explore"><button id="island-before">Original</button><button id="island-after">Moved</button></div>
-<div class="island-stage"><canvas id="island-map" tabindex="0" aria-label="Gujarat relief model. Drag to orbit, use arrow keys to turn, plus or minus to zoom, and click a cell to inspect."></canvas><div class="island-nav"><button id="island-minus" aria-label="Zoom out">−</button><button id="island-plus" aria-label="Zoom in">+</button><button id="island-home">Fit</button></div></div>
+<div class="island-stage"><canvas id="island-map" tabindex="0" aria-label="Selected terrain cutout. Drag to orbit, use arrow keys to turn, plus or minus to zoom, and click land to inspect it."></canvas><div class="island-nav"><button id="island-minus" aria-label="Zoom out">−</button><button id="island-plus" aria-label="Zoom in">+</button><button id="island-home">Fit</button></div></div>
 <div id="island-legend"></div>
 <details id="move-inspector" class="game-fold"><summary>Inspect a cell</summary><small>Drag to orbit · tap to inspect · Shift + arrows to explore cells · 18× relief</small>
 <p id="island-inspect"></p><button id="island-centre">Centre the edit here</button></details>
@@ -142,6 +142,7 @@
 </div></div>
 <details class="snow-method"><summary>Area, elevation and climate methods</summary>
 <p id="island-match"></p>
+<p>Natural Earth vectors trace the Gujarat boundary and global coastlines. Surface colours blend nearby grid samples, and terrain contours are spaced 100 m apart. Tap land to read the nearest model cell. <a href="https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/">Natural Earth land vectors</a>.</p>
 <p>Pick two corners on Earth to lift the positive-elevation cells inside a custom box. Larger boxes sample a coarser grid. Any destination can receive the patch. Existing land or seabed under each moved cell is replaced in the scenario. Custom moves start with an illustrative seasonal temperature curve. Load local climate to use NASA POWER monthly climate and historical daily weather at both centres. Saved versions include any loaded inputs.</p>
 <p>Each 0.1° atlas cell whose centre falls within the Natural Earth Gujarat outline travels as a rigid spherical rotation. The matching check sums spherical cell areas and compares elevations before edits. Coasts and small islands are approximate at this resolution. Original salt flats retain their elevations. The cleared source is shown as sea surface. The relocated coastline stays fixed as you raise or lower an elongated ridge with Gaussian scale lengths of 40 km east–west and 90 km north–south.</p>
 <p>NASA POWER supplies 1991–2020 monthly averages and three historical July 2024 days. The two reference points are near Ahmedabad (23° N, 72.6° E) and in the Arabian Sea (14° N, 63° E). Each run uses one reference temperature adjusted by 6.5 °C per kilometre above its grid elevation. Wind speed is the background input displayed for context. You choose an east or west wind. Air releases moisture with distance and uphill travel, and regains it across the sea. Rain potential is a fraction of the incoming moisture budget per cell. Real precipitation, changing circulation, erosion and island formation require other models.</p>
@@ -189,7 +190,9 @@
 <script defer src="./src/snow-model.js?v=a77352e24a"></script>
 <script defer src="./src/snow-study.js?v=c9ff7398af"></script>
 <script defer src="./src/island-data.js?v=66a514a060"></script>
+<script defer src="./src/shorelines.js?v=4aa47d6435"></script>
 <script defer src="./src/island-model.js?v=19cd74cc87"></script>
-<script defer src="./src/island-study.js?v=4baa622b47"></script>
+<script defer src="./src/land-surface.js?v=ac63f8d34e"></script>
+<script defer src="./src/island-study.js?v=471dd43a44"></script>
 <script defer src="./src/pages.js?v=8831f5d98a"></script>
 </body></html>

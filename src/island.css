@@ -30,6 +30,7 @@ dialog{background:#172530;border:2px solid var(--line);box-shadow:7px 7px #060c1
 #island-lab button:not(.close){padding:7px 12px;min-height:39px;background:#293946;border:1px solid #51606a;border-radius:1px;text-shadow:none;font-size:14px}
 #island-lab button:hover{border-color:#e5bd91;color:#ffdab6}#island-lab .close{width:34px;height:34px}
 #island-lab [aria-pressed=true]{border-bottom:3px solid var(--orange)!important;color:#ffd1a3}
+#island-lab #move-random{background:#354733;color:#dceccc;border-color:#708467}
 .move-toolbar,.island-tabs{display:flex;flex-wrap:wrap;gap:6px}
 .move-toolbar{margin-top:16px}#move-name{margin:8px 0 14px;color:#dac6aa;font-size:13px}
 .island-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,32%);gap:18px}

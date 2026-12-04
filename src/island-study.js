@@ -2,7 +2,8 @@ const islandStudy=(()=>{
     const dialog=$('island-lab'),surface=$('island-map');
     let box=null,target=[14,63],world=terrainMove(),pick=null,first=null;
     let site,baseline,scenario,selected,ridge,atSea=true,placed=false,loading=false;
-    let yaw=-.15,pitch=.88,zoomLevel=1,hits=[],pointer;
+    let flight=null,cutEnd=null;
+    let yaw=-.15,pitch=.88,zoomLevel=1,localPoints=[],pointer;
     const palettes={
         heights:[[0,[103,156,128]],[450,[166,182,137]],[1200,[181,155,107]],[2400,[159,128,108]],[3200,[235,225,200]]],
         temp:[[5,[68,122,161]],[18,[115,181,162]],[28,[226,196,137]],[38,[192,96,63]]],
@@ -21,7 +22,12 @@ const islandStudy=(()=>{
     function cornerHeights(run){
         const levels=new Float64Array(site.source.length),count=new Uint8Array(levels.length);
         for(const cell of site.cells)for(const k of cell.corners){levels[k]+=run.heights[cell.i];count[k]++}
-        return levels.map((v,k)=>count[k]?v/count[k]:0);
+        const {W,H,nearest}=site.skin;
+        return levels.map((v,k)=>count[k]?v/count[k]:run.heights[nearest[Math.min(H-1,Math.floor(k/(W+1)))*W+Math.min(W-1,k%(W+1))]]);
+    }
+    function texture(run,layer){
+        if(run.drawLayer!==layer){run.texture=cutoutTexture(site.skin,run,layer,colour);run.drawLayer=layer}
+        return run.texture;
     }
     function simulate(){
         if(!site)return;
@@ -58,20 +64,13 @@ const islandStudy=(()=>{
         if(!site||!dialog.open||!baseline)return;
         const {ctx,w,h}=setupSurface(surface),run=atSea?scenario:baseline,layer=$('island-layer').value;
         const ca=Math.cos(yaw),sa=Math.sin(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
-        const scale=Math.min(w,h*1.24)/site.span*.78*zoomLevel;
-        const points=site.planar.map(([x,y],i)=>{
+        const scale=Math.min(w,h*1.24)/site.span*.92*zoomLevel;
+        localPoints=site.planar.map(([x,y],i)=>{
             const side=x*ca-y*sa,front=x*sa+y*ca,z=run.corners[i]*.018;
-            return [w*.5+side*scale,h*.51+(front*sp-z*cp)*scale,front*cp+z*sp];
+            return [w*.5+side*scale,h*.51+(front*sp-z*cp)*scale,front*cp+z*sp,true];
         });
-        hits=site.cells.map(c=>({c,p:c.corners.map(k=>points[k])}));
-        hits.sort((a,b)=>a.p[0][2]-b.p[0][2]);
-        ctx.lineWidth=.6;
-        for(const {c,p} of hits){
-            const [a,b,d]=c.corners,shade=layer==='heights'?clamp(1+(run.corners[b]-run.corners[a]+run.corners[d]-run.corners[b])*.001,.67,1.21):1;
-            ctx.fillStyle=ctx.strokeStyle=colour(layer,run[layer][c.i],shade);
-            ctx.beginPath();p.forEach(([x,y],k)=>k?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();ctx.stroke();
-        }
-        const p=selected.corners.map(k=>points[k]);
+        drawCutout(ctx,w,h,localPoints,world.width,world.height,texture(run,layer),true);
+        const p=selected.corners.map(k=>localPoints[k]);
         const x=p.reduce((s,a)=>s+a[0],0)/4,y=p.reduce((s,a)=>s+a[1],0)/4;
         ctx.beginPath();ctx.arc(x,y,4,0,2*Math.PI);ctx.strokeStyle='#152a32';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='#fff4c9';ctx.lineWidth=2;ctx.stroke();
     }
@@ -88,7 +87,13 @@ const islandStudy=(()=>{
         if(simulation.reference&&s.shallowest>=-200)throw Error('The preset needs deep water.');
         s.planar=s.source.map(p=>[simulation.R*dot(p,simulation.sourceAxes.right),-simulation.R*dot(p,simulation.sourceAxes.up)]);
         s.span=Math.max(20,...s.planar.flat().map(Math.abs))*2;
+        s.skin=prepareCutout(simulation,bounds,s);
         site=s;world=simulation;box=bounds;target=destination;
+        s.skin.refinePhoto().then(updated=>{
+            if(!updated||site!==s)return;
+            for(const run of [baseline,scenario])if(run?.drawLayer==='heights')run.drawLayer=null;
+            if($('island-layer').value==='heights'){drawLocal();dirty=true}
+        });
         forcingControls();
         if(!world.reference&&+$('island-time').value>11)$('island-time').value='6';
         $('move-name').textContent=(bounds?'Land near '+coordinates(...world.origin):'Gujarat')+' → '+(world.reference?'Arabian Sea':coordinates(...destination));
@@ -135,33 +140,78 @@ const islandStudy=(()=>{
         }catch(error){$('island-loading').textContent='Island experiment unavailable. '+error.message+' Reopen to retry.'}
         finally{loading=false}
     }
-    function clearPlacement(){placed=false;$('island-location').hidden=true;document.body.classList.remove('playing-world');dirty=true}
-    function place(source){
+    function stopFlight(){
+        if(flight)cancelAnimationFrame(flight.frame);
+        flight=null;$('island-target-globe').textContent='Destination';dirty=true;
+    }
+    function clearPlacement(){stopFlight();placed=false;$('island-location').hidden=true;document.body.classList.remove('playing-world');dirty=true}
+    function place(source,animate=false){
         dialog.close();endSelection();pin=null;showPin();choose('terrain');placed=true;
         document.body.classList.add('playing-world');$('island-place-title').textContent=$('move-name').textContent;
         $('island-location').hidden=false;$('key').open=false;$('regions').value='custom';fly(...(source?world.origin:world.ocean),clamp(site.span/2800,.19,1.6));
+        if(animate&&!reduced)startFlight();
+    }
+    function startFlight(){
+        const a=world.sourceAxes,goalNormal=basis(...world.ocean).n,cos=clamp(dot(a.n,goalNormal),-1,1);
+        const angle=Math.acos(cos);if(angle<.002)return;
+        const tangent=cos<-.999999?a.up:unit(goalNormal.map((n,i)=>n-cos*a.n[i]));
+        const travel={start:performance.now(),frame:0,axes:a,lift:0};
+        const close=clamp(site.span/2800,.19,1.6),cruise=Math.min(1.45,.28+angle*.52);
+        flight=travel;$('island-target-globe').textContent='Skip flight';
+        // Follow the same rigid footprint along a great-circle arc.
+        function advance(now){
+            if(flight!==travel)return;
+            const t=clamp((now-travel.start-220)/2000,0,1),ease=t*t*(3-2*t),phase=Math.PI*ease;
+            const n=a.n.map((x,i)=>x*Math.cos(angle*ease)+tangent[i]*Math.sin(angle*ease));
+            const ll=angles(n);travel.axes=basis(...ll);travel.lift=.035*Math.sin(phase);
+            fly(...ll,close+cruise*Math.sin(phase));
+            if(t<1)travel.frame=requestAnimationFrame(advance);
+            else{stopFlight();fly(...world.ocean,close)}
+        }
+        advance(travel.start);
     }
     function paint(v){
-        if(!placed)return false;
-        const {ctx}=setupSurface(ink),layer=$('island-layer').value;
-        for(const isIsland of [false,true]){
-            const points=(isIsland?site.island:site.source).map((n,k)=>{
-                const z=dot(n,v.n),radius=isIsland?1+Math.max(0,scenario.corners[k])*8/6371000:1,scale=v.f*radius/(v.d-radius*z);
-                return [v.cx+scale*dot(n,v.right),v.cy-scale*dot(n,v.up),z*v.d>=1];
-            });
-            ctx.lineWidth=.65;
-            for(const cell of site.cells){
-                const p=cell.corners.map(k=>points[k]);if(p.some(q=>!q[2]))continue;
-                ctx.fillStyle=ctx.strokeStyle=isIsland?colour(layer,scenario[layer][cell.i]):'#24576b';
-                ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();ctx.stroke();
+        if(pick==='land'&&first&&cutEnd){
+            const a=first,b=[cutEnd[0],a[1]+wrap(cutEnd[1]-a[1])];
+            const corners=[a,[a[0],b[1]],b,[b[0],a[1]],a],{ctx}=setupSurface(ink);
+            let continuous=false,allVisible=true;
+            ctx.save();ctx.beginPath();
+            for(let i=0;i<4;i++){
+                const [lat,lon]=corners[i],[nextLat,nextLon]=corners[i+1];
+                const segments=Math.max(1,Math.ceil(Math.max(Math.abs(nextLat-lat),Math.abs(nextLon-lon))/2));
+                for(let k=0;k<=segments;k++){
+                    const n=basis(lat+(nextLat-lat)*k/segments,lon+(nextLon-lon)*k/segments).n,z=dot(n,v.n);
+                    if(z*v.d<1){continuous=false;allVisible=false;continue}
+                    const scale=v.f/(v.d-z),x=v.cx+scale*dot(n,v.right),y=v.cy-scale*dot(n,v.up);
+                    if(continuous)ctx.lineTo(x,y);else ctx.moveTo(x,y);continuous=true;
+                }
             }
+            if(allVisible){ctx.closePath();ctx.fillStyle='rgba(255,187,107,.16)';ctx.fill()}
+            ctx.lineWidth=2;ctx.setLineDash([7,4]);ctx.strokeStyle='#ffcc8f';ctx.stroke();ctx.restore();return true;
+        }
+        if(!placed)return false;
+        const {ctx,w,h}=setupSurface(ink),layer=$('island-layer').value;
+        for(const isIsland of [false,true]){
+            const moving=isIsland&&flight;
+            const points=(isIsland?site.island:site.source).map((normal,k)=>{
+                let n=normal;
+                if(moving){
+                    const [x,y]=site.planar[k],east=x/world.R,north=-y/world.R,up=dot(site.source[k],world.sourceAxes.n),axes=flight.axes;
+                    n=axes.n.map((p,i)=>p*up+axes.right[i]*east+axes.up[i]*north);
+                }
+                const z=dot(n,v.n),radius=isIsland?1+Math.max(0,scenario.corners[k])*8/6371000+(moving?flight.lift:0):1,scale=v.f*radius/(v.d-radius*z);
+                return [v.cx+scale*dot(n,v.right),v.cy-scale*dot(n,v.up),radius*z,z*v.d>=1];
+            });
+            if(!isIsland&&!site.seaTexture)site.seaTexture=cutoutTexture(site.skin,null,'sea',colour);
+            drawCutout(ctx,w,h,points,world.width,world.height,isIsland?texture(scenario,layer):site.seaTexture);
         }
         return true;
     }
     $('island-from-lab').onclick=()=>{lab.close();open()};
     $('island-from-snow').onclick=()=>{$('snow-study').close();open()};
     $('island-before').onclick=()=>{atSea=false;refresh()};$('island-after').onclick=()=>{atSea=true;refresh()};
-    $('island-show').onclick=()=>place(false);$('island-source-globe').onclick=()=>place(true);$('island-target-globe').onclick=()=>place(false);
+    $('island-show').onclick=()=>place(false,true);$('island-source-globe').onclick=()=>place(true);$('island-target-globe').onclick=()=>place(false);
+    for(const event of ['pointerdown','wheel','keydown'])canvas.addEventListener(event,()=>{if(flight)stopFlight()},{passive:true});
     $('island-return').onclick=open;$('island-remove').onclick=clearPlacement;
     $('island-centre').onclick=()=>{ridge=selected;atSea=true;simulate()};
     $('island-reset').onclick=reset;$('island-home').onclick=fit;
@@ -182,15 +232,8 @@ const islandStudy=(()=>{
     surface.onpointerup=e=>{
         if(pointer&&!pointer.moved){
             const r=surface.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
-            const hit=hits.findLast(({p})=>{
-                let inside=false;
-                for(let i=0,j=3;i<4;j=i++){
-                    const [ax,ay]=p[i],[bx,by]=p[j];
-                    if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)inside=!inside;
-                }
-                return inside;
-            });
-            if(hit){selected=hit.c;$('move-inspector').open=true;inspectCell();drawLocal()}
+            const hit=pickCutout(site.skin,localPoints,x,y);
+            if(hit!==null){selected=site.cells[hit];$('move-inspector').open=true;inspectCell();drawLocal()}
         }pointer=null;
     };
     surface.onpointercancel=surface.onlostpointercapture=()=>pointer=null;
@@ -206,7 +249,7 @@ const islandStudy=(()=>{
     };
     new ResizeObserver(drawLocal).observe(surface);
     function stopPick(){
-        pick=null;first=null;$('move-pick').hidden=true;document.body.classList.remove('move-picking');canvas.classList.remove('picking');dirty=true;
+        pick=null;first=null;cutEnd=null;$('move-pick').hidden=true;document.body.classList.remove('move-picking');canvas.classList.remove('picking');dirty=true;
     }
     function startPick(mode){
         dialog.close();endSelection();clearPlacement();setRotate(false);pin=null;showPin();pick=mode;first=null;
@@ -216,7 +259,7 @@ const islandStudy=(()=>{
     }
     function pickPoint(point){
         if(!pick)return false;
-        if(pick==='land'&&!first){first=point;$('move-tip').textContent='Pick the opposite corner. Drag to turn Earth.';pin=point;showPin();dirty=true;return true}
+        if(pick==='land'&&!first){first=point;cutEnd=null;$('move-tip').textContent='Pick the opposite corner. Drag to turn Earth.';pin=point;showPin();dirty=true;return true}
         try{
             if(pick==='land'){
                 const delta=wrap(point[1]-first[1]),span=Math.abs(delta),tall=Math.abs(point[0]-first[0]);
@@ -231,6 +274,10 @@ const islandStudy=(()=>{
         stopPick();pin=null;showPin();open();return true;
     }
     $('move-land').onclick=()=>startPick('land');$('move-target').onclick=()=>startPick('destination');
+    canvas.addEventListener('pointermove',e=>{
+        if(pick!=='land'||!first)return;
+        const point=hit(view(),e.clientX,e.clientY);cutEnd=point?angles(point):null;dirty=true;
+    });
     $('move-coordinates').onsubmit=e=>{
         e.preventDefault();const input=e.currentTarget.elements;
         const point=[+input.latitude.value,+input.longitude.value];fly(...point,.4);pickPoint(point);e.currentTarget.reset();
@@ -238,6 +285,19 @@ const islandStudy=(()=>{
     $('move-cancel').onclick=()=>{stopPick();pin=null;showPin();open()};
     document.addEventListener('keydown',e=>{if(pick&&e.key==='Escape')$('move-cancel').click()});
     $('move-preset').onclick=()=>{rebuild(null,[14,63]);baseline=null;reset()};
+    $('move-random').onclick=()=>{
+        const randomPoint=()=>[Math.asin(Math.random()*1.94-.97)/rad,Math.random()*360-180];
+        for(let attempt=0;attempt<80;attempt++){
+            const [a,b]=randomPoint();if(sample(a,b)<=0)continue;
+            const tall=2+Math.random()*3,span=tall/Math.cos(a*rad);
+            // An odd number of samples keeps the chosen land point in the footprint.
+            const rows=Math.round(tall*5)*2+1,cols=Math.round(span*5)*2+1;
+            const bounds={west:wrap(b-cols*.05),north:a+rows*.05,span:cols*.1,tall:rows*.1};
+            try{rebuild(bounds,randomPoint());baseline=null;reset();return}
+            catch(error){if(!error.message.includes('only water'))throw error}
+        }
+        $('move-name').textContent='Could not find a new land cut. Try another roll.';
+    };
     $('game-start').onclick=open;
     $('atlas-tools').onclick=()=>{
         const visible=$('atlas-tools-panel').hidden;
