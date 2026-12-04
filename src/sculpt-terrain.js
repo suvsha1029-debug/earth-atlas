@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import { limit } from './sculpt-model.js?v=globe3';
+import { limit } from './sculpt-model.js?v=atlas4';
 
 export const relief = (m) => 0.12 + Math.max(0, m) * 0.000235;
 const green = new T.Color('#69a858'),
@@ -15,6 +15,7 @@ export const scales = {
     rain: ['Rain', 'mm/mo', 0, 240, 80, '#d9a761', '#67bbbd', '#294ebb'],
     amplitude: ['Daily range', '°C', 0, 18, 5, '#85d4de', '#eac866', '#dc654f'],
     snow: ['Snow water', 'mm/mo', 0, 180, 60, '#756c88', '#73bad4', '#ffffff'],
+    vegetation: ['Vegetation', '/100', 0, 100, 35, '#b2936b', '#96bf62', '#125537'],
     forest: ['Forest', '%', 0, 100, 35, '#cdac70', '#69af55', '#135c42'],
     flow: ['Wind', 'm/s', 0, 12, 4, '#afe0ce', '#439bb7', '#7051af'],
 };

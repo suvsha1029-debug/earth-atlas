@@ -62,6 +62,7 @@
 <section>
 <div class="heading"><svg><use href="#stack"/></svg> Map layers</div>
 <div id="layers"></div>
+<div id="scenario-tools" hidden><strong>Edited region · simulated</strong><button data-local="temp">Temperature</button><button data-local="vegetation">Vegetation</button></div>
 </section>
 </aside>
 <canvas id="scenario-globe" aria-hidden="true"></canvas>
@@ -123,6 +124,9 @@
 <h3>Climate zones</h3>@@climate@@
 <h3>Terrain scenarios &amp; reuse</h3><p>Terrain lab samples the 0.1° elevation overview along a geographic rectangle. The edit tapers to zero at the edges. The vertical scale enlarges the display only. Real-world climate classes, rainfall, snow and wind remain historical or provider-modelled values when you edit a patch.</p>
 <p>Terrain adapted from GEBCO Compilation Group (2025), <a href="https://doi.org/10.5285/37c52e96-24ea-67ce-e063-7086abc05f29">GEBCO 2025 Grid</a>. GEBCO permits adaptation and commercial reuse with credit. Scenario surfaces are user edits. These data are unsuitable for navigation. <a href="https://www.gebco.net/data-products/gridded-bathymetry/terms-of-use">GEBCO terms</a>.</p>
+<h3>Simulated atlas layers</h3>
+<p>Inside edited land, Satellite and Terrain combine atlas imagery and elevations with simulated changes. Air temperature falls by 6.2 °C per kilometre of elevation in the model. Wind, slopes, lakes and forests redistribute moisture. Vegetation is a monthly growth score from 0 to 100. Forest is planted or illustrative tree cover.</p>
+<p>Climate and aridity compare two simulated years. Where a modeled class changes, the scenario can replace the published class. Elsewhere the map keeps the reference class. Aridity uses annual precipitation divided by estimated evaporative demand. <a href="https://www.fao.org/4/x0490e/x0490e07.htm">FAO-56 Hargreaves method</a>.</p>
 <h3>Aridity</h3>@@aridity@@
 <p>Readings describe long-term conditions in the selected grid cell. The layers can have different periods and coastlines. Blank areas have no classification. These overviews cannot resolve local conditions or provide a weather forecast.</p>
 <details><summary>Import a Köppen–Geiger grid</summary><p>Use a global, north-up longitude/latitude Beck GeoTIFF (decoder requires internet), or a JSON object with width, height and data in row order from 180° W, 90° N. Use IDs 1–30, with 0 for missing cells. Reload the page to restore the bundled grid.</p><input id="importGrid" type="file" accept=".tif,.tiff,.json"><p id="importMessage" role="status"></p></details>

@@ -148,3 +148,8 @@ body.atlas-menu #studio-result{display:none}
 #studio-result button:disabled{opacity:.5;cursor:default}
 @media(max-width:800px){#studio-result{top:auto;bottom:12px;width:290px;max-width:84vw;max-height:38dvh;padding:10px}}
 @media(max-width:675px){#play-card{top:auto;transform:none;width:215px;padding:10px}#play-card h1{font-size:22px;margin-bottom:6px}#studio-region,#play-card button{min-height:29px;padding:4px;margin-bottom:4px}}
+
+#scenario-tools{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:10px}
+#scenario-tools strong{grid-column:span 2;font-size:13px;color:#c0ed83}
+#scenario-tools button{padding:6px 4px;background:#293d37;color:white;font-size:13px}
+#studio-result .map-key p{padding-left:6px;text-align:left;margin:6px 0;font-size:13px}

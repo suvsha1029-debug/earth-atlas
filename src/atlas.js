@@ -65,8 +65,8 @@ function syncMarker(v){
     m.style.left=(v.cx+v.f*dot(p,v.right)/(v.d-z))+'px';m.style.top=(v.cy-v.f*dot(p,v.up)/(v.d-z))+'px';m.hidden=false;
 }
 const modes=[['satellite','Satellite','Natural colour'],['terrain','Terrain','Elevation & relief'],['climate','Climate zones','Köppen–Geiger'],['aridity','Aridity','Moisture balance'],['infrared','Cloud loop','Satellite infrared']];
-function choose(name){
-    islandStudy.clearPlacement();
+function choose(name,keepEdits=false){
+    if(!keepEdits||!studioBridge.applied())islandStudy.clearPlacement();
     snowStudy.clearPlacement();
     mode=name;dirty=true;const g=grids[name];
     for(const btn of $('layers').children)btn.setAttribute('aria-pressed',btn.dataset.mode===name);
@@ -163,9 +163,12 @@ async function boot(){
         const image=images[name],rgba=pixels(image);
         grids[name]=grid(image.width,image.height,Uint8Array.from({length:rgba.length/4},(_,i)=>rgba[i*4]),classes,name==='climate'?'Beck et al. · 1991–2020':'Global-AI v3.1 · 1970–2000');
     }
-    draw=createGPU(canvas,images);
+    if(assets.detailTiles){
+        const {createAtlas}=await import('./atlas-three.js?v=atlas4');
+        draw=createAtlas(canvas,images,shader);
+    }else draw=createGPU(canvas,images);
     if(draw)draw.hardware=true;
-    $('renderer').textContent=draw?'Graphics · WebGL 2':'Graphics · software rendering';
+    $('renderer').textContent=draw?.atlas?'Graphics · Three.js':draw?'Graphics · WebGL 2':'Graphics · software rendering';
     if(!draw)draw=createCPU(canvas,images);
     for(const [name,label,desc] of modes){
         const b=document.createElement('button'),pic=document.createElement('canvas'),caption=document.createElement('span');
@@ -177,7 +180,7 @@ async function boot(){
             const symbol=element('span',name==='terrain'?'△':'☁','layer-symbol');
             symbol.setAttribute('aria-hidden','true');b.append(symbol);
         }else b.append(pic);
-        b.append(caption);b.dataset.mode=name;b.onclick=()=>choose(name);$('layers').append(b);
+        b.append(caption);b.dataset.mode=name;b.onclick=()=>studioBridge.selectAtlas(name);$('layers').append(b);
     }
     choose('satellite');$('status').hidden=true;$('terrain-lab').disabled=false;restoreSavedScenario();requestAnimationFrame(frame);
     $('snow-open').disabled=false;

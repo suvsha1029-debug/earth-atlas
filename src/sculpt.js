@@ -1,3 +1,4 @@
+import { annualZones } from './sculpt-zones.js?v=atlas4';
 import * as T from './vendor/three.module.min.js';
 import {
     makeField,
@@ -7,10 +8,10 @@ import {
     restore,
     copyTerrain,
     limit,
-} from './sculpt-model.js?v=globe3';
-import { createGlobeLayer } from './sculpt-globe.js?v=globe3';
-import { terrainLighting, makeTerrain, scales, difference } from './sculpt-terrain.js?v=globe3';
-import { createWeather, createSwapFlight } from './sculpt-effects.js?v=globe3';
+} from './sculpt-model.js?v=atlas4';
+import { createGlobeLayer } from './sculpt-globe.js?v=atlas4';
+import { terrainLighting, makeTerrain, scales, difference } from './sculpt-terrain.js?v=atlas4';
+import { createWeather, createSwapFlight } from './sculpt-effects.js?v=atlas4';
 const $ = (id) => document.getElementById(id);
 const brushTools = [
     ['raise', 'Raise', 'Raise mountains', 'M2 21 10 6l4 7 3-4 5 12ZM7 12l3-1 3 2'],
@@ -146,6 +147,7 @@ async function start() {
             items.push({ field: f, at: locationFor(active), base: baseWx, modified: wx });
             return {
                 items,
+                dem,
                 mode,
                 month,
                 layer,
@@ -164,7 +166,7 @@ async function start() {
         globe.onclick = () => {
             if (flightTime !== null || pointer || !wx) return;
             applied = true;
-            window.frameElement.publish({ state, createGlobeLayer });
+            window.frameElement.publish({ state, createGlobeLayer, annualZones });
         };
         back.before(globe);
         back.textContent = 'Back to globe';
@@ -201,6 +203,7 @@ async function start() {
         flow: 'Arrow points downwind · longer means faster',
         temp: 'At the simulated hour',
         rain: 'Estimated liquid rainfall this month',
+        vegetation: 'Simulated growth potential from warmth, water and planting',
         forest: 'Illustrative tree cover',
         height: 'Surface above sea level',
     };

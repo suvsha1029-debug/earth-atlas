@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import { makeTerrain, terrainLighting } from './sculpt-terrain.js?v=globe3';
-import { createWeather } from './sculpt-effects.js?v=globe3';
+import { makeTerrain, terrainLighting } from './sculpt-terrain.js?v=atlas4';
+import { createWeather } from './sculpt-effects.js?v=atlas4';
 
 // Work in each piece's east / radial / south frame. Changing the camera frame
 // rigidly moves the footprint while retaining the workshop's local illumination.
@@ -16,7 +16,80 @@ function axes([a, b]) {
         )
         .transpose();
 }
-function createPiece(item, layer, mode, sea = false) {
+// Give the analytical atlas shader the same source coordinates and edited
+// height samples as the mesh. Untouched land keeps the atlas texture.
+function applyAtlas(top, item, data, original, alpha, atlas, diff, local) {
+    const { field: f, base, at } = item,
+        { region: r, cols, rows } = f;
+    const terrain = original ? f.original : f;
+    const edit = new Float32Array(f.land.length * 4),
+        ecology = new Float32Array(f.land.length * 3);
+    function shade(heights, i) {
+        const x = i % (cols + 1),
+            y = Math.floor(i / (cols + 1));
+        const dx = heights[i + (x < cols ? 1 : 0)] - heights[i - (x > 0 ? 1 : 0)];
+        const dz = heights[i + (y < rows ? cols + 1 : 0)] - heights[i - (y ? cols + 1 : 0)];
+        return Math.max(0.58, Math.min(1.32, 1 + (dx + dz) * 0.00068));
+    }
+    for (let i = 0; i < f.land.length; i++) {
+        const value = shade(terrain.height, i);
+        edit.set(
+            [
+                terrain.height[i],
+                terrain.height[i] - f.original.height[i],
+                Math.max(0.6, Math.min(1.4, value / shade(f.original.height, i))),
+                value,
+            ],
+            4 * i,
+        );
+        // Feather seasonal snow near the edge of the simulation into the source image.
+        const step = cols + 1;
+        const edge = [i - 1, i + 1, i - step, i + step].every((k) => f.land[k]) ? 1 : 0.25;
+        ecology.set(
+            [
+                (data.metrics.vegetation[i] - base.metrics.vegetation[i]) / 125 +
+                    (terrain.forest[i] - f.original.forest[i]) * 0.65,
+                data.metrics.snow[i] * edge,
+                Math.min(1, terrain.lake[i] * 2),
+            ],
+            3 * i,
+        );
+    }
+    top.geometry.setAttribute('edit', new T.BufferAttribute(edit, 4));
+    top.geometry.setAttribute('growth', new T.BufferAttribute(ecology, 3));
+    const changed = new T.DataTexture(
+        !original && item.ids ? item.ids : new Uint8Array(f.land.length),
+        cols + 1,
+        rows + 1,
+        T.RedFormat,
+    );
+    changed.needsUpdate = true;
+    top.material.dispose();
+    top.material = new T.RawShaderMaterial({
+        glslVersion: T.GLSL3,
+        defines: local ? { SCENARIO: 1, LOCAL_DATA: 1 } : { SCENARIO: 1 },
+        uniforms: {
+            ...atlas.uniforms,
+            footprint: { value: alpha },
+            changes: { value: changed },
+            shifted: { value: !original && at.some((a, k) => a !== r.anchor[k]) },
+            classChange: { value: diff },
+            bounds: { value: [(r.west + 180) / 360, (90 - r.north) / 180, r.span / 360, r.tall / 180] },
+        },
+        vertexShader: `precision highp float;
+            uniform mat4 modelViewMatrix,projectionMatrix;
+            in vec3 position,growth,color;out vec3 tint;in vec2 uv;in vec4 edit;
+            out vec2 localUV;out vec4 terrainEdit;out vec3 ecology;
+            void main(){tint=color;localUV=uv;terrainEdit=edit;ecology=growth;
+                gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: atlas.fragmentShader,
+        side: T.DoubleSide,
+    });
+    top.material.addEventListener('dispose', () => changed.dispose());
+}
+function createPiece(item, layer, mode, atlas, sea = false) {
+    const local = ['temp', 'vegetation'].includes(layer);
+    const native = atlas && (local || ['satellite', 'terrain', 'climate', 'aridity'].includes(layer));
     const { field: f, at, base, modified } = item;
     const region = f.region,
         original = mode === 'before',
@@ -26,12 +99,12 @@ function createPiece(item, layer, mode, sea = false) {
     const rotation = axes(sea || original ? region.anchor : at),
         source = axes(region.anchor);
     const scale = (region.tall * rad) / f.depth,
-        vertical = Math.min(scale, 0.019);
+        vertical = Math.min(scale, native ? 0.0027 : 0.019);
     const vector = new T.Vector3();
     function project(x, y, z) {
         const lat = (region.north - (z / f.depth + 0.5) * region.tall) * rad;
         const lon = (region.west + (x / f.width + 0.5) * region.span) * rad;
-        const radius = sea ? 1 : 1 + Math.max(0, y) * vertical;
+        const radius = sea ? 1 : 1 + Math.max(0, y - (native ? 0.12 : 0)) * vertical;
         return vector
             .set(Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat))
             .applyMatrix4(source)
@@ -61,6 +134,10 @@ function createPiece(item, layer, mode, sea = false) {
         scene.add(terrain.group);
         top = terrain.top;
         terrain.shadow.visible = false;
+        if (native) {
+            applyAtlas(top, item, data, original, alpha, atlas, mode === 'delta', local);
+            terrain.group.children.find((o) => o.geometry === terrain.wall).visible = false;
+        }
         bend(terrain.wall);
         terrain.wall.computeBoundingSphere();
         const matrix = new T.Matrix4(),
@@ -147,9 +224,9 @@ function createPiece(item, layer, mode, sea = false) {
         },
     };
 }
-export function createGlobeLayer(canvas) {
-    const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
+export function createGlobeLayer(canvas, atlas) {
+    const renderer = atlas?.renderer || new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    if (!atlas) renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
     renderer.autoClear = false;
     // Depth only: the atlas draws the imagery underneath this transparent layer.
     const globe = new T.Mesh(
@@ -169,13 +246,15 @@ export function createGlobeLayer(canvas) {
             clear();
             for (const d of items)
                 if (mode !== 'before' && d.at.some((v, i) => v !== d.field.region.anchor[i]))
-                    pieces.push(createPiece(d, layer, mode, true));
-            for (const d of items) pieces.push(createPiece(d, layer, mode));
+                    pieces.push(createPiece(d, layer, mode, atlas, true));
+            for (const d of items) pieces.push(createPiece(d, layer, mode, atlas));
         },
         draw(v, time, effects) {
-            const size = renderer.getSize(new T.Vector2());
-            if (size.x !== v.w || size.y !== v.h) renderer.setSize(v.w, v.h, false);
-            renderer.clear();
+            if (!atlas) {
+                const size = renderer.getSize(new T.Vector2());
+                if (size.x !== v.w || size.y !== v.h) renderer.setSize(v.w, v.h, false);
+                renderer.clear();
+            }
             camera.position.z = v.d;
             camera.near = 0.0005;
             camera.far = 7;
@@ -199,8 +278,10 @@ export function createGlobeLayer(canvas) {
             clear();
             globe.geometry.dispose();
             globe.material.dispose();
-            renderer.dispose();
-            renderer.forceContextLoss();
+            if (!atlas) {
+                renderer.dispose();
+                renderer.forceContextLoss();
+            }
         },
     };
 }

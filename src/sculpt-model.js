@@ -144,6 +144,7 @@ export function climate(field, terrain, at, month, dem, hour = 12) {
         rain: new Float32Array(height.length),
         amplitude: new Float32Array(height.length),
         snow: new Float32Array(height.length),
+        vegetation: new Float32Array(height.length),
         forest: new Float32Array(height.length),
         flow: new Float32Array(height.length),
     };
@@ -189,6 +190,11 @@ export function climate(field, terrain, at, month, dem, hour = 12) {
             metrics.rain[i] = precip - metrics.snow[i];
             metrics.amplitude[i] = amplitude;
             metrics.forest[i] = trees * 100;
+            // Moisture and growing temperatures support vegetation; planting
+            // increases cover. Submerged surfaces have no terrestrial cover.
+            const warmth = limit((mean + 3) / 16) * limit((48 - mean) / 15);
+            const water = limit(precip / (32 + 2.6 * Math.max(0, mean)));
+            metrics.vegetation[i] = 100 * limit(1 - wet * 2) * warmth * (trees + (1 - trees) * water);
             metrics.flow[i] = limit(
                 (5 - 1.2 * summer + 2 * marine + z / 1900) * (1 - 0.26 * trees - 0.21 * Math.max(0, rise)),
                 1,
