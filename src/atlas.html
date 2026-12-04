@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Earth Atlas · World builder</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23bce97a' d='m3 28 11-20 7 12 4-8 12 21H6Z'/%3E%3C/svg%3E">
+<title>Atlas Shader · Terrain and climate</title>
+@@favicon@@
 <style>@@css@@</style>
+<style>@@brand-css@@</style>
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -19,18 +20,15 @@
 <symbol id="stack" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5Zm0 5 10 5 10-5M2 17l10 5 10-5"/></symbol>
 <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
 </svg>
-<main>
+<main data-boot-lock inert aria-busy="true">
 <canvas id="stars" aria-hidden="true"></canvas>
 <canvas id="earth" tabindex="0" aria-label="Interactive globe. Arrow keys rotate, plus and minus zoom, Enter uses the active tool at the centre."></canvas>
 <span id="marker" hidden></span>
 <header>
-<svg class="logo" viewBox="0 0 40 40"><g transform="rotate(-32 20 20)"><circle cx="20" cy="20" r="15"/><ellipse cx="20" cy="20" rx="15" ry="9.5"/><ellipse cx="20" cy="20" rx="15" ry="4"/></g></svg>
-<b>Earth Atlas</b>
+<span class="brand-symbol">@@helix@@</span><b>Atlas Shader</b>
 <button id="atlas-tools" aria-expanded="false" aria-controls="atlas-tools-panel">Atlas tools</button>
 <div id="atlas-tools-panel" hidden>
 <button id="open-studio" class="online-studio">Terrain studio</button>
-<button id="terrain-lab" class="glass" disabled>Terrain lab</button>
-<button id="snow-open" class="glass" disabled>Snow lab</button>
 <button id="weather-open" class="glass"><svg><use href="#cloud"/></svg>Weather</button>
 <button id="help" class="glass" aria-label="Data and guide"><svg><use href="#info"/></svg><span>Data & guide</span></button>
 <button id="full" class="glass round" aria-label="Toggle fullscreen" title="Fullscreen"><svg><use href="#expand"/></svg></button>
@@ -42,7 +40,7 @@
 <div class="online-studio"><label for="studio-region">Sculpt in place</label><select id="studio-region"></select>
 <button id="sculpt-home">Edit terrain in 3D</button>
 <div class="select-land"><button id="atlas-trace">Trace</button><button id="atlas-box">Box</button></div></div>
-<button id="game-start" disabled>Move or swap land</button></div>
+</div>
 <div id="pin-options" hidden><label>Pin anchor<select id="pin-kind"><option value="geo">Geographic coordinates</option><option value="land">Attach to scenario terrain</option></select></label></div>
 <div id="pin-shelf"></div><button id="show-result" hidden>Scenario inspector ↗</button></div></div>
 <section id="pin-inspector" class="instrument" hidden aria-label="Location inspector"><div class="wb-head"><strong id="pin-title">Location</strong><button id="pin-close" aria-label="Close location inspector">×</button></div>
@@ -62,7 +60,7 @@
 <small id="result-credit"></small>
 </section>
 <dialog id="studio-dialog"></dialog>
-<div id="move-pick" hidden><div><strong id="move-tip" role="status"></strong><small id="move-position"></small><button hidden id="trace-undo">Undo point</button><button hidden id="sculpt-selection" class="online-studio">Sculpt here</button><button hidden id="place-selection">Place here</button><button id="trace-finish" hidden>Finish outline</button><button id="move-shortcut">Zoom to China</button><details><summary>Use coordinates</summary><form id="move-coordinates"><label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any" required></label><label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any" required></label><button type="submit">Use point</button></form></details></div><button id="move-cancel">Cancel</button></div>
+<div id="move-pick" hidden><div><strong id="move-tip" role="status"></strong><small id="move-position"></small><button hidden id="trace-undo">Undo point</button><button hidden id="sculpt-selection" class="online-studio">Sculpt here</button><button hidden id="place-selection">Place here</button><button id="trace-finish" hidden>Finish outline</button><details><summary>Use coordinates</summary><form id="move-coordinates"><label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any" required></label><label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any" required></label><button type="submit">Use point</button></form></details></div><button id="move-cancel">Cancel</button></div>
 <aside>
 <div id="regionBox" class="glass"><svg><use href="#globe"/></svg><select id="regions" aria-label="Fly to a region"></select><svg><use href="#down"/></svg></div>
 <section>
@@ -72,22 +70,6 @@
 </section>
 </aside>
 <canvas id="scenario-globe" aria-hidden="true"></canvas>
-<div id="pick-region" class="glass" hidden><span id="pick-tip" role="status"></span><button id="cancel-region">Cancel</button></div>
-<button id="scenario-tag" class="glass" hidden>Edit terrain scenario ↗</button>
-<div id="island-location" class="glass" hidden><strong id="island-place-title">Your world</strong>
-<small id="land-coordinates"></small>
-<small id="globe-india-credit" hidden><a href="https://surveyofindia.gov.in/pages/outline-maps-of-india">Source: Survey of India, Government of India.</a></small>
-<details id="arrival" open><summary>Climate effects</summary>
-<div class="arrival-calendar"><button id="season-play" aria-label="Play months">Play year</button><label for="season-month" id="season-date">July</label><input id="season-month" type="range" min="0" max="11" value="6" aria-labelledby="season-date"></div>
-<div class="arrival-numbers"><div><span>Temperature</span><strong id="arrival-temp"></strong><small id="arrival-delta"></small></div><div><span>Snow cover</span><strong id="arrival-snow"></strong><small id="arrival-area"></small></div></div>
-<div class="arrival-paint" aria-label="Paint the moved land"><button data-paint="snow">Snow</button><button data-paint="temp">Temp</button><button data-paint="liquid">Rain</button><button data-paint="heights">Terrain</button></div>
-<div id="arrival-key"></div><button id="arrival-all" hidden>Show whole region</button>
-<label class="arrival-weather">Weather<select id="arrival-weather"><option value="usual">Typical month</option><option value="cold">3-day cold snap</option><option value="warm">3-day warm spell</option><option value="storm">3-day wet spell</option></select></label>
-<label class="arrival-toggle"><input type="checkbox" id="snow-feedback" checked> Snow cooling</label>
-<p id="arrival-effect"></p><small id="arrival-data"></small>
-<details id="exchange-report" hidden><summary>Both countries</summary><div id="exchange-comparison"></div></details>
-</details><div class="arrival-nav"><button id="island-source-globe">Source</button><button id="island-target-globe">Destination</button><button id="island-return">Edit</button><button class="online-studio" id="sculpt-moved">3D</button><button id="island-remove" aria-label="Restore original globe">×</button></div></div>
-<div id="snow-location" class="glass" hidden><div><strong id="snow-location-title"></strong><small>Snow potential · 0 (dark) to 0.35+ (light) · 8× relief</small></div><button id="snow-back">Compare maps</button><button id="snow-remove" aria-label="Remove simulated patch">×</button></div>
 <details id="key" class="glass" hidden><summary>Map legend <svg><use href="#down"/></svg></summary><h2 id="key-title"></h2><p id="key-source"></p><div id="legend"></div><label id="opacity-row">Layer opacity <input type="range" id="opacity" min="15" max="100" value="88"><output id="opacity-value">88%</output></label></details>
 <div id="loop" class="glass" hidden><div class="heading">Infrared imagery</div><div id="loop-time" role="status"></div><div class="loop-controls"><button id="play" disabled>Play loop</button><input id="steps" type="range" aria-label="Infrared observation frame" min="0" max="3" value="3" disabled><button id="refresh-loop" aria-label="Refresh infrared imagery">↻</button></div><small id="loop-credit">EUMETSAT · 3-hour composites</small></div>
 <div id="point" hidden class="glass" aria-live="polite"><button id="clear" aria-label="Clear pin"><svg><use href="#x"/></svg></button><div class="heading">Pinned location</div><strong id="coords"></strong><div id="readings"></div><button id="pin-weather">View weather ↗</button></div>
@@ -103,21 +85,9 @@
 </div>
 <button id="credit"></button>
 </footer>
-<div id="status" role="status">Preparing Earth imagery…</div>
 </main>
-@@snow-dialog@@
-@@island-dialog@@
-<dialog id="lab"><button class="close" aria-label="Close terrain lab">×</button><div class="heading">Terraforming study</div><h2>Terrain lab</h2>
-<p id="lab-bounds"></p><div class="lab-layout"><div class="lab-stage"><canvas id="model" tabindex="0" aria-label="Rotatable 3D terrain model. Drag to orbit, or use arrow keys."></canvas><div id="model-caption"></div></div>
-<div class="lab-settings"><button id="draw-region">Select a box on the globe</button>
-<button id="snow-from-lab">Open Asir snow experiment ↗</button>
-<button id="island-from-lab">Gujarat as an island</button>
-<div class="lab-field"><label for="landform">Edit shape</label><select id="landform"><option value="ridge">Ridge</option><option value="dome">Dome</option><option value="plain">Broad plateau</option></select></div>
-<div class="lab-field"><label for="uplift">Raise or lower <output id="move-value">0 m</output></label><input id="uplift" type="range" min="-3000" max="3000" step="50" value="0"></div>
-<div class="lab-field"><label for="model-scale">Vertical exaggeration <output id="scale-value">10×</output></label><input id="model-scale" type="range" min="1" max="36" value="10"></div>
-<div class="lab-compare" aria-label="Preview"><button id="baseline">Original</button><button id="edited">Edited</button></div>
-<div id="lab-stats"></div><p id="lab-climate"></p><button id="apply-model" class="apply">Place on globe</button><button id="restore-model">Restore original terrain</button>
-</div></div><small id="lab-note" role="status">Drag the model to orbit. Terrain scenarios are saved in this browser. Climate and weather describe the original geography.</small></dialog>
+@@globe-loading@@
+<script data-startup>@@startup@@</script>
 <dialog id="weather"><button class="close" aria-label="Close weather">×</button><div class="heading">Local forecast</div><h2 id="wx-place"></h2><p id="wx-status" role="status"></p><div id="wx-now"></div><div id="wx-days"></div><div class="wx-source"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo</a><button id="wx-refresh">Refresh</button></div></dialog>
 <dialog id="guide"><button class="close" aria-label="Close">×</button>
 <h2>Explore Earth</h2><p>Drag to rotate, scroll or pinch to zoom, and choose Place pin to inspect a location. Double-click to zoom in. Click the camera coordinates to enter your own. With the globe focused, use the arrow keys, +, −, Enter and Home. Escape returns to Navigate.</p>
@@ -128,8 +98,7 @@
 <p>Weather requests a model forecast at your pin, or at the camera centre when there is no pin. Daily totals follow the location’s time zone. Snowfall measures newly fallen snow. <a href="https://open-meteo.com/en/docs">Open-Meteo methodology</a>.</p>
 <p>Light, ocean reflections and atmospheric haze are simulated. Day / night approximates the Sun’s position from your device clock. Clouds fade as you approach the surface. Both effects are available in Satellite view.</p>
 <h3>Climate zones</h3>@@climate@@
-<h3>Terrain scenarios &amp; reuse</h3><p>Terrain lab samples the 0.1° elevation overview along a geographic rectangle. The edit tapers to zero at the edges. The vertical scale enlarges the display only. Real-world climate classes, rainfall, snow and wind remain historical or provider-modelled values when you edit a patch.</p>
-<p>Terrain adapted from GEBCO Compilation Group (2025), <a href="https://doi.org/10.5285/37c52e96-24ea-67ce-e063-7086abc05f29">GEBCO 2025 Grid</a>. GEBCO permits adaptation and commercial reuse with credit. Scenario surfaces are user edits. These data are unsuitable for navigation. <a href="https://www.gebco.net/data-products/gridded-bathymetry/terms-of-use">GEBCO terms</a>.</p>
+<h3>Terrain data</h3><p>Terrain adapted from GEBCO Compilation Group (2025), <a href="https://doi.org/10.5285/37c52e96-24ea-67ce-e063-7086abc05f29">GEBCO 2025 Grid</a>. GEBCO permits adaptation and commercial reuse with credit. Scenario surfaces are user edits. These data are unsuitable for navigation. <a href="https://www.gebco.net/data-products/gridded-bathymetry/terms-of-use">GEBCO terms</a>.</p>
 <h3>Simulated atlas layers</h3>
 <p>Inside edited land, Satellite and Terrain combine atlas imagery and elevations with simulated changes. Air temperature falls by 6.2 °C per kilometre of elevation in the model. Wind, slopes, lakes and forests redistribute moisture. Vegetation is a monthly growth score from 0 to 100. Forest is planted or illustrative tree cover.</p>
 <p>Climate and aridity compare two simulated years. Where a modeled class changes, the scenario can replace the published class. Elsewhere the map keeps the reference class. Aridity uses annual precipitation divided by estimated evaporative demand. <a href="https://www.fao.org/4/x0490e/x0490e07.htm">FAO-56 Hargreaves method</a>.</p>

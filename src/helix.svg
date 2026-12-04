@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="76 76 448 448" fill="none" color="#d7be8c" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+  <title>Atlas Shader</title>
+  <circle class="helix-ring" pathLength="100" cx="300" cy="300" r="210"/>
+  <path class="helix-frame" d="m300 90 210 210-210 210L90 300Z"/>
+  <path class="helix-rails" d="M220 170v260m160-260v260"/>
+  <g class="helix-strands">
+    <path d="M300 90c-16 54-80 93-80 125s44 56 80 85 80 53 80 85-64 71-80 125"/>
+    <path transform="translate(600 0) scale(-1 1)" d="M300 90c-16 54-80 93-80 125s44 56 80 85 80 53 80 85-64 71-80 125"/>
+  </g>
+</svg>

@@ -54,8 +54,9 @@ const studioBridge = (() => {
             frame = document.createElement('iframe');
             frame.title = 'Three-dimensional terrain editor';
             frame.selection = selection;
+            frame.countryCatalog = countries;
             frame.publish = publish;
-            frame.src = './terraform.html?v=bench1';
+            frame.src = './terraform.html?v=helix1';
             dialog.replaceChildren(frame);
             key = id;
         }
@@ -90,7 +91,7 @@ const studioBridge = (() => {
     }
     // Vectorise the already clipped shoreline and selection together, including holes.
     function region(skin, bounds, anchor) {
-        const { west, north } = bounds || islandData,
+        const { west, north } = bounds,
             span = bounds?.span || skin.W / 10,
             tall = bounds?.tall || skin.H / 10;
         const { mask, texW, texH } = skin;
@@ -115,7 +116,7 @@ const studioBridge = (() => {
                 return packed;
             });
         return {
-            name: bounds ? 'Selected region' : 'Gujarat',
+            name: 'Selected region',
             anchor,
             span,
             tall,
@@ -132,8 +133,7 @@ const studioBridge = (() => {
     }
     function publish(api) {
         dialog.close();
-        islandStudy.endPick();
-        endSelection();
+        regionTools.cancel();
         choose('satellite');
         pin = null;
         showPin();

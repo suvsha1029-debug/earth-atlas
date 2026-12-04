@@ -8,21 +8,57 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <meta name="theme-color" content="#101b1d" />
-        <title>Earth Atlas • Terrain studio</title>
-        <link
-            rel="icon"
-            href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23bce97a' d='m3 28 11-20 7 12 4-8 12 21H6Z'/%3E%3C/svg%3E"
-        />
+        <title>Atlas Shader · Terrain studio</title>
+        <link rel="preload" as="image" href="./src/heights.png" />
+        <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ijc2IDc2IDQ0OCA0NDgiIGZpbGw9Im5vbmUiIGNvbG9yPSIjZDdiZThjIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICA8dGl0bGU+QXRsYXMgU2hhZGVyPC90aXRsZT4KICA8Y2lyY2xlIGNsYXNzPSJoZWxpeC1yaW5nIiBwYXRoTGVuZ3RoPSIxMDAiIGN4PSIzMDAiIGN5PSIzMDAiIHI9IjIxMCIvPgogIDxwYXRoIGNsYXNzPSJoZWxpeC1mcmFtZSIgZD0ibTMwMCA5MCAyMTAgMjEwLTIxMCAyMTBMOTAgMzAwWiIvPgogIDxwYXRoIGNsYXNzPSJoZWxpeC1yYWlscyIgZD0iTTIyMCAxNzB2MjYwbTE2MC0yNjB2MjYwIi8+CiAgPGcgY2xhc3M9ImhlbGl4LXN0cmFuZHMiPgogICAgPHBhdGggZD0iTTMwMCA5MGMtMTYgNTQtODAgOTMtODAgMTI1czQ0IDU2IDgwIDg1IDgwIDUzIDgwIDg1LTY0IDcxLTgwIDEyNSIvPgogICAgPHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjAwIDApIHNjYWxlKC0xIDEpIiBkPSJNMzAwIDkwYy0xNiA1NC04MCA5My04MCAxMjVzNDQgNTYgODAgODUgODAgNTMgODAgODUtNjQgNzEtODAgMTI1Ii8+CiAgPC9nPgo8L3N2Zz4=">
         <link rel="stylesheet" href="./src/sculpt.css?v=bench1" />
-        <script defer src="./src/countries.js?v=soi"></script>
+        <style>/* Inline in each entry document so the mark can paint before application scripts. */
+svg.helix{color:inherit;display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:12;overflow:visible}
+.helix-rails{opacity:.48;stroke-width:7}
+.helix-ring{opacity:.65}
+header .brand-symbol{width:33px;height:33px;flex:none;color:#d7be8c}
+header .brand-symbol svg{width:100%;height:100%;fill:none;stroke:currentColor}
+header .brand-symbol svg path,header .brand .brand-symbol svg path{fill:none}
+#status.boot-screen,#loading.boot-screen{position:fixed;inset:0;z-index:1000;width:100%;height:100%;max-width:none;max-height:none;transform:none;display:grid;place-content:center;justify-items:center;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:#160f14;color:#d7be8c;pointer-events:auto}
+#status.boot-screen[hidden],#loading.boot-screen[hidden]{display:none!important}
+.boot-symbol{width:clamp(100px,min(17vw,25vh),174px);aspect-ratio:1}
+.boot-symbol .helix{stroke-width:5.5}
+.boot-symbol .helix-frame{opacity:.74}
+.boot-symbol .helix-rails{stroke-width:2.7}
+.boot-symbol .helix-strands{stroke:#f1e8d8;transform-origin:300px 300px;animation:strand-breathe 2.8s ease-in-out infinite}
+.boot-symbol .helix-ring{opacity:1;stroke-dasharray:9 1 1.5 1;transform-origin:300px 300px;animation:orbit-helix 8s linear infinite}
+@keyframes orbit-helix{to{transform:rotate(360deg)}}
+@keyframes strand-breathe{50%{transform:scaleX(.55);opacity:.72}}
+.boot-screen .boot-error{max-width:min(330px,90vw);margin:16px 0 0;color:inherit;text-align:center;font:14px/1.5 system-ui}
+.boot-screen .boot-error button{display:inline-block;margin:10px 4px 0;padding:5px 12px;color:inherit;border:1px solid currentColor;background:transparent}
+.boot-screen[data-failed] .helix *{animation:none}
+@media(prefers-reduced-motion:reduce){.boot-screen .helix *{animation:none}.boot-symbol .helix-ring{stroke-dasharray:none}}
+@media(prefers-color-scheme:light){#status.boot-screen,#loading.boot-screen{background:#f2eee6;color:#6f5025}.boot-symbol .helix-strands{stroke:#342733}}
+@media(prefers-contrast:more){.boot-symbol .helix{stroke-width:7}.boot-symbol .helix-rails{stroke-width:4;opacity:.8}.helix-frame{opacity:1}}
+@media(forced-colors:active){#status.boot-screen,#loading.boot-screen{background:Canvas;color:CanvasText}.boot-symbol .helix-strands{stroke:CanvasText}}
+</style>
     </head>
     <body>
-        <header>
+        <div id="loading" class="boot-screen" role="status" aria-label="Loading 3D terrain and tools"><div class="boot-symbol"><svg class="helix" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="76 76 448 448" fill="none" color="#d7be8c" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+  <circle class="helix-ring" pathLength="100" cx="300" cy="300" r="210"/>
+  <path class="helix-frame" d="m300 90 210 210-210 210L90 300Z"/>
+  <path class="helix-rails" d="M220 170v260m160-260v260"/>
+  <g class="helix-strands">
+    <path d="M300 90c-16 54-80 93-80 125s44 56 80 85 80 53 80 85-64 71-80 125"/>
+    <path transform="translate(600 0) scale(-1 1)" d="M300 90c-16 54-80 93-80 125s44 56 80 85 80 53 80 85-64 71-80 125"/>
+  </g>
+</svg></div><div class="boot-error" hidden><span></span><div><button>Retry</button><button data-return hidden>Back to globe</button></div></div></div>
+        <header data-boot-lock inert aria-busy="true">
             <div class="brand">
-                <svg viewBox="0 0 40 40" aria-hidden="true">
-                    <path d="m3 28 11-20 7 12 4-8 12 21H6Z" fill="#bce97a" />
-                    <path d="m12 17 2-4 5 9-4-2-2 2Z" fill="#243b35" /></svg
-                >Earth Atlas
+                <span class="brand-symbol"><svg class="helix" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="76 76 448 448" fill="none" color="#d7be8c" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+  <circle class="helix-ring" pathLength="100" cx="300" cy="300" r="210"/>
+  <path class="helix-frame" d="m300 90 210 210-210 210L90 300Z"/>
+  <path class="helix-rails" d="M220 170v260m160-260v260"/>
+  <g class="helix-strands">
+    <path d="M300 90c-16 54-80 93-80 125s44 56 80 85 80 53 80 85-64 71-80 125"/>
+    <path transform="translate(600 0) scale(-1 1)" d="M300 90c-16 54-80 93-80 125s44 56 80 85 80 53 80 85-64 71-80 125"/>
+  </g>
+</svg></span>Atlas Shader
             </div>
             <span class="section-name">Terrain studio</span>
             <nav aria-label="Play mode">
@@ -31,7 +67,7 @@
             </nav>
             <a href="./index.html#atlas">Explore atlas ↗</a>
         </header>
-        <main>
+        <main data-boot-lock inert aria-busy="true">
             <section class="world" aria-label="Terrain workspace">
                 <canvas
                     id="studio"
@@ -46,7 +82,6 @@
                 <div id="flight-title" hidden>
                     <span class="eyebrow">COUNTRY EXCHANGE</span><strong id="flight-label"></strong><small id="exchange-valid"></small><div><button id="commit-exchange">Apply exchange</button><button id="cancel-exchange">Cancel</button></div>
                 </div>
-                <div id="loading" role="status">Preparing terrain…</div>
                 <div class="view-options">
                     <label class="select-wrap"
                         ><span>Layer</span
@@ -172,11 +207,57 @@
                 </section>
             </aside>
         </main>
-        <footer>
+        <footer data-boot-lock inert aria-busy="true">
             <span class="sim-mark"></span>Simulated estimates · Simplified climate<span class="sources"
                 ><span id="boundary-credit"></span>GEBCO · NASA · <a href="./src/terrain-attribution.md" target="_blank" rel="noopener">Mapzen terrain sources</a></span
             >
         </footer>
-        <script type="module" src="./src/sculpt.js?v=bench1"></script>
+        <script data-startup>const startup = (() => {
+    const screen = document.querySelector('.boot-screen');
+    const controls = [...document.querySelectorAll('[data-boot-lock]')];
+    let failed = false;
+    function begin() {
+        if (failed) return;
+        screen.hidden = false;
+        for (const el of controls) {
+            el.inert = true;
+            el.setAttribute('aria-busy', 'true');
+        }
+    }
+    function finish() {
+        if (failed || screen.hidden) return;
+        screen.hidden = true;
+        for (const el of controls) {
+            el.inert = false;
+            el.removeAttribute('aria-busy');
+        }
+    }
+    function fail(message) {
+        if (screen.hidden || failed) return;
+        failed = true;
+        screen.dataset.failed = '';
+        const box = screen.querySelector('.boot-error');
+        box.hidden = false;
+        box.firstElementChild.textContent = message;
+        screen.setAttribute('aria-label', message);
+        box.querySelector('button').onclick = () => location.reload();
+        const back = box.querySelector('[data-return]');
+        if (back) {
+            back.hidden = !window.frameElement;
+            back.onclick = () => window.frameElement?.parentElement.close();
+        }
+    }
+    window.addEventListener(
+        'error',
+        (event) => {
+            if (event.target?.tagName === 'SCRIPT' || event.error)
+                fail('The workspace could not start. Reload to try again.');
+        },
+        true,
+    );
+    return { begin, finish, fail };
+})();
+</script>
+        <script type="module" src="./src/sculpt.js?v=5dbcd6aff6"></script>
     </body>
 </html>

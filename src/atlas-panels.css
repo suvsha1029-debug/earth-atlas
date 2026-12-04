@@ -1,0 +1,73 @@
+/* Solid panels and a small, action-first HUD. The atlas tools open on demand. */
+:root{--slab:#1c2934;--line:#455662;--paper:#f1eee3;--orange:#ffaf68}
+body{font-family:"Segoe UI",system-ui,sans-serif}
+main header{background:none;gap:9px;align-items:center}
+header .logo{height:37px;width:37px;background:var(--orange);color:#202c33;padding:4px}
+main header b{display:block;color:var(--paper);font-size:22px;font-weight:750;letter-spacing:-.7px}
+#atlas-tools{margin-left:auto;border:1px solid var(--line);background:var(--slab);color:var(--paper);box-shadow:3px 3px #050b10;padding:9px 15px;font-weight:650;min-height:42px}
+#atlas-tools-panel{position:absolute;right:var(--pad);top:74px;display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:8px;background:#14222c;border:2px solid var(--line);pointer-events:auto}
+#atlas-tools-panel button{height:41px;min-width:70px;width:100%;margin:0;border-radius:1px;text-shadow:none;background:#23333f}
+body:not(.atlas-menu) main aside,body:not(.atlas-menu) footer,body:not(.atlas-menu) #key{display:none}
+#play-card{position:absolute;z-index:2;top:45%;left:var(--pad);width:min(290px,27vw);padding:24px;background:#182731;border:2px solid #53616a;border-top:5px solid var(--orange);box-shadow:7px 7px #060d13}
+#play-card h1,#island-title{font-size:clamp(30px,3.1vw,48px);line-height:1;letter-spacing:-.055em;font-weight:800;margin:0;color:var(--paper)}
+#play-card p{font-size:15px;margin:12px 0 18px;line-height:1.45}
+body:not(.atlas-menu) #zoom{right:var(--pad);bottom:var(--pad)}
+body.move-picking #point,body.move-picking #atlas-tools,body.move-picking #atlas-tools-panel,body.move-picking aside,body.move-picking footer{display:none}
+#move-pick,#island-location{position:absolute;z-index:4;left:50%;bottom:24px;transform:translateX(-50%);padding:12px 15px;max-width:94vw;width:max-content;background:#182732;border:2px solid var(--line);box-shadow:4px 4px #060c11}
+#move-pick{display:flex;align-items:center;gap:12px}#move-pick button,#island-location button{background:#30414d;color:#fff;padding:7px 10px}
+#move-pick details{font-size:12px;margin-top:4px}
+#move-coordinates{grid-template-columns:1fr 1fr;gap:5px;width:220px;max-width:100%;margin-top:6px}
+#move-coordinates input{padding:5px}#move-coordinates button{grid-column:span 2}
+#island-location>div{display:flex;gap:5px;margin-top:6px}
+main .glass,main .layer,main #effects,main #effects button,main #zoom,main #key,main #point,main #regionBox,main #pick-region,main #scenario-tag,main #snow-location,main #loop,dialog{border-radius:2px;backdrop-filter:none;background-color:#192732}
+main .layer[aria-pressed=true]{background:#293e4a;border-color:var(--orange)}
+dialog{background:#172530;border:2px solid var(--line);box-shadow:7px 7px #060c11}
+body.offline .online-studio{display:none!important}
+#studio-dialog{position:fixed;inset:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:none;overflow:hidden;background:#142221}
+#studio-dialog iframe{width:100%;height:100%;border:0}
+#play-card{top:50%;transform:translateY(-50%);padding:18px;border-top-color:#bce97a}
+#play-card h1{font-size:clamp(24px,2.5vw,34px);margin-bottom:14px}
+#play-card label{display:block;font-size:14px;margin-bottom:6px}
+#studio-region,#play-card button{width:100%;margin-bottom:7px;min-height:37px;padding:7px 10px;font-size:14px;background:#2b3c47;color:#f1f5ed;border:1px solid #4b636a;border-radius:4px;cursor:pointer}
+#play-card #sculpt-home,#move-pick #sculpt-selection,#move-pick #place-selection,#resume-studio{color:#16251c;background:#bce97a;font-weight:700}
+.select-land{display:flex;gap:6px}
+#studio-region{position:static;appearance:auto}
+#edited-globe{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#edited-point{position:absolute;z-index:2;width:12px;height:12px;transform:translate(-50%,-50%);background:#172323;border:3px solid white;box-shadow:0 1px 7px #152128;border-radius:50%;pointer-events:none}
+#studio-result{position:absolute;z-index:3;left:var(--pad);top:84px;width:min(314px,33vw);max-height:calc(100dvh - 104px);overflow:auto;padding:16px;background:#152221;color:#ebf1eb;border:1px solid #526458;border-radius:6px;box-shadow:0 8px 32px #020f1859;font:14px/1.4 "Segoe UI",sans-serif;text-shadow:none}
+body.atlas-menu #studio-result{display:none}
+#studio-result small{display:block;margin:8px 0;color:#b5c6bf;font-size:12px}
+#result-credit:empty{display:none}
+#studio-result button,#studio-result select{color:inherit;font:inherit;position:static;border:1px solid #42554c;background:#263732;padding:6px;border-radius:4px;cursor:pointer;text-shadow:none}
+#studio-result select{appearance:auto;min-width:0}
+#studio-result button:hover{background:#344b40}
+#studio-result button[aria-pressed=true]{background:#354c35;color:#c2f18b}
+.result-title,.result-selects,.result-actions,#result-scope,#result-modes,.map-key div{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.result-title{margin-bottom:13px;font-size:20px;letter-spacing:-.4px}
+#studio-result #clear-studio{background:none;border:0;font-size:22px;line-height:1}
+#result-month{width:76px}
+#result-modes{margin-top:8px}
+#result-modes button,.result-actions button{flex:1}
+#studio-result .map-key{font-size:13px;margin:14px 0;text-align:center}
+#studio-result .map-key i{display:block;width:100%;height:10px;margin:7px 0 3px;border-radius:2px}
+#result-scope{border-top:1px solid #42554c;padding:10px 0;color:#b5c6bf;font-size:13px}
+#studio-result #result-all{padding:2px 8px}
+#studio-result .result-row{display:grid;grid-template-columns:minmax(94px,1.32fr) 1fr 1fr;align-items:center;gap:4px;text-align:right;width:100%;font-size:13px;font-variant-numeric:tabular-nums;padding:6px 4px;border:none;border-radius:0}
+#studio-result .result-row:first-line{color:#bdccbf}
+#studio-result .result-row span:first-child{text-align:left}
+#studio-result .result-row b{font-size:15px;letter-spacing:0;font-weight:650}
+#studio-result .result-row :last-child{color:#c2ed8f}
+#result-rows button.result-row:not(:hover):not([aria-pressed=true]){background:transparent}
+#studio-result #result-snow{color:#c8eafa;background:#223943;margin-top:5px}
+#studio-result #result-snow b{font-size:13px}
+#result-place{margin-top:0!important}
+#studio-result #result-other{padding:2px 7px;margin-left:auto;font-size:14px}
+#studio-result #resume-studio{color:#16251c;background:#bce97a;font-weight:700}
+#studio-result button:disabled{opacity:.5;cursor:default}
+@media(max-width:800px){#studio-result{top:auto;bottom:12px;width:290px;max-width:84vw;max-height:38dvh;padding:10px}}
+@media(max-width:675px){#play-card{top:auto;transform:none;width:215px;padding:10px}#play-card h1{font-size:22px;margin-bottom:6px}#studio-region,#play-card button{min-height:29px;padding:4px;margin-bottom:4px}}
+
+#scenario-tools{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:10px}
+#scenario-tools strong{grid-column:span 2;font-size:13px;color:#c0ed83}
+#scenario-tools button{padding:6px 4px;background:#293d37;color:white;font-size:13px}
+#studio-result .map-key p{padding-left:6px;text-align:left;margin:6px 0;font-size:13px}

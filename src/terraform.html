@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <script>
+            if (window === window.top && location.protocol.startsWith('http'))
+                location.replace('./index.html' + location.search + '#terrain-studio');
+        </script>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <meta name="theme-color" content="#101b1d" />
+        <title>Atlas Shader · Terrain studio</title>
+        <link rel="preload" as="image" href="./src/heights.png" />
+        @@favicon@@
+        <link rel="stylesheet" href="./src/sculpt.css?v=bench1" />
+        <style>@@brand-css@@</style>
+    </head>
+    <body>
+        @@studio-loading@@
+        <header data-boot-lock inert aria-busy="true">
+            <div class="brand">
+                <span class="brand-symbol">@@helix@@</span>Atlas Shader
+            </div>
+            <span class="section-name">Terrain studio</span>
+            <nav aria-label="Play mode">
+                <button id="sandbox" aria-pressed="true">Sandbox</button
+                ><button id="challenges" aria-expanded="false">Challenges</button>
+            </nav>
+            <a href="./index.html#atlas">Explore atlas ↗</a>
+        </header>
+        <main data-boot-lock inert aria-busy="true">
+            <section class="world" aria-label="Terrain workspace">
+                <canvas
+                    id="studio"
+                    aria-label="Three-dimensional terrain. Drag to sculpt, right-drag to orbit and scroll to zoom."
+                    tabindex="0"
+                ></canvas>
+                <div class="world-title">
+                    <span class="eyebrow">TERRAIN WORKSHOP</span>
+                    <h1 id="world-name">Loading terrain</h1>
+                    <div id="location"></div>
+                </div>
+                <div id="flight-title" hidden>
+                    <span class="eyebrow">COUNTRY EXCHANGE</span><strong id="flight-label"></strong><small id="exchange-valid"></small><div><button id="commit-exchange">Apply exchange</button><button id="cancel-exchange">Cancel</button></div>
+                </div>
+                <div class="view-options">
+                    <label class="select-wrap"
+                        ><span>Layer</span
+                        ><select id="layer">
+                            <option value="land">Landscape</option>
+                        </select></label
+                    ><button id="orbit" title="Drag to orbit the terrain" aria-pressed="false">Orbit</button
+                    ><button id="home-view" title="Reset camera" aria-label="Reset camera">⌖</button>
+                </div>
+                <div class="map-key" id="map-key"></div>
+                <div id="split-line" hidden><span>Before</span><span>After</span></div>
+                <div class="brush-dock">
+                    <label id="level-setting" hidden
+                        >Plateau
+                        <input id="level" type="range" min="0" max="6000" step="50" value="500" /><output
+                            >500 m</output
+                        ></label
+                    >
+                    <div id="brushes" role="group" aria-label="Terrain brushes"></div>
+                    <label class="size"
+                        >Size<input
+                            id="size"
+                            type="range"
+                            min="3"
+                            max="24"
+                            value="10"
+                            aria-label="Brush size"
+                    /></label>
+                    <label class="size">Strength<input id="strength" type="range" min="10" max="100" value="100"></label><output id="brush-reading"></output>
+                </div>
+                <div class="world-foot">
+                    <span id="pointer-tip">Drag to raise mountains · Right-drag to orbit</span>
+                </div>
+            </section>
+            <aside aria-label="Simulation controls">
+                <section class="panel">
+                    <div class="panel-top">
+                        <h2>Terrain</h2>
+                        <button id="pair-toggle" aria-expanded="true">Exchange</button>
+                    </div>
+                    <div class="countries">
+                        <label
+                            ><span>A</span
+                            ><select id="country-a" aria-label="First country"></select></label
+                        ><label
+                            ><span>B</span
+                            ><select id="country-b" aria-label="Second country"></select
+                        ></label>
+                    </div>
+                    <button class="primary" id="swap" disabled>
+                        <b aria-hidden="true">⇄</b> <span>Swap locations</span>
+                    </button>
+                    <div class="seg" id="pieces" role="group" aria-label="Active terrain">
+                        <button id="piece-a"></button><button id="piece-b"></button>
+                    </div>
+                </section>
+                <section class="panel">
+                    <div class="panel-top">
+                        <h2>Atmosphere</h2>
+                        <select id="month" aria-label="Simulation month"></select>
+                    </div>
+                    <div class="studio-atmos"><label><input type="checkbox" id="studio-wind"> Wind</label><label><input type="checkbox" id="studio-rain"> Rainfall</label><label>Opacity <input id="studio-opacity" type="range" min="10" max="85" value="54"></label></div><small class="studio-wind-key">Downwind · length 0–16 m/s</small><small class="studio-rain-key">Liquid rain · 0–240+ mm/month</small><small id="climate-status" role="status"></small>
+                    <div class="year">
+                        <button id="year" aria-pressed="false" title="Play months">▷ Year</button
+                        ><input
+                            id="timeline"
+                            type="range"
+                            min="0"
+                            max="11"
+                            value="6"
+                            aria-label="January to December"
+                        />
+                    </div>
+                    <div class="ticks"><span>Jan</span><span>Jun</span><span>Dec</span></div>
+                    <select id="view" aria-label="Map comparison">
+                        <option value="after">Modified</option>
+                        <option value="before">Original</option>
+                        <option value="pair">Side by side</option>
+                        <option value="wipe">Comparison slider</option>
+                        <option value="delta">Difference</option>
+                    </select>
+                    <div class="readings">
+                        <div><span id="scope">Region</span><b>Original</b><b>Modified</b></div>
+                    </div>
+                    <small
+                        id="snow-status"
+                        title="Land receiving snowfall this month · Original → Modified"
+                    ></small>
+                    <small id="airflow"></small>
+                </section>
+                <section class="panel" id="challenge-panel" hidden>
+                    <div class="panel-top">
+                        <h2>Challenge</h2>
+                        <button id="leave" aria-label="Leave challenge">×</button>
+                    </div>
+                    <select id="goal" aria-label="Choose challenge">
+                        <option value="forest">Restore the forest</option>
+                        <option value="rain">Bring back the rain</option>
+                        <option value="habitat">Grow livable land</option>
+                    </select>
+                    <p id="goal-tip"></p>
+                    <progress id="progress" max="1" value="0"></progress><small id="progress-label"></small>
+                </section>
+                <section class="panel controls">
+                    <h2>Experiment</h2>
+                    <div class="seg">
+                        <button id="undo" disabled>↶ Undo</button><button id="redo" disabled>↷ Redo</button
+                        ><button id="reset" title="Reset edits to this country">Reset</button>
+                    </div>
+                    <label class="compare"
+                        >Before / after<input
+                            id="compare"
+                            type="range"
+                            min="0"
+                            max="100"
+                            value="0"
+                            aria-label="Amount of original terrain visible"
+                    /></label>
+                    <div class="seg">
+                        <button id="pause" aria-pressed="false">Ⅱ Pause</button
+                        ><button id="speed" title="Change simulation speed">1× speed</button>
+                    </div>
+                </section>
+            </aside>
+        </main>
+        <footer data-boot-lock inert aria-busy="true">
+            <span class="sim-mark"></span>Simulated estimates · Simplified climate<span class="sources"
+                ><span id="boundary-credit"></span>GEBCO · NASA · <a href="./src/terrain-attribution.md" target="_blank" rel="noopener">Mapzen terrain sources</a></span
+            >
+        </footer>
+        <script data-startup>@@startup@@</script>
+        <script type="module" src="@@studio-script@@"></script>
+    </body>
+</html>

@@ -43,8 +43,7 @@ const workbench = (() => {
         if (document.body.classList.contains('atlas-menu')) $('atlas-tools').click();
     };
     function activate(id, cancel = true) {
-        if (cancel && document.body.classList.contains('move-picking')) islandStudy.endPick();
-        if (cancel && selectingRegion) endSelection();
+        if (cancel && document.body.classList.contains('move-picking')) regionTools.cancel();
         closeAtlas();
         tool = id;
         document.body.dataset.tool = id;
@@ -52,7 +51,6 @@ const workbench = (() => {
         $('tool-hint').textContent = tips[id];
         $('tool-options').hidden = id !== 'select' && id !== 'terraform';
         $('pin-options').hidden = id !== 'pin';
-        $('game-start').hidden = id !== 'select';
         $('sculpt-home').textContent = id === 'select' ? 'Preview country exchange' : 'Open terrain studio';
         $('studio-region').previousElementSibling.textContent =
             id === 'select' ? 'Source country' : 'Edit existing land';

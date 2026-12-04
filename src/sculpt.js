@@ -4,6 +4,8 @@ import { makeField, loadElevation, stroke, restore, copyTerrain, limit } from '.
 import { createGlobeLayer } from './sculpt-globe.js?v=bench1';
 import { terrainLighting, makeTerrain, scales, difference } from './sculpt-terrain.js?v=bench1';
 import { createWeather, createSwapFlight } from './sculpt-effects.js?v=bench1';
+// The embedded editor shares the catalog already decoded by the globe.
+const countries={...window.frameElement?.countryCatalog};
 const $ = (id) => document.getElementById(id);
 const brushTools = [
     ['raise', 'Raise', 'Raise mountains', 'M2 21 10 6l4 7 3-4 5 12ZM7 12l3-1 3 2'],
@@ -447,6 +449,7 @@ async function start() {
                 if (id === generation) {
                     busy = false;
                     wx = baseWx = null;
+                    if(!$('loading').hidden)startup.fail('The terrain climate model could not start.');
                     $('climate-status').textContent = 'Climate unavailable';
                     $('climate-status').dataset.state = 'unavailable';
                 }
@@ -494,6 +497,7 @@ async function start() {
         refreshGoal();
     }
     function enter() {
+        startup.begin();
         if (run) {
             scene.remove(run.group, before.group);
             run.dispose();
@@ -517,7 +521,6 @@ async function start() {
         chooseChallenge();
         brushSettings();
         $('home-view').click();
-        $('loading').hidden = true;
         $('swap').disabled = false;
     }
     function setPair() {
@@ -986,10 +989,10 @@ async function start() {
         }
         renderer.setScissorTest(false);
         if (paired()) renderer.setViewport(0, 0, w, h);
+        startup.finish();
     });
 }
 start().catch((error) => {
     console.error(error);
-    $('loading').textContent =
-        'Terrain studio could not start. Check WebGL and reload, or open Explore atlas.';
+    startup.fail('The terrain editor could not start. Check WebGL and retry.');
 });

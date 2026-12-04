@@ -29,8 +29,7 @@ function view(w=canvas.clientWidth,h=canvas.clientHeight,thumbnail=false){
         light=basis(23.44*Math.sin((day-80)*Math.PI*2/365.24),180-15*(date.getUTCHours()+date.getUTCMinutes()/60)).n;
     }
     const radius=thumbnail?w*.465:Math.min((small?w*.47:(w-245)*.46),h*(small?.36:.405));
-    const lowPanel=!thumbnail&&w<=675&&document.body.classList.contains('playing-world')&&!$('arrival').hidden&&$('arrival').open;
-    return {...v,d,w,h,cx:thumbnail?w*.5:workbench.center(w),cy:h*(lowPanel?.35:thumbnail?.5:small?.47:.5),f:radius*Math.sqrt(8),light,night,ratio:thumbnail?1:Math.min(devicePixelRatio||1,2.5)};
+    return {...v,d,w,h,cx:thumbnail?w*.5:workbench.center(w),cy:h*(thumbnail?.5:small?.47:.5),f:radius*Math.sqrt(8),light,night,ratio:thumbnail?1:Math.min(devicePixelRatio||1,2.5)};
 }
 function fly(a,b,h){const close=document.body.classList.contains('playing-world')||document.body.classList.contains('move-picking');goal=[clamp(a,-89.99,89.99),wrap(b),clamp(h,studioBridge.minimumZoom()??(close?.009:.19),3.6)];setRotate(false);dirty=true}
 function zoom(f){fly(goal[0],goal[1],goal[2]*f)}
@@ -66,8 +65,7 @@ function syncMarker(v){
 }
 const modes=[['satellite','Satellite','Natural colour'],['terrain','Terrain','Elevation & relief'],['climate','Climate zones','Köppen–Geiger'],['aridity','Aridity','Moisture balance'],['infrared','Cloud loop','Satellite infrared']];
 function choose(name,keepEdits=false){
-    if(!keepEdits||!studioBridge.applied())islandStudy.clearPlacement();
-    snowStudy.clearPlacement();
+    if(!keepEdits&&studioBridge.applied())studioBridge.clear();
     mode=name;dirty=true;const g=grids[name];
     for(const btn of $('layers').children)btn.setAttribute('aria-pressed',btn.dataset.mode===name);
     $('clouds').disabled=$('sun').disabled=name!=='satellite';$('key').hidden=name==='satellite';
@@ -81,7 +79,7 @@ function choose(name,keepEdits=false){
 let dragPiece=false;
 const pointers=new Map();let start=null,dragged=false,span=0;
 function distance(){const [a,b]=pointers.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
-canvas.onpointerdown=e=>{if(e.button!==0)return;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);start=[e.clientX,e.clientY];dragged=pointers.size>1;dragPiece=workbench.mode()==='select'&&!dragged&&islandStudy.grab(...start);if(dragged)span=distance();setRotate(false)};
+canvas.onpointerdown=e=>{if(e.button!==0)return;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);start=[e.clientX,e.clientY];dragged=pointers.size>1;dragPiece=workbench.mode()==='select'&&!dragged&&regionTools.grab(...start);if(dragged)span=distance();setRotate(false)};
 canvas.onpointermove=e=>{
     const old=pointers.get(e.pointerId);if(!old)return;pointers.set(e.pointerId,[e.clientX,e.clientY]);
     if(pointers.size===2){const next=distance();if(next>0&&span>0)zoom(span/next);span=next;dragged=true;return}
@@ -90,7 +88,7 @@ canvas.onpointermove=e=>{
         const position=hit(view(),e.clientX,e.clientY);
         if(position){
             const [a,b]=angles(position);
-            islandStudy.pickPoint([clamp(a+dragPiece[0],-90,90),wrap(b+dragPiece[1])]);
+            regionTools.pickPoint([clamp(a+dragPiece[0],-90,90),wrap(b+dragPiece[1])]);
         }
         return;
     }
@@ -98,10 +96,8 @@ canvas.onpointermove=e=>{
 };
 function inspect(x,y){
     const p=hit(view(),x,y);
-    if(selectingRegion){if(p)regionCorner(angles(p));return}
     if(workbench.mode()==='select'){
-        if(p&&islandStudy.pickPoint(angles(p)))return;
-        if(islandStudy.inspectClimate(x,y))return;
+        if(p&&regionTools.pickPoint(angles(p)))return;
         if(p)workbench.selectCountry(angles(p));
     }else if(workbench.mode()==='pin'){if(p)workbench.place(x,y,angles(p))}
     else if(workbench.mode()==='terraform')studioBridge.inspect(x,y);
@@ -116,11 +112,11 @@ canvas.onclick=e=>{
     if(!globeClick)return;
     globeClick=false;
     if(e.detail===2){
-        if(lastSelection){islandStudy.doublePick(lastSelection);return}
+        if(lastSelection){regionTools.doublePick(lastSelection);return}
         const target=hit(view(),e.clientX,e.clientY);if(target&&workbench.mode()==='navigate'){fly(...angles(target),height*.58);$('regions').value='custom'}
         return;
     }
-    lastSelection=islandStudy.pickContext(e.clientX,e.clientY)||(selectingRegion?'box':null);
+    lastSelection=regionTools.pickContext(e.clientX,e.clientY);
     inspect(e.clientX,e.clientY);
 };
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY*(e.deltaMode?15:1),-200,200)*.0017))};
@@ -141,7 +137,7 @@ function stars(){
     dirty=true;
 }
 window.addEventListener('resize',stars);stars();
-let last=0,lastMinute=-1,wasMoving=false;
+let last=0,lastMinute=-1,wasMoving=false,overlayPainted=false;
 function frame(now){
     const dt=Math.min((now-last)/1000,.1);last=now;
     if($('studio-dialog').open){requestAnimationFrame(frame);return}
@@ -155,8 +151,10 @@ function frame(now){
         v.surface=mode==='terrain'?terrainImage:mode==='infrared'?cloudFrames[frameIndex]?.image:null;
         v.detail=regionalDetail(v);
         draw(v,grids[mode],clouds&&mode==='satellite'?clamp(height,0,1):0,+$('opacity').value/100);
-        renderScenarioGlobe(v);syncMarker(v);workbench.markers(v);$('center').textContent=coordinates(lat,lon);$('alt').textContent=Math.round(height*6371).toLocaleString()+' km altitude';
-        dirty=false;wasMoving=moving;lastMinute=Math.floor(Date.now()/60000);
+        if(regionTools.paint(v)||studioBridge.paint(v))overlayPainted=true;
+        else if(overlayPainted){setupSurface(ink);overlayPainted=false}
+        syncMarker(v);workbench.markers(v);$('center').textContent=coordinates(lat,lon);$('alt').textContent=Math.round(height*6371).toLocaleString()+' km altitude';
+        startup.finish();dirty=false;wasMoving=moving;lastMinute=Math.floor(Date.now()/60000);
     }
     studioBridge.animate(now);
     requestAnimationFrame(frame);
@@ -167,47 +165,35 @@ function grid(width,height,data,classes,credit){
     return {width,height,data,classes,colors,credit};
 }
 async function boot(){
-    await Promise.all(Object.entries(assets.images).map(async([name,url])=>{const img=new Image();img.src=url;await img.decode();images[name]=img}));
+    const imagery=Promise.all(Object.entries(assets.images).map(async([name,url])=>{const img=new Image();img.src=url;await img.decode();images[name]=img}));
+    const [,rendererModule]=await Promise.all([imagery,assets.detailTiles?import('./atlas-three.js?v=bench1'):null]);
     for(const [name,classes] of Object.entries(assets.classes)){
         const image=images[name],rgba=pixels(image);
         grids[name]=grid(image.width,image.height,Uint8Array.from({length:rgba.length/4},(_,i)=>rgba[i*4]),classes,name==='climate'?'Beck et al. · 1991–2020':'Global-AI v3.1 · 1970–2000');
     }
-    if(assets.detailTiles){
-        const {createAtlas}=await import('./atlas-three.js?v=bench1');
-        draw=createAtlas(canvas,images,shader);
+    if(rendererModule){
+        draw=rendererModule.createAtlas(canvas,images,shader);
     }else draw=createGPU(canvas,images);
     if(draw)draw.hardware=true;
     $('renderer').textContent=draw?.atlas?'Graphics · Three.js':draw?'Graphics · WebGL 2':'Graphics · software rendering';
     if(!draw)draw=createCPU(canvas,images);
     for(const [name,label,desc] of modes){
-        const b=document.createElement('button'),pic=document.createElement('canvas'),caption=document.createElement('span');
-        b.className='layer';pic.className='preview';pic.width=pic.height=98;
-        const v=view(98,98,true);draw(v,grids[name],name==='satellite'?1:0,1);
-        pic.getContext('2d').drawImage(canvas,0,0,98,98);
-        caption.textContent=label;const sub=document.createElement('small');sub.textContent=desc;caption.append(sub);
-        if(name==='terrain'||name==='infrared'){
-            const symbol=element('span',name==='terrain'?'△':'☁','layer-symbol');
-            symbol.setAttribute('aria-hidden','true');b.append(symbol);
-        }else b.append(pic);
+        const b=document.createElement('button'),caption=element('span',label);
+        b.className='layer';caption.append(element('small',desc));
         b.append(caption);b.dataset.mode=name;b.onclick=()=>studioBridge.selectAtlas(name);$('layers').append(b);
     }
-    choose('satellite');$('status').hidden=true;$('terrain-lab').disabled=false;restoreSavedScenario();requestAnimationFrame(frame);
-    $('snow-open').disabled=false;
-    $('game-start').disabled=false;
-    if(location.hash==='#terrain-studio'){
+    choose('satellite');requestAnimationFrame(frame);
+    if(['#terrain-studio','#country-exchange'].includes(location.hash)){
         const params=new URLSearchParams(location.search);
         const code=Object.hasOwn(countries,params.get('a'))?params.get('a'):'IND';
         let second=Object.hasOwn(countries,params.get('b'))?params.get('b'):'USA';
         if(code===second)second=code==='USA'?'IND':'USA';
         studioBridge.show({code,second},code);
     }
-    if(location.hash==='#snow-study')snowStudy.open();
-    if(['#gujarat-island','#world-builder'].includes(location.hash))islandStudy.open();
-    if(location.hash==='#china-arctic')islandStudy.arcticDemo();
-    if(location.hash==='#country-exchange'){await islandStudy.open();$('exchange-tools').open=true}
+    if(['#gujarat-island','#world-builder','#china-arctic'].includes(location.hash))workbench.activate('select');
 }
 function reportBootError(err){
-    $('status').textContent='The Earth imagery could not be displayed. '+err.message;
+    startup.fail('The globe could not start. Check the connection and retry.');
     console.error(err);
 }
 

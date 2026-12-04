@@ -33,11 +33,21 @@ entries={
     'climate':paragraph(f'The 1991–2020 Köppen–Geiger map groups temperature and precipitation patterns into 30 land climate classes. The atlas preserves the class IDs and colours of the published 0.1° grid and shortens the labels. {beck} · {kg} · {lic}.'),
     'aridity':paragraph(f'Annual precipitation divided by annual reference evapotranspiration, averaged over 1970–2000. The atlas samples the published index at 0.1° intervals. {ai} · {paper}.')+paragraph('The index thresholds used here are below 0.05 for hyper-arid, 0.05 to below 0.20 for arid, 0.20 to below 0.50 for semi-arid, 0.50 to below 0.65 for dry subhumid, and 0.65 or above for humid. Zero and missing source values are left unclassified, including open water. The dataset provider specifies non-commercial use.'),
 }
-html=read('atlas.html').replace('@@snow-dialog@@',read('snow.html')).replace('@@island-dialog@@',read('island.html'))
+def brand(template):
+    svg=read('helix.svg').strip()
+    inline=svg.replace('<svg ', '<svg class="helix" aria-hidden="true" ').replace('  <title>Atlas Shader</title>\n','')
+    template=template.replace('@@helix@@',inline).replace('@@brand-css@@',read('brand.css')).replace('@@startup@@',read('startup.js'))
+    favicon='data:image/svg+xml;base64,'+b64encode(svg.encode()).decode()
+    template=template.replace('@@favicon@@',f'<link rel="icon" type="image/svg+xml" href="{favicon}">')
+    for key,identifier,label in [('globe','status','Loading globe and tools'),('studio','loading','Loading 3D terrain and tools')]:
+        back='<button data-return hidden>Back to globe</button>' if key=='studio' else ''
+        template=template.replace(f'@@{key}-loading@@',f'<div id="{identifier}" class="boot-screen" role="status" aria-label="{label}"><div class="boot-symbol">{inline}</div><div class="boot-error" hidden><span></span><div><button>Retry</button>{back}</div></div></div>')
+    return template
+html=brand(read('atlas.html'))
 assets['terrain']=data_url(root/'terrain.jpg')
 assets['heights']=data_url(root/'heights.png')
 entries['assets']=json.dumps(assets,ensure_ascii=False)
-modules=['vendor/d3-array.js','vendor/d3-contour.js','atlas.js','import.js','weather.js','cartography.js','mesh.js','lab.js','snow-model.js','snow-study.js','island-data.js','shorelines.js','countries.js','island-model.js','seasons.js','contour-map.js','land-surface.js','island-study.js','studio-bridge.js','workbench.js']
+modules=['vendor/d3-array.js','vendor/d3-contour.js','atlas.js','import.js','weather.js','cartography.js','shorelines.js','countries.js','region-tools.js','studio-bridge.js','workbench.js']
 def offline_module(name):
     if name.startswith('vendor/'):
         return '/*\n'+read(name.replace('.js','-LICENSE.txt'))+'\n*/\n'+read(name)
@@ -46,10 +56,12 @@ entries['app']='\n'.join(offline_module(name) for name in modules)+'\nboot().cat
 def asset_path(name):
     version=sha256(read(name).encode()).hexdigest()[:10]
     return f'./src/{name}?v={version}'
-styles=['style.css','snow.css','island.css','workbench.css']
+(root.parent/'terraform.html').write_text(brand(read('terraform.html')).replace('@@studio-script@@',asset_path('sculpt.js')),encoding='utf-8')
+styles=['style.css','atlas-panels.css','workbench.css']
 entries['css']='\n'.join(read(name) for name in styles)
 page=html.replace('<style>@@css@@</style>','\n'.join(f'<link rel="stylesheet" href="{asset_path(name)}">' for name in styles))
 scripts=['render.js',*modules,'pages.js']
+page=page.replace('</title>','</title>\n<link rel="preload" as="image" fetchpriority="high" href="./src/earth.jpg">',1)
 page=page[:page.index('<script>')]+'\n'.join(f'<script defer src="{asset_path(name)}"></script>' for name in scripts)+'\n</body></html>\n'
 for key in ['imagery','climate','aridity']:
     page=page.replace(f'@@{key}@@',entries[key])
