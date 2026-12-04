@@ -51,6 +51,8 @@ entries['css']='\n'.join(read(name) for name in styles)
 page=html.replace('<style>@@css@@</style>','\n'.join(f'<link rel="stylesheet" href="{asset_path(name)}">' for name in styles))
 scripts=['render.js',*modules,'pages.js']
 page=page[:page.index('<script>')]+'\n'.join(f'<script defer src="{asset_path(name)}"></script>' for name in scripts)+'\n</body></html>\n'
+page=page.replace('<title>',"""<script>if(!location.hash && /^https?:$/.test(location.protocol)) location.replace('./terraform.html'+location.search);</script>
+<title>""",1)
 for key in ['imagery','climate','aridity']:
     page=page.replace(f'@@{key}@@',entries[key])
 (root.parent/'index.html').write_text(page,encoding='utf-8')

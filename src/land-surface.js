@@ -26,7 +26,10 @@ function prepareCutout(world,box,site){
             path.closePath();outline.push('Z');
         }
     }
-    if(box?.country)append(countries[box.country].rings,0,10000);
+    if(box?.country){
+        const country=countries[box.country];
+        append(country.rings,0,country.precision??10000);
+    }
     else if(!box)append(shorelines.gujarat,0);
     else for(let lon=Math.floor(west/10)*10;lon<east;lon+=10){
         const column=wrap(lon);

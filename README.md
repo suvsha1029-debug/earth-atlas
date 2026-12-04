@@ -1,10 +1,14 @@
 # Earth Atlas
 
-[Open the live atlas](https://suvsha1029-debug.github.io/earth-atlas/)
+[Play Terrain studio](https://suvsha1029-debug.github.io/earth-atlas/) · [Explore the atlas](https://suvsha1029-debug.github.io/earth-atlas/#atlas)
+
+Terrain studio is a desktop Three.js sandbox. Swap two countries, then drag to sculpt either one. Right-drag to orbit, scroll to zoom and hover to inspect. Before shows unedited land at home at the same simulated time. Each active piece has its own undo history for the session. Replacing a country discards its history. The three optional goals measure gains from the start of each challenge.
+
+The weather is illustrative. Latitude, month, time of day and a sample of the upwind ocean determine incoming air. Moisture travels across the elevation grid, falls on rising slopes and diminishes downwind. Lakes and trees return moisture. Forest cover is generated for gameplay. Rain potential and habitat suitability are game scores. The workshop exaggerates relief and uses a local projection. The flight rotates both footprints on the sphere. [Outline sources and terms](src/country-sources.md) · [Three.js license](src/vendor/THREE-LICENSE.txt)
 
 ## World builder
 
-**Exchange countries** moves two country-shaped pieces to each other’s geographic anchors. Their sizes and elevations travel with them. Choose **Both countries** for simulated weather, snow and mean elevation on each piece, or **Other country** to change the active view. Coordinates show the source and destination anchors, or the specific cell when you tap the moved land. The selection uses Natural Earth’s main region and islands within eight degrees of the largest polygon. [Play a country exchange](https://suvsha1029-debug.github.io/earth-atlas/#country-exchange) · [Natural Earth country data](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/)
+**Exchange countries** moves two country-shaped pieces to each other’s geographic anchors. Their sizes and elevations travel with them. Choose **Both countries** for simulated weather, snow and mean elevation on each piece, or **Other country** to change the active view. Coordinates show the source and destination anchors, or the specific cell when you tap the moved land. India uses the Survey of India international boundary, including its island rings. The US includes Alaska and Hawaii. Other countries use Natural Earth’s main region and islands within eight degrees of the largest polygon. [Boundary sources and terms](src/country-sources.md) [Play a country exchange](https://suvsha1029-debug.github.io/earth-atlas/#country-exchange) · [Natural Earth country data](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/)
 
 **Trace a cut** accepts a custom outline drawn on the globe or entered as latitude and longitude points. Close-up terrain and climate layers use filled contour bands and vector coastlines. **SVG map** opens the flat vector rendering in the editor. D3 Array and D3 Contour are bundled with their ISC licenses in `src/vendor`. To regenerate the exchange geometries, run `python src/prepare_countries.py` with pyshp, Shapely and NumPy.
 

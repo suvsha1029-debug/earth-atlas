@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if(!location.hash && /^https?:$/.test(location.protocol)) location.replace('./terraform.html'+location.search);</script>
 <title>Earth Atlas · World builder</title>
 <link rel="stylesheet" href="./src/style.css?v=85d0ad69ff">
 <link rel="stylesheet" href="./src/snow.css?v=22f66a17e2">
@@ -29,6 +30,7 @@
 <b>Earth Atlas</b>
 <button id="atlas-tools" aria-expanded="false" aria-controls="atlas-tools-panel">Atlas tools</button>
 <div id="atlas-tools-panel" hidden>
+<a href="./terraform.html">Terrain studio</a>
 <button id="terrain-lab" class="glass" disabled>Terrain lab</button>
 <button id="snow-open" class="glass" disabled>Snow lab</button>
 <button id="weather-open" class="glass"><svg><use href="#cloud"/></svg>Weather</button>
@@ -50,6 +52,7 @@
 <button id="scenario-tag" class="glass" hidden>Edit terrain scenario ↗</button>
 <div id="island-location" class="glass" hidden><strong id="island-place-title">Your world</strong>
 <small id="land-coordinates"></small>
+<small id="globe-india-credit" hidden><a href="https://surveyofindia.gov.in/pages/outline-maps-of-india">Source: Survey of India, Government of India.</a></small>
 <details id="arrival" open><summary>Climate effects</summary>
 <div class="arrival-calendar"><button id="season-play" aria-label="Play months">Play year</button><label for="season-month" id="season-date">July</label><input id="season-month" type="range" min="0" max="11" value="6" aria-labelledby="season-date"></div>
 <div class="arrival-numbers"><div><span>Temperature</span><strong id="arrival-temp"></strong><small id="arrival-delta"></small></div><div><span>Snow cover</span><strong id="arrival-snow"></strong><small id="arrival-area"></small></div></div>
@@ -131,7 +134,8 @@
 <div id="island-body" hidden>
 <div class="move-toolbar"><button id="move-land">Cut a box</button><button id="move-trace">Trace a cut</button><button id="move-target">Move this land</button><button id="move-china">China → Arctic</button><button id="move-random">Surprise me</button><button id="move-preset">Gujarat preset</button></div>
 <p id="move-name" aria-live="polite"></p>
-<details id="exchange-tools" class="game-fold"><summary>Exchange countries</summary><div class="exchange-form"><label>First country<select id="exchange-a"></select></label><label>Second country<select id="exchange-b"></select></label><button id="exchange-go">Swap on Earth</button></div><small id="exchange-hint">Exchange the main region and nearby islands at their original scale.</small></details>
+<small id="move-india-credit" hidden><a href="https://surveyofindia.gov.in/pages/outline-maps-of-india">Source: Survey of India, Government of India.</a></small>
+<details id="exchange-tools" class="game-fold"><summary>Exchange countries</summary><div class="exchange-form"><label>First country<select id="exchange-a"></select></label><label>Second country<select id="exchange-b"></select></label><button id="exchange-go">Swap on Earth</button></div><small id="exchange-hint">Exchange both footprints at their original scale.</small></details>
 <div class="island-layout"><div>
 <div class="island-tabs" aria-label="Terrain to explore"><button id="island-before">Original</button><button id="island-after">Moved</button><button id="flat-mode" aria-pressed="false">SVG map</button></div>
 <div class="island-stage"><canvas id="island-map" tabindex="0" aria-label="Selected terrain cutout. Drag to orbit, use arrow keys to turn, plus or minus to zoom, and click land to inspect it."></canvas><div class="island-nav"><button id="island-minus" aria-label="Zoom out">−</button><button id="island-plus" aria-label="Zoom in">+</button><button id="island-home">Fit</button></div></div>
@@ -156,7 +160,7 @@
 <details class="snow-method"><summary>Area, elevation and climate methods</summary>
 <p id="island-match"></p>
 <p>The globe compares area-weighted monthly temperatures at the source and destination. Snow accumulates from terrain-driven precipitation, melts in warmer air and carries into the next month. With snow cooling enabled, brighter ground absorbs less sunlight, which slows melting. The game scales that cooling by latitude and seasonal sunlight. The cover and rain scales are illustrative. Each three-day weather event affects the end of the selected month at the destination. The China–Arctic example uses NASA POWER at 34° N, 112° E and 79° N, 30° E. <a href="https://nsidc.org/learn/parts-cryosphere/snow/science-snow">How snow reflects sunlight</a>.</p>
-<p>Contour bands interpolate the sampled cells. Terrain bands are spaced 200 m apart. The SVG map shows the same bands as the globe. Country exchanges use Natural Earth outlines for the main region and islands within eight degrees of its largest polygon. Each piece retains its terrain, size and orientation at the other anchor. Exposed source terrain becomes sea; incoming terrain covers the destination. Climate uses one reference series per anchor. Monthly averages and three-day spells describe the simulated geography. <a href="https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/">Country outlines</a> · <a href="https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/">Coastlines</a>.</p>
+<p>Contour bands interpolate the sampled cells. Terrain bands are spaced 200 m apart. The SVG map shows the same bands as the globe. India uses the published Survey of India international boundary. The US includes Alaska and Hawaii. Other countries use Natural Earth outlines for the main region and islands within eight degrees of its largest polygon. Each piece retains its terrain, size and orientation at the other anchor. Exposed source terrain becomes sea; incoming terrain covers the destination. Climate uses one reference series per anchor. Monthly averages and three-day spells describe the simulated geography. <a href="https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/">Country outlines</a> · <a href="https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/">Coastlines</a>.</p>
 <p>Pick two corners on Earth to lift the positive-elevation cells inside a custom box. Larger boxes sample a coarser grid. Any destination can receive the patch. Existing land or seabed under each moved cell is replaced in the scenario. Custom moves start with an illustrative seasonal temperature curve. Load local climate to use NASA POWER monthly climate and historical daily weather at both centres. Saved versions include any loaded inputs.</p>
 <p>Each 0.1° atlas cell whose centre falls within the Natural Earth Gujarat outline travels as a rigid spherical rotation. The matching check sums spherical cell areas and compares elevations before edits. Coasts and small islands are approximate at this resolution. Original salt flats retain their elevations. The cleared source is shown as sea surface. The relocated coastline stays fixed as you raise or lower an elongated ridge with Gaussian scale lengths of 40 km east–west and 90 km north–south.</p>
 <p>NASA POWER supplies 1991–2020 monthly averages and three historical July 2024 days. The two reference points are near Ahmedabad (23° N, 72.6° E) and in the Arabian Sea (14° N, 63° E). Each run uses one reference temperature adjusted by 6.5 °C per kilometre above its grid elevation. Wind speed is the background input displayed for context. You choose an east or west wind. Air releases moisture with distance and uphill travel, and regains it across the sea. Rain potential is a fraction of the incoming moisture budget per cell. Real precipitation, changing circulation, erosion and island formation require other models.</p>
@@ -207,11 +211,11 @@
 <script defer src="./src/snow-study.js?v=c9ff7398af"></script>
 <script defer src="./src/island-data.js?v=66a514a060"></script>
 <script defer src="./src/shorelines.js?v=4aa47d6435"></script>
-<script defer src="./src/countries.js?v=866cb4610d"></script>
+<script defer src="./src/countries.js?v=0b208774df"></script>
 <script defer src="./src/island-model.js?v=d6293db209"></script>
 <script defer src="./src/seasons.js?v=cac1b7026e"></script>
 <script defer src="./src/contour-map.js?v=87dd245452"></script>
-<script defer src="./src/land-surface.js?v=eb78aa80b7"></script>
-<script defer src="./src/island-study.js?v=41fcb23b0d"></script>
+<script defer src="./src/land-surface.js?v=983b7e44b7"></script>
+<script defer src="./src/island-study.js?v=de0726c61d"></script>
 <script defer src="./src/pages.js?v=8831f5d98a"></script>
 </body></html>

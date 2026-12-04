@@ -127,6 +127,9 @@ const islandStudy=(()=>{
         if(!world.reference&&+$('island-time').value>11)$('island-time').value='6';
         $('move-name').textContent=peer?countries[box.country].name+' → '+countries[box.exchangeWith].name:(china?'Central China':bounds?'Land near '+coordinates(...world.origin):'Gujarat')+' → '+(arctic?'Arctic Ocean':world.reference?'Arabian Sea':coordinates(...destination));
         $('exchange-report').hidden=!peer;
+        const showIndiaCredit=bounds?.country==='IND'||bounds?.exchangeWith==='IND';
+        $('move-india-credit').hidden=!showIndiaCredit;
+        $('globe-india-credit').hidden=!showIndiaCredit;
         $('island-match').textContent=fmt(s.sourceArea)+' km² at source → '+fmt(s.islandArea)+' km² at destination · '+fmt(s.cells.length)+' paired cells · '+s.maxDiff+' m maximum elevation difference before edits. Destination ground or seabed ranges from '+fmt(s.deepest)+' to '+fmt(s.shallowest)+' m relative to sea level.';
         selected=ridge=chooseCentre();$('island-loading').hidden=true;$('island-body').hidden=false;
     }
@@ -329,7 +332,7 @@ const islandStudy=(()=>{
         if(a===b){$('exchange-hint').textContent='Choose two different countries.';return}
         try{
             rebuild(countryBox(a,b),countries[b].anchor);baseline=null;reset();
-            $('exchange-hint').textContent='Exchange the main region and nearby islands at their original scale.';
+            $('exchange-hint').textContent='Exchange both footprints at their original scale.';
             $('exchange-report').open=innerWidth>675;place(false);
         }catch(error){$('exchange-hint').textContent=error.message}
     }
@@ -346,6 +349,15 @@ const islandStudy=(()=>{
     }
     $('exchange-a').value='JPN';$('exchange-b').value='NOR';
     $('exchange-go').onclick=()=>exchangeCountries($('exchange-a').value,$('exchange-b').value);
+    if(location.protocol.startsWith('http')){
+        const studio=element('button','Sculpt this pair in 3D');
+        studio.onclick=()=>{
+            const a=$('exchange-a').value,b=$('exchange-b').value;
+            if(a===b){$('exchange-hint').textContent='Choose two different countries.';return}
+            location.href='./terraform.html?'+new URLSearchParams({a,b});
+        };
+        $('exchange-go').after(studio);
+    }
     $('cut-vector').onclick=e=>{
         const svg=e.currentTarget,p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
         const {skin}=site,u=p.x/skin.texW,v=p.y/skin.texH;if(!skin.contains(u,v))return;

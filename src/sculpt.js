@@ -1,0 +1,580 @@
+import * as T from './vendor/three.module.min.js';
+import { makeField, loadElevation, climate, stroke, restore, copyTerrain, limit } from './sculpt-model.js';
+import { makeTerrain } from './sculpt-terrain.js';
+import { createWeather, createSwapFlight } from './sculpt-effects.js';
+const $ = (id) => document.getElementById(id);
+const brushTools = [
+    ['raise', 'Raise', 'Raise mountains', 'M2 21 10 6l4 7 3-4 5 12ZM7 12l3-1 3 2'],
+    ['lower', 'Lower', 'Lower the ground', 'M2 19l5-7 4 4 5-3 6 6M12 2v9m-4-4 4 4 4-4'],
+    ['valley', 'Valley', 'Carve a valley', 'M2 5l5 3 4 11 3-8 8-5M2 9l4 2 2 6m9-3 5-3'],
+    [
+        'lake',
+        'Lake',
+        'Fill a lake',
+        'M3 15c3-3 5 3 9 0s5 3 9 0M3 20c3-3 5 3 9 0s5 3 9 0M12 2s-4 4-4 7a4 4 0 0 0 8 0c0-3-4-7-4-7Z',
+    ],
+    [
+        'forest',
+        'Forest',
+        'Plant a forest',
+        'M7 3 2 12h3l-4 6h12l-4-6h3ZM7 18v4m10-18-3 6 3 5h-2l-2 3h10l-4-6h2Zm0 14v4',
+    ],
+];
+for (const [key, label, title, d] of brushTools) {
+    const b = document.createElement('button');
+    b.dataset.brush = key;
+    b.title = title;
+    b.setAttribute('aria-pressed', key === 'raise');
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>' + label;
+    $('brushes').append(b);
+}
+const formatCoord = ([lat, lon]) =>
+    Math.abs(lat).toFixed(1) +
+    '°' +
+    (lat < 0 ? 'S' : 'N') +
+    '  ' +
+    Math.abs(lon).toFixed(1) +
+    '°' +
+    (lon < 0 ? 'W' : 'E');
+const name = (code) => (code === 'USA' ? 'United States' : countries[code].name);
+async function start() {
+    const canvas = $('studio'),
+        renderer = new T.WebGLRenderer({
+            canvas,
+            antialias: true,
+            alpha: true,
+            powerPreference: 'high-performance',
+        });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
+    renderer.setClearColor(0, 0);
+    const scene = new T.Scene(),
+        camera = new T.OrthographicCamera(-8, 8, 6, -6, 0.1, 95);
+    scene.fog = new T.Fog('#263a34', 30, 47);
+    scene.add(new T.HemisphereLight('#e1f1ff', '#91a9b5', 1.65));
+    const sun = new T.DirectionalLight('#fff4da', 2.5);
+    sun.position.set(-9, 10, -5);
+    scene.add(sun);
+    const floor = new T.GridHelper(74, 74, '#4c6458', '#43594e');
+    floor.position.y = -0.55;
+    floor.material.transparent = true;
+    floor.material.opacity = 0.28;
+    scene.add(floor);
+    const weather = createWeather(scene),
+        flight = createSwapFlight(renderer),
+        dem = await loadElevation();
+    const ray = new T.Raycaster(),
+        ndc = new T.Vector2(),
+        brushGeom = new T.BufferGeometry();
+    brushGeom.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(65 * 3), 3));
+    const brush = new T.Line(brushGeom, new T.LineBasicMaterial({ color: '#fff6b1', depthTest: false }));
+    brush.frustumCulled = false;
+    brush.renderOrder = 10;
+    brush.visible = false;
+    scene.add(brush);
+    let codeA = 'IND',
+        codeB = 'USA',
+        active = 0,
+        swapped = false,
+        run = null,
+        before = null,
+        alpha = null,
+        f,
+        wx,
+        baseWx;
+    let yaw = 0.1,
+        pitch = 0.93,
+        zoom = 1,
+        brushType = 'raise',
+        orbit = false,
+        paused = false,
+        speed = 1,
+        simTime = 0,
+        flightTime = null;
+    let pointer = null,
+        hover = null,
+        lastStroke = null,
+        dirty = false,
+        strokeChanged = false,
+        challenge = null,
+        layer = 'land',
+        month = 6;
+    const models = new Map(),
+        params = new URLSearchParams(location.search),
+        focus = new T.Vector3();
+    let hour = 12;
+    const clock = document.createElement('small');
+    $('month').before(clock);
+    $('compare').title = 'Original at home on the left · Current terrain on the right';
+    if (countries[params.get('a')] && countries[params.get('b')] && params.get('a') !== params.get('b')) {
+        codeA = params.get('a');
+        codeB = params.get('b');
+    }
+    const codes = () => [codeA, codeB];
+    function field(code) {
+        if (!models.has(code)) {
+            const data = makeField(countries[code], dem);
+            data.history = [];
+            data.future = [];
+            models.set(code, data);
+        }
+        return models.get(code);
+    }
+    for (const [code] of Object.entries(countries).sort(([a], [b]) => name(a).localeCompare(name(b)))) {
+        for (const id of ['country-a', 'country-b']) $(id).add(new Option(name(code), code));
+    }
+    $('country-a').value = codeA;
+    $('country-b').value = codeB;
+    for (let i = 0; i < 12; i++)
+        $('month').add(
+            new Option(
+                new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' }).format(
+                    Date.UTC(2000, i, 1),
+                ),
+                i,
+            ),
+        );
+    $('month').value = month;
+    function locationFor(index) {
+        return countries[codes()[swapped ? 1 - index : index]].anchor;
+    }
+    function cameraView() {
+        const w = canvas.clientWidth,
+            h = canvas.clientHeight,
+            aspect = w / h;
+        const extent = Math.max(6.5, 7 / aspect) / zoom;
+        camera.left = -extent * aspect;
+        camera.right = extent * aspect;
+        camera.top = extent;
+        camera.bottom = -extent;
+        camera.position.set(
+            22 * Math.cos(pitch) * Math.sin(yaw),
+            22 * Math.sin(pitch),
+            22 * Math.cos(pitch) * Math.cos(yaw),
+        );
+        camera.position.add(focus);
+        camera.lookAt(focus);
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld();
+    }
+    function resize() {
+        renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+        cameraView();
+    }
+    new ResizeObserver(resize).observe(canvas);
+    resize();
+    function syncHistory() {
+        $('undo').disabled = !f.history.length;
+        $('redo').disabled = !f.future.length;
+    }
+    function refreshGoal() {
+        if (!challenge) return;
+        const { key, base } = challenge,
+            targets = { forest: 0.06, rain: 0.025, habitat: 0.025 },
+            gain = wx.stats[key] - base;
+        const p = limit(gain / targets[key]);
+        $('progress').value = p;
+        $('progress-label').textContent = p >= 1 ? 'Challenge complete' : Math.round(p * 100) + '% of target';
+    }
+    function updateStats() {
+        const s = wx.stats;
+        $('temp').textContent = s.temp.toFixed(1) + ' °C';
+        $('rain').textContent = (s.rain * 100).toFixed(1) + '%';
+        $('forest').textContent = (s.forest * 100).toFixed(1) + '%';
+        for (const [key, value] of [
+            ['temp', (s.temp + 25) / 70],
+            ['rain', s.rain],
+            ['forest', s.forest],
+        ])
+            $(key + '-bar').style.width = 100 * limit(value) + '%';
+        $('airflow').textContent =
+            (wx.wind > 0 ? 'Westerly wind' : 'Easterly wind') +
+            ' · ' +
+            Math.round(wx.marine * 100) +
+            '% upwind ocean';
+        refreshGoal();
+    }
+    function updateField(baseline = false) {
+        wx = climate(f, f, locationFor(active), month, dem, hour);
+        run.update(f, wx, layer);
+        if (baseline) {
+            baseWx = climate(f, f.original, f.region.anchor, month, dem, hour);
+            before.update(f.original, baseWx, layer);
+        }
+        clock.textContent = String(Math.floor(hour)).padStart(2, '0') + (hour % 1 ? ':30' : ':00');
+        dirty = false;
+        updateStats();
+    }
+    function updateReadout() {
+        const current = codes()[active],
+            other = codes()[1 - active];
+        $('world-name').textContent = name(current);
+        $('location').textContent =
+            (swapped ? 'At ' + name(other) + ' · ' : 'Home terrain · ') + formatCoord(locationFor(active));
+        $('swap').lastElementChild.textContent = swapped ? 'Swap back' : 'Swap locations';
+        for (const [i, id] of ['piece-a', 'piece-b'].entries()) {
+            $(id).textContent = name(codes()[i]);
+            $(id).setAttribute('aria-pressed', i === active);
+        }
+        $('boundary-credit').replaceChildren();
+        if (codes().includes('IND')) {
+            const a = document.createElement('a');
+            a.href = 'https://surveyofindia.gov.in/pages/outline-maps-of-india';
+            a.textContent = 'Source: Survey of India, Government of India';
+            a.target = '_blank';
+            a.rel = 'noopener';
+            $('boundary-credit').append(a);
+        }
+    }
+    function chooseChallenge() {
+        if ($('challenge-panel').hidden) {
+            challenge = null;
+            return;
+        }
+        const key = $('goal').value;
+        challenge = { key, base: wx.stats[key] };
+        $('goal-tip').textContent = {
+            forest: 'Plant 6 more percentage points of forest cover.',
+            rain: 'Lift a ridge or add lakes to raise rain potential by 2.5 points.',
+            habitat: 'Plant forests and shape water to lift habitat suitability by 2.5 points.',
+        }[key];
+        refreshGoal();
+    }
+    function enter() {
+        if (run) {
+            scene.remove(run.group, before.group);
+            run.dispose();
+            before.dispose();
+            alpha.dispose();
+        }
+        f = field(codes()[active]);
+        alpha = new T.CanvasTexture(f.mask);
+        alpha.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        run = makeTerrain(f, alpha);
+        before = makeTerrain(f, alpha);
+        scene.add(run.group, before.group);
+        before.group.visible = false;
+        brush.visible = false;
+        hover = null;
+        updateField(true);
+        updateReadout();
+        syncHistory();
+        chooseChallenge();
+        $('home-view').click();
+        $('loading').hidden = true;
+        $('swap').disabled = false;
+    }
+    function setPair() {
+        let a = $('country-a').value,
+            b = $('country-b').value;
+        if (a === b) {
+            a = codeB;
+            b = codeA;
+            $('country-a').value = a;
+            $('country-b').value = b;
+        }
+        codeA = a;
+        codeB = b;
+        swapped = false;
+        active = 0;
+        $('pieces').hidden = false;
+        for (const key of models.keys()) if (!codes().includes(key)) models.delete(key);
+        enter();
+    }
+    $('country-a').onchange = $('country-b').onchange = setPair;
+    function flightRegion(code) {
+        const g = field(code);
+        return { ...g.region, rings: g.rings, mask: g.mask };
+    }
+    $('swap').onclick = () => {
+        flight.start(flightRegion(codeA), flightRegion(codeB), swapped);
+        flightTime = performance.now();
+        $('flight-title').hidden = false;
+        $('flight-label').textContent = name(codeA) + ' ⇄ ' + name(codeB);
+        document.querySelector('aside').inert = true;
+        document.querySelector('.brush-dock').inert = true;
+        brush.visible = false;
+    };
+    $('piece-a').onclick = () => {
+        active = 0;
+        enter();
+    };
+    $('piece-b').onclick = () => {
+        active = 1;
+        enter();
+    };
+    $('month').onchange = () => {
+        month = +$('month').value;
+        updateField(true);
+        chooseChallenge();
+    };
+    $('layer').onchange = () => {
+        layer = $('layer').value;
+        updateField(true);
+        $('layer-key').hidden = layer === 'land';
+        $('layer-key').textContent =
+            layer === 'rain' ? 'Sand · dry     Blue · wet' : 'Blue · cold     Coral · hot';
+    };
+    function mode(use) {
+        $('challenge-panel').hidden = !use;
+        $('challenges').setAttribute('aria-expanded', use);
+        $('sandbox').setAttribute('aria-pressed', !use);
+        chooseChallenge();
+    }
+    $('sandbox').onclick = $('leave').onclick = () => mode(false);
+    $('challenges').onclick = () => mode($('challenge-panel').hidden);
+    $('goal').onchange = chooseChallenge;
+    function putHistory(queue, snapshot) {
+        queue.push(snapshot);
+        if (queue.length > 28) queue.shift();
+    }
+    function travel(from, to) {
+        if (!from.length) return;
+        putHistory(to, copyTerrain(f));
+        restore(f, from.pop());
+        updateField();
+        syncHistory();
+    }
+    $('undo').onclick = () => travel(f.history, f.future);
+    $('redo').onclick = () => travel(f.future, f.history);
+    $('reset').onclick = () => {
+        putHistory(f.history, copyTerrain(f));
+        restore(f, f.original);
+        f.future.length = 0;
+        updateField();
+        syncHistory();
+    };
+    $('pause').onclick = () => {
+        paused = !paused;
+        $('pause').setAttribute('aria-pressed', paused);
+        $('pause').textContent = paused ? '▷ Resume' : 'Ⅱ Pause';
+    };
+    $('speed').onclick = () => {
+        speed = speed === 4 ? 1 : speed * 2;
+        $('speed').textContent = speed + '× speed';
+    };
+    function setOrbit(on) {
+        orbit = on;
+        $('orbit').setAttribute('aria-pressed', on);
+        canvas.style.cursor = on ? 'grab' : 'crosshair';
+        if (on) brush.visible = false;
+    }
+    $('orbit').onclick = () => setOrbit(!orbit);
+    $('home-view').onclick = () => {
+        pitch = 0.93;
+        yaw = 0.1;
+        zoom = 1;
+        focus.set(0, 0, 0);
+        cameraView();
+    };
+    $('brushes').onclick = (e) => {
+        const b = e.target.closest('[data-brush]');
+        if (!b) return;
+        brushType = b.dataset.brush;
+        setOrbit(false);
+        for (const btn of $('brushes').children) btn.setAttribute('aria-pressed', btn === b);
+        $('pointer-tip').textContent = b.title + ' · Drag on the land';
+    };
+    $('compare').oninput = () => {
+        const p = +$('compare').value;
+        $('split-line').hidden = p === 0 || p === 100;
+        $('split-line').style.left = p + '%';
+        brush.visible = false;
+    };
+    function hit(e) {
+        const rect = canvas.getBoundingClientRect(),
+            sx = (e.clientX - rect.left) / rect.width;
+        if (sx < +$('compare').value / 100) return null;
+        ndc.set(sx * 2 - 1, 1 - (2 * (e.clientY - rect.top)) / rect.height);
+        ray.setFromCamera(ndc, camera);
+        for (const h of ray.intersectObject(run.top)) {
+            const u = h.point.x / f.width + 0.5,
+                v = h.point.z / f.depth + 0.5;
+            if (f.inside(u, v)) return { u, v };
+        }
+        return null;
+    }
+    const radius = () => +$('size').value * 0.073;
+    function preview(p) {
+        hover = p;
+        brush.visible = !!p && !orbit;
+        if (!brush.visible) {
+            $('pointer-tip').textContent = orbit
+                ? 'Drag to orbit · Scroll to zoom'
+                : 'Drag to sculpt · Right-drag to orbit';
+            return;
+        }
+        const x = (p.u - 0.5) * f.width,
+            z = (p.v - 0.5) * f.depth,
+            y = run.sample(x, z)?.y || 0.12;
+        const i = Math.round(p.v * f.rows) * (f.cols + 1) + Math.round(p.u * f.cols);
+        $('pointer-tip').textContent =
+            Math.round(f.height[i]) +
+            ' m  ·  ' +
+            wx.temp[i].toFixed(1) +
+            ' °C  ·  ' +
+            Math.round(wx.rain[i] * 100) +
+            '% ' +
+            (wx.temp[i] <= 1 ? 'snow' : 'rain') +
+            ' potential';
+        for (let j = 0; j <= 64; j++) {
+            const a = (j * Math.PI) / 32,
+                px = x + radius() * Math.cos(a),
+                pz = z + radius() * Math.sin(a);
+            brushGeom.attributes.position.setXYZ(j, px, (run.sample(px, pz)?.y ?? y) + 0.045, pz);
+        }
+        brushGeom.attributes.position.needsUpdate = true;
+    }
+    $('size').oninput = () => preview(hover);
+    function paint(p) {
+        if (!p) {
+            lastStroke = null;
+            return;
+        }
+        const distance = lastStroke
+            ? Math.hypot((p.u - lastStroke.u) * f.width, (p.v - lastStroke.v) * f.depth)
+            : 0;
+        const spacing = radius() * 0.24;
+        if (lastStroke && distance < spacing * 0.4) return;
+        const n = Math.max(1, Math.ceil(distance / spacing)),
+            from = lastStroke || p;
+        for (let j = 1; j <= n; j++) {
+            const t = j / n;
+            strokeChanged =
+                stroke(
+                    f,
+                    brushType,
+                    from.u + (p.u - from.u) * t,
+                    from.v + (p.v - from.v) * t,
+                    radius(),
+                    lastStroke ? 0.62 : 1,
+                ) || strokeChanged;
+        }
+        lastStroke = p;
+        dirty = strokeChanged;
+    }
+    canvas.oncontextmenu = (e) => e.preventDefault();
+    canvas.onpointerdown = (e) => {
+        if (pointer || flightTime !== null || e.button > 2) return;
+        const rotate = orbit || e.button !== 0 || e.shiftKey,
+            p = rotate ? null : hit(e);
+        if (!rotate && !p) return;
+        pointer = {
+            id: e.pointerId,
+            rotate,
+            x: e.clientX,
+            y: e.clientY,
+            snapshot: rotate ? null : copyTerrain(f),
+        };
+        canvas.setPointerCapture(e.pointerId);
+        lastStroke = null;
+        strokeChanged = false;
+        if (!rotate) {
+            paint(p);
+            preview(p);
+        }
+    };
+    canvas.onpointermove = (e) => {
+        if (flightTime !== null || (pointer && pointer.id !== e.pointerId)) return;
+        if (pointer?.rotate) {
+            yaw -= (e.clientX - pointer.x) * 0.009;
+            pitch = limit(pitch + (e.clientY - pointer.y) * 0.007, 0.26, 1.49);
+            cameraView();
+            pointer.x = e.clientX;
+            pointer.y = e.clientY;
+            return;
+        }
+        if (orbit) return;
+        const p = hit(e);
+        if (pointer) paint(p);
+        preview(p);
+    };
+    function endStroke(e) {
+        if (!pointer || e.pointerId !== pointer.id) return;
+        if (!pointer.rotate && strokeChanged) {
+            putHistory(f.history, pointer.snapshot);
+            f.future.length = 0;
+            syncHistory();
+        }
+        pointer = null;
+        lastStroke = null;
+    }
+    canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = endStroke;
+    canvas.onpointerleave = () => {
+        if (!pointer) preview(null);
+    };
+    canvas.addEventListener(
+        'wheel',
+        (e) => {
+            e.preventDefault();
+            const next = limit(zoom * Math.exp(-e.deltaY * 0.001), 0.55, 4);
+            const rect = canvas.getBoundingClientRect();
+            const target = new T.Vector3(
+                (2 * (e.clientX - rect.left)) / rect.width - 1,
+                1 - (2 * (e.clientY - rect.top)) / rect.height,
+                0,
+            ).unproject(camera);
+            target.projectOnPlane(camera.getWorldDirection(new T.Vector3()));
+            focus.lerp(target, 1 - zoom / next).clampLength(0, 7);
+            zoom = next;
+            cameraView();
+            preview(null);
+        },
+        { passive: false },
+    );
+    enter();
+    let last = performance.now();
+    renderer.setAnimationLoop((now) => {
+        const dt = Math.min(0.12, Math.max(0, (now - last) / 1000));
+        last = now;
+        if (flightTime !== null) {
+            const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 350 : 3400,
+                p = (now - flightTime) / duration;
+            if (p < 1) {
+                renderer.setScissorTest(false);
+                flight.draw(limit(p), canvas.clientWidth / canvas.clientHeight);
+                return;
+            }
+            flightTime = null;
+            swapped = !swapped;
+            $('flight-title').hidden = true;
+            document.querySelector('aside').inert = false;
+            document.querySelector('.brush-dock').inert = false;
+            enter();
+        }
+        if (!paused) simTime += dt * speed;
+        const nextHour = (12 + Math.floor(simTime / 1.5) * 0.5) % 24;
+        if (dirty || nextHour !== hour) {
+            const advance = nextHour !== hour;
+            hour = nextHour;
+            updateField(advance);
+            preview(hover);
+        }
+        const split = +$('compare').value / 100,
+            w = canvas.clientWidth,
+            h = canvas.clientHeight,
+            edge = Math.round(w * split);
+        renderer.setScissorTest(split > 0);
+        if (edge > 0) {
+            before.group.visible = true;
+            run.group.visible = false;
+            brush.visible = false;
+            weather.update(simTime, { ...baseWx, width: f.width, depth: f.depth, sample: before.sample });
+            renderer.setScissor(0, 0, edge, h);
+            renderer.render(scene, camera);
+        }
+        before.group.visible = false;
+        run.group.visible = true;
+        if (edge < w) {
+            if (split) renderer.setScissor(edge, 0, w - edge, h);
+            brush.visible = !!hover && !orbit;
+            weather.update(simTime, { width: f.width, depth: f.depth, wind: wx.wind, sample: run.sample });
+            renderer.render(scene, camera);
+        }
+        renderer.setScissorTest(false);
+    });
+}
+start().catch((error) => {
+    console.error(error);
+    $('loading').textContent =
+        'Terrain studio could not start. Check WebGL and reload, or open Explore atlas.';
+});
