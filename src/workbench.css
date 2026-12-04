@@ -4,7 +4,22 @@ body,main{background:var(--base)}main{background:radial-gradient(ellipse at 58% 
 main header{height:58px;background:#171015;border-bottom:1px solid var(--rule);padding:8px var(--pad);z-index:4}
 main header .logo{background:var(--gold);color:#20191b;width:30px;height:30px}
 main header b{font-size:20px;letter-spacing:-.6px}
-main header:after{content:"Terrain & climate";margin-left:8px;border-left:1px solid var(--rule);padding-left:14px;color:var(--dim);font:13px "Segoe UI",sans-serif}
+main header .studio-launch{
+    position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    min-height:36px;margin-left:13px;padding:4px 11px 4px 7px;background:#33262b;
+    border:1px solid #927751;border-left:3px solid #debd82;border-radius:2px;color:#f4e4c6;
+    font:750 15px/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:.025em;text-shadow:none;white-space:nowrap;
+}
+main header .studio-launch:hover,main header .studio-launch:focus-visible{background:#48353a;border-color:#e0bf86;color:#fff6e4}
+.studio-launch .studio-pulse{width:31px;height:25px;fill:none;stroke:#e8be78;stroke-width:1.7;overflow:visible}
+.studio-launch .studio-enter{width:12px;height:12px;margin-left:4px;color:#d6bc90}
+.pulse-track{opacity:.6}
+.pulse-signal{stroke:#fff4cd;stroke-width:2.5;stroke-dasharray:18 100;animation:transmit-beat 2.8s linear infinite}
+.beat-wave{transform-origin:18px 13px;stroke-width:1;opacity:0;animation:echo-beat 2.8s ease-out infinite}
+@keyframes transmit-beat{0%,12%{stroke-dashoffset:18;opacity:0}16%{opacity:1}52%{opacity:1;stroke-dashoffset:-100}53%,100%{stroke-dashoffset:-100;opacity:0}}
+@keyframes echo-beat{0%,28%{transform:scale(.52);opacity:0}30%{opacity:.8}66%,100%{transform:scale(1.95);opacity:0}}
+@media(prefers-reduced-motion:reduce){.studio-launch .pulse-signal,.studio-launch .beat-wave{animation:none;opacity:0}.studio-launch .pulse-track{opacity:1}}
+@media(max-width:450px),(max-height:520px){main header .studio-launch{min-height:30px;margin-left:3px;padding:1px 6px;gap:5px;font-size:13px}.studio-launch .studio-pulse{width:24px}.studio-launch .studio-enter{display:none}}
 body #play-card,body.studio-result #play-card,body.atlas-menu #play-card{display:block!important;position:absolute;z-index:4;top:72px;left:var(--pad);bottom:auto;transform:none;margin:0;width:216px;max-height:calc(100dvh - 135px);overflow:auto;overscroll-behavior:contain;padding:0;background:var(--panel);border:1px solid var(--rule);border-top:2px solid var(--gold);box-shadow:none}
 .wb-head,.result-title{display:flex;align-items:center;justify-content:space-between;gap:6px}
 #play-card .wb-head,.instrument .wb-head{padding:10px 13px;border-bottom:1px solid var(--rule)}

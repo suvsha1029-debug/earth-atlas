@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ijc2IDc2IDQ0OCA0NDgiIGZpbGw9Im5vbmUiIGNvbG9yPSIjZDdiZThjIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICA8dGl0bGU+QXRsYXMgU2hhZGVyPC90aXRsZT4KICA8Y2lyY2xlIGNsYXNzPSJoZWxpeC1yaW5nIiBwYXRoTGVuZ3RoPSIxMDAiIGN4PSIzMDAiIGN5PSIzMDAiIHI9IjIxMCIvPgogIDxwYXRoIGNsYXNzPSJoZWxpeC1mcmFtZSIgZD0ibTMwMCA5MCAyMTAgMjEwLTIxMCAyMTBMOTAgMzAwWiIvPgogIDxwYXRoIGNsYXNzPSJoZWxpeC1yYWlscyIgZD0iTTIyMCAxNzB2MjYwbTE2MC0yNjB2MjYwIi8+CiAgPGcgY2xhc3M9ImhlbGl4LXN0cmFuZHMiPgogICAgPHBhdGggZD0iTTMwMCA5MGMtMTYgNTQtODAgOTMtODAgMTI1czQ0IDU2IDgwIDg1IDgwIDUzIDgwIDg1LTY0IDcxLTgwIDEyNSIvPgogICAgPHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjAwIDApIHNjYWxlKC0xIDEpIiBkPSJNMzAwIDkwYy0xNiA1NC04MCA5My04MCAxMjVzNDQgNTYgODAgODUgODAgNTMgODAgODUtNjQgNzEtODAgMTI1Ii8+CiAgPC9nPgo8L3N2Zz4=">
 <link rel="stylesheet" href="./src/style.css?v=85d0ad69ff">
 <link rel="stylesheet" href="./src/atlas-panels.css?v=b39eade0df">
-<link rel="stylesheet" href="./src/workbench.css?v=617e3b2446">
+<link rel="stylesheet" href="./src/workbench.css?v=abbdc2b73a">
 <style>/* Inline in each entry document so the mark can paint before application scripts. */
 svg.helix{color:inherit;display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:12;overflow:visible}
 .helix-rails{opacity:.48;stroke-width:7}
@@ -61,9 +61,15 @@ header .brand-symbol svg path,header .brand .brand-symbol svg path{fill:none}
     <path transform="translate(600 0) scale(-1 1)" d="M300 90c-16 54-80 93-80 125s44 56 80 85 80 53 80 85-64 71-80 125"/>
   </g>
 </svg></span><b>Atlas Shader</b>
+<button id="open-studio" class="online-studio studio-launch" aria-haspopup="dialog" aria-controls="studio-dialog">
+<svg class="studio-pulse" viewBox="0 0 36 26" aria-hidden="true" focusable="false">
+<circle class="beat-wave" cx="18" cy="13" r="6"/>
+<path class="pulse-track" d="M2 14h8l3-5 4 12 4-17 4 10h9"/>
+<path class="pulse-signal" pathLength="100" d="M2 14h8l3-5 4 12 4-17 4 10h9"/>
+</svg><span>Terrain Studio</span><svg class="studio-enter" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 12 12 3M4 3h8v8"/></svg>
+</button>
 <button id="atlas-tools" aria-expanded="false" aria-controls="atlas-tools-panel">Atlas tools</button>
 <div id="atlas-tools-panel" hidden>
-<button id="open-studio" class="online-studio">Terrain studio</button>
 <button id="weather-open" class="glass"><svg><use href="#cloud"/></svg>Weather</button>
 <button id="help" class="glass" aria-label="Data and guide"><svg><use href="#info"/></svg><span>Data & guide</span></button>
 <button id="full" class="glass round" aria-label="Toggle fullscreen" title="Fullscreen"><svg><use href="#expand"/></svg></button>
@@ -208,7 +214,7 @@ header .brand-symbol svg path,header .brand .brand-symbol svg path{fill:none}
 <script defer src="./src/shorelines.js?v=4aa47d6435"></script>
 <script defer src="./src/countries.js?v=0b208774df"></script>
 <script defer src="./src/region-tools.js?v=a53dcf5b9b"></script>
-<script defer src="./src/studio-bridge.js?v=111c17d775"></script>
+<script defer src="./src/studio-bridge.js?v=9d64212c47"></script>
 <script defer src="./src/workbench.js?v=eae147c957"></script>
 <script defer src="./src/pages.js?v=d78047c76c"></script>
 </body></html>

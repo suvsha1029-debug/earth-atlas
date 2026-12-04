@@ -69,7 +69,11 @@ const studioBridge = (() => {
         const current = frame.contentDocument.getElementById('country-a')?.value;
         if (countries[current]) key = select.value = current;
     });
-    $('open-studio').onclick = () => (frame ? dialog.showModal() : $('sculpt-home').click());
+    $('open-studio').onclick = () => {
+        if(!frame){show({code:select.value},select.value);return}
+        setRotate(false);
+        dialog.showModal();
+    };
     $('resume-studio').onclick = () => dialog.showModal();
     $('clear-studio').onclick = () => clear();
     function clear() {

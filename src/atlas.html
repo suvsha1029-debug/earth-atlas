@@ -26,9 +26,15 @@
 <span id="marker" hidden></span>
 <header>
 <span class="brand-symbol">@@helix@@</span><b>Atlas Shader</b>
+<button id="open-studio" class="online-studio studio-launch" aria-haspopup="dialog" aria-controls="studio-dialog">
+<svg class="studio-pulse" viewBox="0 0 36 26" aria-hidden="true" focusable="false">
+<circle class="beat-wave" cx="18" cy="13" r="6"/>
+<path class="pulse-track" d="M2 14h8l3-5 4 12 4-17 4 10h9"/>
+<path class="pulse-signal" pathLength="100" d="M2 14h8l3-5 4 12 4-17 4 10h9"/>
+</svg><span>Terrain Studio</span><svg class="studio-enter" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 12 12 3M4 3h8v8"/></svg>
+</button>
 <button id="atlas-tools" aria-expanded="false" aria-controls="atlas-tools-panel">Atlas tools</button>
 <div id="atlas-tools-panel" hidden>
-<button id="open-studio" class="online-studio">Terrain studio</button>
 <button id="weather-open" class="glass"><svg><use href="#cloud"/></svg>Weather</button>
 <button id="help" class="glass" aria-label="Data and guide"><svg><use href="#info"/></svg><span>Data & guide</span></button>
 <button id="full" class="glass round" aria-label="Toggle fullscreen" title="Fullscreen"><svg><use href="#expand"/></svg></button>
