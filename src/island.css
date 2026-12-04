@@ -1,0 +1,72 @@
+/* Solid panels and a small, action-first HUD. The atlas tools open on demand. */
+:root{--slab:#1c2934;--line:#455662;--paper:#f1eee3;--orange:#ffaf68}
+body{font-family:"Segoe UI",system-ui,sans-serif}
+main header{background:none;gap:9px;align-items:center}
+header .logo{height:37px;width:37px;background:var(--orange);color:#202c33;padding:4px}
+main header b{display:block;color:var(--paper);font-size:22px;font-weight:750;letter-spacing:-.7px}
+#atlas-tools{margin-left:auto;border:1px solid var(--line);background:var(--slab);color:var(--paper);box-shadow:3px 3px #050b10;padding:9px 15px;font-weight:650;min-height:42px}
+#atlas-tools-panel{position:absolute;right:var(--pad);top:74px;display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:8px;background:#14222c;border:2px solid var(--line);pointer-events:auto}
+#atlas-tools-panel button{height:41px;min-width:70px;width:100%;margin:0;border-radius:1px;text-shadow:none;background:#23333f}
+body:not(.atlas-menu) main aside,body:not(.atlas-menu) footer,body:not(.atlas-menu) #key{display:none}
+#play-card{position:absolute;z-index:2;top:45%;left:var(--pad);width:min(290px,27vw);padding:24px;background:#182731;border:2px solid #53616a;border-top:5px solid var(--orange);box-shadow:7px 7px #060d13}
+#play-card h1,#island-title{font-size:clamp(30px,3.1vw,48px);line-height:1;letter-spacing:-.055em;font-weight:800;margin:0;color:var(--paper)}
+#play-card p{font-size:15px;margin:12px 0 18px;line-height:1.45}
+#game-start,#island-show{background:var(--orange)!important;border:1px solid #ffe0b6!important;color:#202931!important;min-height:43px;text-shadow:none;font-weight:750;box-shadow:3px 3px #060d13}
+#game-start{width:100%;font-size:16px}
+#play-card:has(#game-start:disabled){visibility:hidden}
+.atlas-menu #play-card,.playing-world #play-card,.move-picking #play-card,main:has(#snow-location:not([hidden])) #play-card,main:has(#pick-region:not([hidden])) #play-card{display:none}
+body:not(.atlas-menu) #zoom{right:var(--pad);bottom:var(--pad)}
+body.move-picking #point,body.move-picking #atlas-tools,body.move-picking #atlas-tools-panel,body.move-picking aside,body.move-picking footer{display:none}
+#move-pick,#island-location{position:absolute;z-index:4;left:50%;bottom:24px;transform:translateX(-50%);padding:12px 15px;max-width:94vw;width:max-content;background:#182732;border:2px solid var(--line);box-shadow:4px 4px #060c11}
+#move-pick{display:flex;align-items:center;gap:12px}#move-pick button,#island-location button{background:#30414d;color:#fff;padding:7px 10px}
+#move-pick details{font-size:12px;margin-top:4px}
+#move-coordinates{grid-template-columns:1fr 1fr;gap:5px;width:220px;max-width:100%;margin-top:6px}
+#move-coordinates input{padding:5px}#move-coordinates button{grid-column:span 2}
+#island-location>div{display:flex;gap:5px;margin-top:6px}
+main .glass,main .layer,main #effects,main #effects button,main #zoom,main #key,main #point,main #regionBox,main #pick-region,main #scenario-tag,main #snow-location,main #loop,dialog{border-radius:2px;backdrop-filter:none;background-color:#192732}
+main .layer[aria-pressed=true]{background:#293e4a;border-color:var(--orange)}
+dialog{background:#172530;border:2px solid var(--line);box-shadow:7px 7px #060c11}
+#island-lab{width:930px;max-width:96vw;max-height:94dvh;padding:clamp(15px,2.3vw,28px);background:#172530}
+#island-lab button:not(.close){padding:7px 12px;min-height:39px;background:#293946;border:1px solid #51606a;border-radius:1px;text-shadow:none;font-size:14px}
+#island-lab button:hover{border-color:#e5bd91;color:#ffdab6}#island-lab .close{width:34px;height:34px}
+#island-lab [aria-pressed=true]{border-bottom:3px solid var(--orange)!important;color:#ffd1a3}
+.move-toolbar,.island-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.move-toolbar{margin-top:16px}#move-name{margin:8px 0 14px;color:#dac6aa;font-size:13px}
+.island-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,32%);gap:18px}
+.island-controls{display:flex;flex-direction:column;gap:11px}
+.island-controls label{display:block;color:#dfebef;font-size:14px}
+#island-lab select,#move-version-name{display:block;position:static;appearance:auto;margin-top:4px;background:#0e1c26;padding:8px;border:1px solid #52636f;width:100%;border-radius:1px;min-height:38px}
+.island-controls input[type=range]{width:100%;accent-color:var(--orange);margin:8px 0}
+.island-controls output{float:right;color:var(--orange)}
+.island-stage{position:relative;background:radial-gradient(ellipse at 47% 42%,#243f4b,#152932 68%,#10232e);border:1px solid #42545f;margin-top:6px}
+#island-map{width:100%;height:clamp(225px,38vh,430px);display:block;cursor:grab;touch-action:none}
+.island-nav{position:absolute;right:6px;bottom:6px;display:flex;gap:3px}#island-lab .island-nav button{min-height:33px;min-width:33px;padding:4px 8px;background:#16242d}
+#island-legend{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12px;margin:7px 0}
+#island-legend span:before{content:"";display:inline-block;width:10px;height:10px;background:var(--tone);margin-right:3px}
+#island-inspect{font-size:13px;margin:8px 0}
+.game-fold,.snow-method{border-top:1px solid var(--line);padding:8px 0 0}
+.game-fold summary,.snow-method summary{list-style:disclosure-closed;color:#c5d7df;font-weight:600;cursor:pointer}
+.game-fold[open] summary,.snow-method[open] summary{list-style:disclosure-open}
+.game-fold[open]>*+*{margin-top:6px}.game-fold select{font-size:13px}
+#island-results table{border-collapse:collapse;width:100%;font-size:12px}
+#island-results th,#island-results td{text-align:right;padding:5px 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+#island-results th:first-child{text-align:left}
+#island-from-snow{margin-bottom:12px}
+@media(max-width:800px){
+ #play-card{top:auto;bottom:22px;left:16px;width:min(345px,calc(100vw - 90px));padding:15px}
+ #play-card h1{font-size:30px}#play-card p{margin:5px 0 10px;font-size:14px}
+ #atlas-tools-panel{top:58px;z-index:5}#island-location{bottom:14px}
+ #move-pick{bottom:22px;font-size:13px;margin-left:-15px;max-width:80vw}
+ body:not(.atlas-menu) #zoom button{height:34px}
+}
+@media(max-width:675px){
+ .island-layout{grid-template-columns:1fr}.island-controls{gap:8px}#island-map{height:28dvh;min-height:185px}
+ #island-lab{max-height:95dvh}.move-toolbar{gap:4px}
+ #island-lab .move-toolbar button{padding:6px 8px;font-size:12px}
+ #island-location{width:calc(100% - 75px);left:12px;transform:none}
+ .island-nav{bottom:4px}#atlas-tools-panel #help span{display:inline}
+}
+@media(max-height:520px) and (min-width:680px){
+ #play-card{top:auto;bottom:18px;width:220px;padding:14px}
+ #play-card h1{font-size:27px}
+}

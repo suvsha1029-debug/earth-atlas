@@ -65,6 +65,7 @@ function syncMarker(v){
 }
 const modes=[['satellite','Satellite','Natural colour'],['terrain','Terrain','Elevation & relief'],['climate','Climate zones','Köppen–Geiger'],['aridity','Aridity','Moisture balance'],['infrared','Cloud loop','Satellite infrared']];
 function choose(name){
+    islandStudy.clearPlacement();
     snowStudy.clearPlacement();
     mode=name;dirty=true;const g=grids[name];
     for(const btn of $('layers').children)btn.setAttribute('aria-pressed',btn.dataset.mode===name);
@@ -85,7 +86,7 @@ canvas.onpointermove=e=>{
     if(Math.hypot(e.clientX-start[0],e.clientY-start[1])>3)dragged=true;
     if(dragged){const scale=height/view().f/rad;fly(goal[0]+(e.clientY-old[1])*scale,goal[1]-(e.clientX-old[0])*scale/Math.max(.3,Math.cos(lat*rad)),goal[2]);$('regions').value='custom'}
 };
-function inspect(x,y){const p=hit(view(),x,y);if(p){if(selectingRegion){regionCorner(angles(p));return null}pin=angles(p);showPin()}return p}
+function inspect(x,y){const p=hit(view(),x,y);if(p){if(islandStudy.pickPoint(angles(p)))return null;if(selectingRegion){regionCorner(angles(p));return null}pin=angles(p);showPin()}return p}
 canvas.onpointerup=e=>{if(pointers.size===1&&!dragged)inspect(e.clientX,e.clientY);pointers.delete(e.pointerId)};
 canvas.onlostpointercapture=canvas.onpointercancel=e=>pointers.delete(e.pointerId);
 canvas.ondblclick=e=>{if(inspect(e.clientX,e.clientY)){fly(...pin,height*.58);$('regions').value='custom'}};
@@ -94,7 +95,7 @@ canvas.onkeydown=e=>{
     const step=height*3;
     const moves={ArrowLeft:[0,-step],ArrowRight:[0,step],ArrowUp:[step,0],ArrowDown:[-step,0]};
     if(moves[e.key]){e.preventDefault();const [a,b]=moves[e.key];fly(goal[0]+a,goal[1]+b,goal[2]);$('regions').value='custom'}
-    else if(e.key==='Enter')inspect(view().cx,view().cy);
+    else if(e.key==='Enter'){e.preventDefault();if(!e.repeat)inspect(view().cx,view().cy)}
     else if(e.key==='+'||e.key==='=')zoom(.75);
     else if(e.key==='-')zoom(1/.75);
     else if(e.key==='Home')goRegion(0);
@@ -154,7 +155,9 @@ async function boot(){
     }
     choose('satellite');$('status').hidden=true;$('terrain-lab').disabled=false;restoreSavedScenario();requestAnimationFrame(frame);
     $('snow-open').disabled=false;
+    $('game-start').disabled=false;
     if(location.hash==='#snow-study')snowStudy.open();
+    if(['#gujarat-island','#world-builder'].includes(location.hash))islandStudy.open();
 }
 function reportBootError(err){
     $('status').textContent='The Earth imagery could not be displayed. '+err.message;

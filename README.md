@@ -2,6 +2,14 @@
 
 [Open the live atlas](https://suvsha1029-debug.github.io/earth-atlas/)
 
+## World builder
+
+Choose **Build a world**. **Pick land** takes two corners on the globe. **Pick destination** places that land at any point on Earth. Both steps accept coordinates. Raise a ridge or lower a pass, change the map to temperature or rain potential, and use **Play on Earth** to visit the cleared source and its destination. **My versions** stores independent snapshots on this device. **Atlas tools** opens the map layers, weather, terrain editor and snow experiment. [Open World builder](https://suvsha1029-debug.github.io/earth-atlas/#world-builder)
+
+The starter move places Gujarat in the Arabian Sea at 14° N, 63° E. Its Natural Earth outline selects cell centres from the GEBCO elevation grid. Custom boxes select positive-elevation cells. A rigid rotation transfers the footprint on the atlas sphere and carries each cell's original height. The spherical area calculation uses each cell’s four corners in the source and destination frames. This grid representation approximates the coastline and does not measure administrative land area. [Natural Earth Admin 1](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/)
+
+The preset includes NASA POWER monthly climate for 1991–2020 and daily weather inputs for July 15–17, 2024. For custom moves, **Load local climate** retrieves the same series at both centres. Until loaded, the game uses a labelled illustrative seasonal curve. The model applies a lapse rate, releases moisture with distance and rising terrain, and restores moisture over the sea. Snowpack, erosion and weather-system feedback are outside its scope. Run `python src/prepare_island.py` with pyshp and shapely to rebuild the bundled mask and climate inputs. The game runs in the browser without these Python dependencies. [NASA POWER API](https://power.larc.nasa.gov/docs/services/api/)
+
 Explore a NASA satellite globe by region. Switch between the Köppen–Geiger climate zones and the aridity index, then select a point to read its coordinates and classifications. The Data & guide panel lists the sources, periods and methods. The Global Aridity Index provider specifies non-commercial use.
 
 **Weather** retrieves modelled current conditions and a three-day local forecast for the pin or camera centre. **Cloud loop** reads EUMETSAT’s WMS time dimension and plays up to four infrared satellite mosaics at three-hour intervals. Each frame shows its UTC time. The browser contacts the providers directly, so new forecasts and images appear between site deployments. These services require internet access. [Open-Meteo forecast API](https://open-meteo.com/en/docs) · [EUMETView](https://view.eumetsat.int/)

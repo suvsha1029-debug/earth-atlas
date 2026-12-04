@@ -1,0 +1,34 @@
+<dialog id="island-lab" aria-labelledby="island-title">
+<button class="close" aria-label="Close world builder">×</button>
+<h2 id="island-title">World builder</h2>
+<div class="move-toolbar"><button id="move-land">Pick land</button><button id="move-target">Pick destination</button><button id="move-preset">Gujarat island preset</button></div>
+<p id="move-name"></p>
+<div id="island-loading" role="status">Reading the terrain…</div>
+<div id="island-body" hidden>
+<div class="island-layout"><div>
+<div class="island-tabs" aria-label="Terrain to explore"><button id="island-before">Original</button><button id="island-after">Moved</button></div>
+<div class="island-stage"><canvas id="island-map" tabindex="0" aria-label="Gujarat relief model. Drag to orbit, use arrow keys to turn, plus or minus to zoom, and click a cell to inspect."></canvas><div class="island-nav"><button id="island-minus" aria-label="Zoom out">−</button><button id="island-plus" aria-label="Zoom in">+</button><button id="island-home">Fit</button></div></div>
+<div id="island-legend"></div>
+<details id="move-inspector" class="game-fold"><summary>Inspect a cell</summary><small>Drag to orbit · tap to inspect · Shift + arrows to explore cells · 18× relief</small>
+<p id="island-inspect"></p><button id="island-centre">Centre the edit here</button></details>
+</div><div class="island-controls">
+<label>Map view<select id="island-layer"><option value="heights">Terrain</option><option value="temp">Temperature</option><option value="rain">Rain potential</option></select></label>
+<label>Raise or lower terrain <output id="island-height-value">0 m</output><input type="range" id="island-height" min="-2000" max="2500" step="50" value="0"></label>
+<button id="island-show">Play on Earth</button>
+<details class="game-fold"><summary>Weather &amp; climate</summary>
+<small id="move-forcing"></small>
+<button id="move-climate" hidden>Load local climate</button>
+<label>Climate or weather input<select id="island-time"><optgroup label="Monthly climate · 1991–2020" id="island-months"></optgroup><optgroup label="Historical weather · July 2024" id="island-days"></optgroup></select></label>
+<label>Incoming wind<select id="island-wind"><option value="west">From the west</option><option value="east">From the east</option></select></label>
+<div id="island-results"></div>
+</details>
+<details class="game-fold"><summary>My versions</summary><label>Version name<input id="move-version-name" maxlength="45" placeholder="My world"></label><button id="move-save">Save version</button><label>Saved on this device<select id="move-versions"></select></label><button id="move-load">Load version</button><small id="move-version-note" role="status"></small></details>
+<button id="island-reset">Reset terrain edits</button>
+</div></div>
+<details class="snow-method"><summary>Area, elevation and climate methods</summary>
+<p id="island-match"></p>
+<p>Pick two corners on Earth to lift the positive-elevation cells inside a custom box. Larger boxes sample a coarser grid. Any destination can receive the patch. Existing land or seabed under each moved cell is replaced in the scenario. Custom moves start with an illustrative seasonal temperature curve. Load local climate to use NASA POWER monthly climate and historical daily weather at both centres. Saved versions include any loaded inputs.</p>
+<p>Each 0.1° atlas cell whose centre falls within the Natural Earth Gujarat outline travels as a rigid spherical rotation. The matching check sums spherical cell areas and compares elevations before edits. Coasts and small islands are approximate at this resolution. Original salt flats retain their elevations. The cleared source is shown as sea surface. The relocated coastline stays fixed as you raise or lower an elongated ridge with Gaussian scale lengths of 40 km east–west and 90 km north–south.</p>
+<p>NASA POWER supplies 1991–2020 monthly averages and three historical July 2024 days. The two reference points are near Ahmedabad (23° N, 72.6° E) and in the Arabian Sea (14° N, 63° E). Each run uses one reference temperature adjusted by 6.5 °C per kilometre above its grid elevation. Wind speed is the background input displayed for context. You choose an east or west wind. Air releases moisture with distance and uphill travel, and regains it across the sea. Rain potential is a fraction of the incoming moisture budget per cell. Real precipitation, changing circulation, erosion and island formation require other models.</p>
+<p><a href="https://www.naturalearthdata.com/downloads/10m-cultural-vectors/">Natural Earth · Admin 1 outline</a> · <a href="https://doi.org/10.5285/37c52e96-24ea-67ce-e063-7086abc05f29">GEBCO 2025 · land and seabed</a> · <a href="https://power.larc.nasa.gov/docs/services/api/">NASA POWER · climate and weather inputs</a></p>
+</details></div></dialog>

@@ -1,0 +1,273 @@
+const islandStudy=(()=>{
+    const dialog=$('island-lab'),surface=$('island-map');
+    let box=null,target=[14,63],world=terrainMove(),pick=null,first=null;
+    let site,baseline,scenario,selected,ridge,atSea=true,placed=false,loading=false;
+    let yaw=-.15,pitch=.88,zoomLevel=1,hits=[],pointer;
+    const palettes={
+        heights:[[0,[103,156,128]],[450,[166,182,137]],[1200,[181,155,107]],[2400,[159,128,108]],[3200,[235,225,200]]],
+        temp:[[5,[68,122,161]],[18,[115,181,162]],[28,[226,196,137]],[38,[192,96,63]]],
+        rain:[[0,[57,77,86]],[.025,[68,135,153]],[.12,[102,187,194]],[.30,[220,247,232]]]
+    };
+    function colour(layer,value,shade=1){
+        const stops=palettes[layer];let k=1;
+        while(k<stops.length-1&&value>stops[k][0])k++;
+        const [low,a]=stops[k-1],[high,b]=stops[k],t=clamp((value-low)/(high-low),0,1);
+        return 'rgb('+a.map((s,i)=>Math.round(clamp((s+t*(b[i]-s))*shade,0,255))).join(',')+')';
+    }
+    function fmt(x){return Math.round(x).toLocaleString('en-US')}
+    function chooseCentre(){
+        return site.cells.reduce((best,c)=>Math.hypot(c.x,c.y)<Math.hypot(best.x,best.y)?c:best);
+    }
+    function cornerHeights(run){
+        const levels=new Float64Array(site.source.length),count=new Uint8Array(levels.length);
+        for(const cell of site.cells)for(const k of cell.corners){levels[k]+=run.heights[cell.i];count[k]++}
+        return levels.map((v,k)=>count[k]?v/count[k]:0);
+    }
+    function simulate(){
+        if(!site)return;
+        const t=+$('island-time').value,wind=$('island-wind').value,amount=+$('island-height').value;
+        baseline=world.run(site,false,t,wind,0,ridge);scenario=world.run(site,true,t,wind,amount,ridge);
+        for(const run of [baseline,scenario])run.corners=cornerHeights(run);
+        $('island-height-value').textContent=fmt(amount)+' m';
+        const summary=$('island-results');summary.replaceChildren();
+        const table=document.createElement('table');
+        for(const [i,row] of [
+            ['Area averages','Original','Moved'],
+            ['Air temperature',baseline.mean.toFixed(1)+' °C',scenario.mean.toFixed(1)+' °C'],
+            ['Rain potential',baseline.meanRain.toFixed(3),scenario.meanRain.toFixed(3)],
+            ...(world.forcing?[['Reference wind',baseline.speed.toFixed(1)+' m/s',scenario.speed.toFixed(1)+' m/s']]:[])
+        ].entries()){
+            const tr=table.insertRow();row.forEach((val,j)=>{const cell=document.createElement(i&&j?'td':'th');cell.textContent=val;tr.append(cell)});
+        }
+        summary.append(table);refresh();dirty=true;
+    }
+    function inspectCell(){
+        const c=selected,i=c.i,loc=angles(atSea?c.dest:c.point),run=atSea?scenario:baseline;
+        $('island-inspect').textContent=coordinates(...loc)+' · '+fmt(run.heights[i])+' m elevation · '+run.temp[i].toFixed(1)+' °C · '+run.rain[i].toFixed(3)+' rain potential.';
+    }
+    function refresh(){
+        if(!site||!dialog.open)return;
+        $('island-before').setAttribute('aria-pressed',!atSea);$('island-after').setAttribute('aria-pressed',atSea);
+        const layer=$('island-layer').value,p=palettes[layer],legend=$('island-legend');
+        const units={heights:'Elevation (m)',temp:(world.forcing?'Modelled':'Illustrative')+' temperature (°C)',rain:'Relative rain potential'};
+        legend.replaceChildren(element('strong',units[layer]));
+        for(const [v] of p){const item=element('span',String(v));item.style.setProperty('--tone',colour(layer,v));legend.append(item)}
+        inspectCell();drawLocal();
+    }
+    function drawLocal(){
+        if(!site||!dialog.open||!baseline)return;
+        const {ctx,w,h}=setupSurface(surface),run=atSea?scenario:baseline,layer=$('island-layer').value;
+        const ca=Math.cos(yaw),sa=Math.sin(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
+        const scale=Math.min(w,h*1.24)/site.span*.78*zoomLevel;
+        const points=site.planar.map(([x,y],i)=>{
+            const side=x*ca-y*sa,front=x*sa+y*ca,z=run.corners[i]*.018;
+            return [w*.5+side*scale,h*.51+(front*sp-z*cp)*scale,front*cp+z*sp];
+        });
+        hits=site.cells.map(c=>({c,p:c.corners.map(k=>points[k])}));
+        hits.sort((a,b)=>a.p[0][2]-b.p[0][2]);
+        ctx.lineWidth=.6;
+        for(const {c,p} of hits){
+            const [a,b,d]=c.corners,shade=layer==='heights'?clamp(1+(run.corners[b]-run.corners[a]+run.corners[d]-run.corners[b])*.001,.67,1.21):1;
+            ctx.fillStyle=ctx.strokeStyle=colour(layer,run[layer][c.i],shade);
+            ctx.beginPath();p.forEach(([x,y],k)=>k?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();ctx.stroke();
+        }
+        const p=selected.corners.map(k=>points[k]);
+        const x=p.reduce((s,a)=>s+a[0],0)/4,y=p.reduce((s,a)=>s+a[1],0)/4;
+        ctx.beginPath();ctx.arc(x,y,4,0,2*Math.PI);ctx.strokeStyle='#152a32';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='#fff4c9';ctx.lineWidth=2;ctx.stroke();
+    }
+    function fit(){yaw=-.15;pitch=.88;zoomLevel=1;drawLocal()}
+    function reset(){
+        atSea=true;selected=ridge=chooseCentre();$('island-time').value='6';$('island-layer').value='heights';$('island-wind').value='west';$('island-height').value=0;
+        fit();simulate();
+    }
+    function sample(lat,lon){const i=4*indexAt(lat,lon,3600,1800);return heights[i]*256+heights[i+1]-12000}
+    function rebuild(bounds,destination){
+        const simulation=terrainMove(bounds,destination),s=simulation.prepare(sample);
+        if(!s.cells.length)throw Error('That box contains only water. Pick land again.');
+        if(Math.abs(s.sourceArea-s.islandArea)>Math.max(.01,s.sourceArea*1e-8)||s.maxDiff!==0)throw Error('Footprint matching failed.');
+        if(simulation.reference&&s.shallowest>=-200)throw Error('The preset needs deep water.');
+        s.planar=s.source.map(p=>[simulation.R*dot(p,simulation.sourceAxes.right),-simulation.R*dot(p,simulation.sourceAxes.up)]);
+        s.span=Math.max(20,...s.planar.flat().map(Math.abs))*2;
+        site=s;world=simulation;box=bounds;target=destination;
+        forcingControls();
+        if(!world.reference&&+$('island-time').value>11)$('island-time').value='6';
+        $('move-name').textContent=(bounds?'Land near '+coordinates(...world.origin):'Gujarat')+' → '+(world.reference?'Arabian Sea':coordinates(...destination));
+        $('island-match').textContent=fmt(s.sourceArea)+' km² at source → '+fmt(s.islandArea)+' km² at destination · '+fmt(s.cells.length)+' paired cells · '+s.maxDiff+' m maximum elevation difference before edits. Destination ground or seabed ranges from '+fmt(s.deepest)+' to '+fmt(s.shallowest)+' m relative to sea level.';
+        selected=ridge=chooseCentre();$('island-loading').hidden=true;$('island-body').hidden=false;
+    }
+    function forcingControls(){
+        $('island-days').disabled=!world.forcing;
+        $('move-forcing').textContent=world.forcing?'NASA POWER · 1991–2020 climate or July 2024 weather':'Illustrative season. Load geographic inputs for this move.';
+        $('move-climate').hidden=!!world.forcing;$('move-climate').disabled=false;
+    }
+    const climateCache=new Map();
+    async function getClimate(point){
+        const [latitude,longitude]=point.map(x=>x.toFixed(3)),key=latitude+','+longitude;
+        if(climateCache.has(key))return climateCache.get(key);
+        const ranges=[['climatology','1991','2020','JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ')],['daily','20240715','20240717',['20240715','20240716','20240717']]];
+        const batches=await Promise.all(ranges.map(async ([period,start,end,keys])=>{
+            const params=new URLSearchParams({latitude,longitude,parameters:'T2M,WS10M',community:'RE',format:'JSON',start,end});
+            const response=await fetch('https://power.larc.nasa.gov/api/temporal/'+period+'/point?'+params,{signal:AbortSignal.timeout(30000)});
+            if(!response.ok)throw Error('Climate service unavailable');
+            const data=await response.json(),p=data.properties.parameter;
+            const values=keys.map(k=>[p.T2M[k],p.WS10M[k]]);
+            if(values.some(([t,v])=>!(Number.isFinite(t)&&t>-95&&t<65&&Number.isFinite(v)&&v>=0)))throw Error('Missing climate data');
+            return {values,z:data.geometry.coordinates[2]};
+        }));
+        const z=batches[0].z;if(!Number.isFinite(z)||z < -500)throw Error('Missing elevation');
+        const result={values:batches.flatMap(b=>b.values),z};climateCache.set(key,result);return result;
+    }
+    $('move-climate').onclick=async()=>{
+        const current=world;$('move-climate').disabled=true;$('move-forcing').textContent='Reading both NASA POWER series…';
+        try{
+            const [a,b]=await Promise.all([getClimate(current.origin),getClimate(current.ocean)]);
+            if(current!==world)return;
+            world.setForcing({source:a.values,ocean:b.values,sourceElevation:a.z,oceanElevation:b.z});forcingControls();simulate();
+        }catch{if(current===world){forcingControls();$('move-forcing').textContent='Local data unavailable. Using illustrative seasons. You can retry.'}}
+    };
+    async function open(){
+        clearPlacement();snowStudy.clearPlacement();endSelection();if(!dialog.open)dialog.showModal();
+        if(site){refresh();return}
+        if(loading)return;loading=true;
+        try{
+            await ensureHeights();
+            rebuild(box,target);reset();
+        }catch(error){$('island-loading').textContent='Island experiment unavailable. '+error.message+' Reopen to retry.'}
+        finally{loading=false}
+    }
+    function clearPlacement(){placed=false;$('island-location').hidden=true;document.body.classList.remove('playing-world');dirty=true}
+    function place(source){
+        dialog.close();endSelection();pin=null;showPin();choose('terrain');placed=true;
+        document.body.classList.add('playing-world');$('island-place-title').textContent=$('move-name').textContent;
+        $('island-location').hidden=false;$('key').open=false;$('regions').value='custom';fly(...(source?world.origin:world.ocean),clamp(site.span/2800,.19,1.6));
+    }
+    function paint(v){
+        if(!placed)return false;
+        const {ctx}=setupSurface(ink),layer=$('island-layer').value;
+        for(const isIsland of [false,true]){
+            const points=(isIsland?site.island:site.source).map((n,k)=>{
+                const z=dot(n,v.n),radius=isIsland?1+Math.max(0,scenario.corners[k])*8/6371000:1,scale=v.f*radius/(v.d-radius*z);
+                return [v.cx+scale*dot(n,v.right),v.cy-scale*dot(n,v.up),z*v.d>=1];
+            });
+            ctx.lineWidth=.65;
+            for(const cell of site.cells){
+                const p=cell.corners.map(k=>points[k]);if(p.some(q=>!q[2]))continue;
+                ctx.fillStyle=ctx.strokeStyle=isIsland?colour(layer,scenario[layer][cell.i]):'#24576b';
+                ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();ctx.stroke();
+            }
+        }
+        return true;
+    }
+    $('island-from-lab').onclick=()=>{lab.close();open()};
+    $('island-from-snow').onclick=()=>{$('snow-study').close();open()};
+    $('island-before').onclick=()=>{atSea=false;refresh()};$('island-after').onclick=()=>{atSea=true;refresh()};
+    $('island-show').onclick=()=>place(false);$('island-source-globe').onclick=()=>place(true);$('island-target-globe').onclick=()=>place(false);
+    $('island-return').onclick=open;$('island-remove').onclick=clearPlacement;
+    $('island-centre').onclick=()=>{ridge=selected;atSea=true;simulate()};
+    $('island-reset').onclick=reset;$('island-home').onclick=fit;
+    $('island-layer').onchange=refresh;
+    for(const id of ['island-time','island-wind','island-height'])$(id).oninput=()=>{if(id==='island-height')atSea=true;simulate()};
+    const monthNames='January February March April May June July August September October November December'.split(' ');
+    monthNames.forEach((m,i)=>$('island-months').append(new Option(m,i)));
+    [15,16,17].forEach((d,i)=>$('island-days').append(new Option(d+' July 2024',12+i)));
+    function zoom(f){zoomLevel=clamp(zoomLevel*f,.75,3);drawLocal()}
+    $('island-minus').onclick=()=>zoom(1/1.25);$('island-plus').onclick=()=>zoom(1.25);
+    surface.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1/1.1:1.1)};
+    surface.onpointerdown=e=>{surface.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY,moved:false}};
+    surface.onpointermove=e=>{
+        if(!pointer)return;const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;
+        if(!pointer.moved&&Math.hypot(dx,dy)<3)return;
+        pointer={x:e.clientX,y:e.clientY,moved:true};yaw+=dx*.008;pitch=clamp(pitch+dy*.007,.22,1.55);drawLocal();
+    };
+    surface.onpointerup=e=>{
+        if(pointer&&!pointer.moved){
+            const r=surface.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+            const hit=hits.findLast(({p})=>{
+                let inside=false;
+                for(let i=0,j=3;i<4;j=i++){
+                    const [ax,ay]=p[i],[bx,by]=p[j];
+                    if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)inside=!inside;
+                }
+                return inside;
+            });
+            if(hit){selected=hit.c;$('move-inspector').open=true;inspectCell();drawLocal()}
+        }pointer=null;
+    };
+    surface.onpointercancel=surface.onlostpointercapture=()=>pointer=null;
+    surface.onkeydown=e=>{
+        if(e.key==='+'||e.key==='=')zoom(1.25);else if(e.key==='-')zoom(.8);
+        else if(e.key.startsWith('Arrow')){
+            e.preventDefault();if(e.shiftKey){
+                $('move-inspector').open=true;const dr={ArrowUp:-1,ArrowDown:1}[e.key]||0,dc={ArrowLeft:-1,ArrowRight:1}[e.key]||0;
+                const r=selected.r+dr,c=selected.c+dc;if(r>=0&&r<world.height&&c>=0&&c<world.width)selected=site.grid.get(r*world.width+c)||selected;inspectCell();
+            }else{yaw+=({ArrowLeft:-.12,ArrowRight:.12}[e.key]||0);pitch=clamp(pitch+({ArrowUp:.12,ArrowDown:-.12}[e.key]||0),.22,1.55)}
+            drawLocal();
+        }
+    };
+    new ResizeObserver(drawLocal).observe(surface);
+    function stopPick(){
+        pick=null;first=null;$('move-pick').hidden=true;document.body.classList.remove('move-picking');canvas.classList.remove('picking');dirty=true;
+    }
+    function startPick(mode){
+        dialog.close();endSelection();clearPlacement();setRotate(false);pin=null;showPin();pick=mode;first=null;
+        $('move-tip').textContent=mode==='land'?'Pick the first corner of your land.':'Pick a destination on Earth.';
+        $('move-pick').querySelector('details').open=false;$('move-coordinates').reset();
+        $('move-pick').hidden=false;document.body.classList.add('move-picking');canvas.classList.add('picking');canvas.focus();
+    }
+    function pickPoint(point){
+        if(!pick)return false;
+        if(pick==='land'&&!first){first=point;$('move-tip').textContent='Pick the opposite corner. Drag to turn Earth.';pin=point;showPin();dirty=true;return true}
+        try{
+            if(pick==='land'){
+                const delta=wrap(point[1]-first[1]),span=Math.abs(delta),tall=Math.abs(point[0]-first[0]);
+                if(span<.2||tall<.2)throw Error('Pick a wider box, at least 0.2° in each direction.');
+                rebuild({west:delta>=0?first[1]:point[1],north:Math.max(first[0],point[0]),span,tall},target);
+                baseline=null;reset();
+            }else{
+                const selectedId=selected.id,ridgeId=ridge.id;
+                rebuild(box,point);selected=site.grid.get(selectedId);ridge=site.grid.get(ridgeId);simulate();
+            }
+        }catch(error){$('move-tip').textContent=error.message;if(pick==='land'){first=null;pin=null;showPin()}return true}
+        stopPick();pin=null;showPin();open();return true;
+    }
+    $('move-land').onclick=()=>startPick('land');$('move-target').onclick=()=>startPick('destination');
+    $('move-coordinates').onsubmit=e=>{
+        e.preventDefault();const input=e.currentTarget.elements;
+        const point=[+input.latitude.value,+input.longitude.value];fly(...point,.4);pickPoint(point);e.currentTarget.reset();
+    };
+    $('move-cancel').onclick=()=>{stopPick();pin=null;showPin();open()};
+    document.addEventListener('keydown',e=>{if(pick&&e.key==='Escape')$('move-cancel').click()});
+    $('move-preset').onclick=()=>{rebuild(null,[14,63]);baseline=null;reset()};
+    $('game-start').onclick=open;
+    $('atlas-tools').onclick=()=>{
+        const visible=$('atlas-tools-panel').hidden;
+        $('atlas-tools-panel').hidden=!visible;$('atlas-tools').setAttribute('aria-expanded',visible);
+        document.body.classList.toggle('atlas-menu',visible);
+    };
+    const shelfKey='earth-atlas.worlds.v1';
+    function saved(){
+        try{const list=JSON.parse(localStorage.getItem(shelfKey)||'[]');return Array.isArray(list)?list:[]}catch{return []}
+    }
+    function listVersions(){
+        const list=saved(),menu=$('move-versions');menu.replaceChildren();
+        list.forEach((v,i)=>menu.add(new Option(v.name,i)));if(list.length)menu.value=String(list.length-1);
+        $('move-load').disabled=!list.length;
+    }
+    $('move-save').onclick=()=>{
+        try{
+            const list=saved(),name=$('move-version-name').value.trim()||'World '+(list.length+1);
+            list.push({name,box,target,amount:+$('island-height').value,time:+$('island-time').value,wind:$('island-wind').value,
+                layer:$('island-layer').value,selected:selected.id,ridge:ridge.id,atSea,forcing:world.reference?null:world.forcing});
+            localStorage.setItem(shelfKey,JSON.stringify(list));listVersions();$('move-version-note').textContent='Saved '+name+'.';
+        }catch{$('move-version-note').textContent='This browser could not save the version.'}
+    };
+    $('move-load').onclick=()=>{
+        const v=saved()[+$('move-versions').value];if(!v)return;
+        try{rebuild(v.box,v.target);if(v.forcing){world.setForcing(v.forcing);forcingControls()}selected=site.grid.get(v.selected)||selected;ridge=site.grid.get(v.ridge)||ridge;
+            $('island-height').value=v.amount;$('island-time').value=v.time;$('island-layer').value=v.layer;$('island-wind').value=v.wind;
+            atSea=v.atSea;simulate();fit();$('move-version-name').value=v.name;$('move-version-note').textContent='Loaded '+v.name+'.';
+        }catch{$('move-version-note').textContent='This version could not be opened.'}
+    };
+    listVersions();
+    return {open,paint,clearPlacement,pickPoint};
+})();

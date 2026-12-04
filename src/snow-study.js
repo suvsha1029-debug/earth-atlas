@@ -93,6 +93,7 @@ const snowStudy = (() => {
         inspect();dirty=true;
     }
     async function open(){
+        islandStudy.clearPlacement();
         clearPlacement();
         if(!dialog.open)dialog.showModal();
         if(terrain){render();return}

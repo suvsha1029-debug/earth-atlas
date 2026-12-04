@@ -133,6 +133,7 @@ function updateControls(){
     $('restore-model').hidden=!applied;
 }
 async function openLab(s=applied||initialRegion){
+    islandStudy.clearPlacement();
     snowStudy.clearPlacement();
     const id=++revision;
     labReady=false;draft={...s};modelMesh=null;compareOriginal=false;
@@ -204,6 +205,7 @@ $('apply-model').onclick=()=>{
 $('restore-model').onclick=()=>{applied=null;globeMesh=null;persistScenario();lab.close();dirty=true};
 let inkVisible=false;
 function renderScenarioGlobe(v){
+    if(islandStudy.paint(v)){$('scenario-tag').hidden=true;inkVisible=true;return}
     if(snowStudy.paint(v)){$('scenario-tag').hidden=true;inkVisible=true;return}
     const display=applied&&globeMesh&&mode==='terrain';
     $('scenario-tag').hidden=!applied||selectingRegion;

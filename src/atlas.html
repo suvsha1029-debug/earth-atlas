@@ -24,13 +24,18 @@
 <span id="marker" hidden></span>
 <header>
 <svg class="logo" viewBox="0 0 40 40"><g transform="rotate(-32 20 20)"><circle cx="20" cy="20" r="15"/><ellipse cx="20" cy="20" rx="15" ry="9.5"/><ellipse cx="20" cy="20" rx="15" ry="4"/></g></svg>
-<b>little climate</b><span class="title">Earth Atlas</span>
+<b>Earth Atlas</b>
+<button id="atlas-tools" aria-expanded="false" aria-controls="atlas-tools-panel">Atlas tools</button>
+<div id="atlas-tools-panel" hidden>
 <button id="terrain-lab" class="glass" disabled>Terrain lab</button>
 <button id="snow-open" class="glass" disabled>Snow lab</button>
 <button id="weather-open" class="glass"><svg><use href="#cloud"/></svg>Weather</button>
 <button id="help" class="glass" aria-label="Data and guide"><svg><use href="#info"/></svg><span>Data & guide</span></button>
 <button id="full" class="glass round" aria-label="Toggle fullscreen" title="Fullscreen"><svg><use href="#expand"/></svg></button>
+</div>
 </header>
+<div id="play-card"><h1>World builder</h1><p>Pick up land. Move it across Earth. See what changes.</p><button id="game-start" disabled>Build a world</button></div>
+<div id="move-pick" hidden><div><strong id="move-tip" role="status"></strong><details><summary>Use coordinates</summary><form id="move-coordinates"><label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any" required></label><label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any" required></label><button type="submit">Use point</button></form></details></div><button id="move-cancel">Cancel</button></div>
 <aside>
 <div id="regionBox" class="glass"><svg><use href="#globe"/></svg><select id="regions" aria-label="Fly to a region"></select><svg><use href="#down"/></svg></div>
 <section>
@@ -41,6 +46,7 @@
 <canvas id="scenario-globe" aria-hidden="true"></canvas>
 <div id="pick-region" class="glass" hidden><span id="pick-tip" role="status"></span><button id="cancel-region">Cancel</button></div>
 <button id="scenario-tag" class="glass" hidden>Edit terrain scenario ↗</button>
+<div id="island-location" class="glass" hidden><strong id="island-place-title">Your world</strong><small>Edited geography · 8× relief · pins show real-world data</small><div><button id="island-source-globe">Source</button><button id="island-target-globe">Destination</button><button id="island-return">Edit</button><button id="island-remove" aria-label="Restore original globe">×</button></div></div>
 <div id="snow-location" class="glass" hidden><div><strong id="snow-location-title"></strong><small>Snow potential · 0 (dark) to 0.35+ (light) · 8× relief</small></div><button id="snow-back">Compare maps</button><button id="snow-remove" aria-label="Remove simulated patch">×</button></div>
 <details id="key" class="glass" hidden><summary>Map legend <svg><use href="#down"/></svg></summary><h2 id="key-title"></h2><p id="key-source"></p><div id="legend"></div><label id="opacity-row">Layer opacity <input type="range" id="opacity" min="15" max="100" value="88"><output id="opacity-value">88%</output></label></details>
 <div id="loop" class="glass" hidden><div class="heading">Infrared imagery</div><div id="loop-time" role="status"></div><div class="loop-controls"><button id="play" disabled>Play loop</button><input id="steps" type="range" aria-label="Infrared observation frame" min="0" max="3" value="3" disabled><button id="refresh-loop" aria-label="Refresh infrared imagery">↻</button></div><small id="loop-credit">EUMETSAT · 3-hour composites</small></div>
@@ -60,10 +66,12 @@
 <div id="status" role="status">Preparing Earth imagery…</div>
 </main>
 @@snow-dialog@@
+@@island-dialog@@
 <dialog id="lab"><button class="close" aria-label="Close terrain lab">×</button><div class="heading">Terraforming study</div><h2>Terrain lab</h2>
 <p id="lab-bounds"></p><div class="lab-layout"><div class="lab-stage"><canvas id="model" tabindex="0" aria-label="Rotatable 3D terrain model. Drag to orbit, or use arrow keys."></canvas><div id="model-caption"></div></div>
 <div class="lab-settings"><button id="draw-region">Select a box on the globe</button>
 <button id="snow-from-lab">Open Asir snow experiment ↗</button>
+<button id="island-from-lab">Gujarat as an island</button>
 <div class="lab-field"><label for="landform">Edit shape</label><select id="landform"><option value="ridge">Ridge</option><option value="dome">Dome</option><option value="plain">Broad plateau</option></select></div>
 <div class="lab-field"><label for="uplift">Raise or lower <output id="move-value">0 m</output></label><input id="uplift" type="range" min="-3000" max="3000" step="50" value="0"></div>
 <div class="lab-field"><label for="model-scale">Vertical exaggeration <output id="scale-value">10×</output></label><input id="model-scale" type="range" min="1" max="36" value="10"></div>
