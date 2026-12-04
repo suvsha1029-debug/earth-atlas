@@ -71,3 +71,29 @@ dialog{background:#172530;border:2px solid var(--line);box-shadow:7px 7px #060c1
  #play-card{top:auto;bottom:18px;width:220px;padding:14px}
  #play-card h1{font-size:27px}
 }
+#move-shortcut{margin:7px 0;color:#ffd3a2}
+#island-location{left:var(--pad);bottom:var(--pad);transform:none;width:288px;max-height:calc(100dvh - 100px);overflow:auto}
+#island-place-title{display:block;font-size:12px;color:#bbced9;font-weight:500}
+#arrival{margin-top:6px}
+#arrival summary{font-size:20px;color:var(--paper);font-weight:700;list-style:disclosure-closed;cursor:pointer}
+#arrival[open] summary{list-style:disclosure-open}
+.arrival-calendar{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 10px;margin:9px 0}
+.arrival-calendar label{font-weight:650}.arrival-calendar input{grid-column:span 2;width:100%;margin:2px 0;accent-color:var(--orange)}
+.arrival-numbers,.arrival-paint,.arrival-nav{display:flex;gap:5px}
+.arrival-numbers>div{flex:1}.arrival-numbers span,.arrival-numbers small,#arrival-data{display:block;font-size:11px;color:#c1cfd6;margin:2px 0}
+.arrival-numbers strong{display:block;font-size:23px;line-height:1.1;font-variant-numeric:tabular-nums}
+.arrival-paint{margin-top:9px}.arrival-paint button{flex:1}#arrival [aria-pressed=true]{background:#f7bf87;color:#192833}
+#arrival-key{font-size:11px;margin:5px 0 9px;color:#cbd7df}
+#arrival-key:before{content:'';display:inline-block;width:52px;height:6px;background:var(--ramp);margin-right:6px}
+.arrival-weather,.arrival-toggle{display:flex;align-items:center;gap:6px;font-size:13px;margin:5px 0}
+#arrival-weather{position:static;appearance:auto;padding:3px 5px;width:auto;flex:1;background:#243642;border:1px solid #526570}
+.arrival-toggle input{accent-color:var(--orange)}
+#arrival-effect{font-size:12px;margin:3px 0;color:#e5f1f4;line-height:1.3}
+.arrival-nav{border-top:1px solid var(--line);padding-top:7px}#island-location button{min-height:31px;font-size:12px}
+@media(max-width:675px){
+ #island-location{bottom:8px;left:8px;width:min(350px,calc(100vw - 16px));max-height:45dvh;padding:9px 12px}
+ .playing-world #zoom{top:64px;bottom:auto!important}
+ #arrival summary{font-size:17px}.arrival-numbers strong{font-size:19px}
+ .arrival-calendar{grid-template-columns:auto auto 1fr;margin:5px 0}.arrival-calendar input{grid-column:auto}
+ .arrival-numbers small{font-size:10px}
+}

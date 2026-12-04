@@ -3,7 +3,7 @@
 <h2 id="island-title">World builder</h2>
 <div id="island-loading" role="status">Reading the terrain…</div>
 <div id="island-body" hidden>
-<div class="move-toolbar"><button id="move-land">Pick land</button><button id="move-target">Pick destination</button><button id="move-random">Surprise me</button><button id="move-preset">Gujarat island preset</button></div>
+<div class="move-toolbar"><button id="move-land">Cut land</button><button id="move-target">Move this land</button><button id="move-china">China → Arctic</button><button id="move-random">Surprise me</button><button id="move-preset">Gujarat preset</button></div>
 <p id="move-name" aria-live="polite"></p>
 <div class="island-layout"><div>
 <div class="island-tabs" aria-label="Terrain to explore"><button id="island-before">Original</button><button id="island-after">Moved</button></div>
@@ -27,6 +27,7 @@
 </div></div>
 <details class="snow-method"><summary>Area, elevation and climate methods</summary>
 <p id="island-match"></p>
+<p>The globe compares area-weighted monthly temperatures at the source and destination. Snow accumulates from terrain-driven precipitation, melts in warmer air and carries into the next month. With snow cooling enabled, brighter ground absorbs less sunlight, which slows melting. The game scales that cooling by latitude and seasonal sunlight. The cover and rain scales are illustrative. Each three-day weather event affects the end of the selected month at the destination. The China–Arctic example uses NASA POWER at 34° N, 112° E and 79° N, 30° E. <a href="https://nsidc.org/learn/parts-cryosphere/snow/science-snow">How snow reflects sunlight</a>.</p>
 <p>Natural Earth vectors trace the Gujarat boundary and global coastlines. Surface colours blend nearby grid samples, and terrain contours are spaced 100 m apart. Tap land to read the nearest model cell. <a href="https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/">Natural Earth land vectors</a>.</p>
 <p>Pick two corners on Earth to lift the positive-elevation cells inside a custom box. Larger boxes sample a coarser grid. Any destination can receive the patch. Existing land or seabed under each moved cell is replaced in the scenario. Custom moves start with an illustrative seasonal temperature curve. Load local climate to use NASA POWER monthly climate and historical daily weather at both centres. Saved versions include any loaded inputs.</p>
 <p>Each 0.1° atlas cell whose centre falls within the Natural Earth Gujarat outline travels as a rigid spherical rotation. The matching check sums spherical cell areas and compares elevations before edits. Coasts and small islands are approximate at this resolution. Original salt flats retain their elevations. The cleared source is shown as sea surface. The relocated coastline stays fixed as you raise or lower an elongated ridge with Gaussian scale lengths of 40 km east–west and 90 km north–south.</p>

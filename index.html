@@ -5,7 +5,7 @@
 <title>Earth Atlas · World builder</title>
 <link rel="stylesheet" href="./src/style.css?v=85d0ad69ff">
 <link rel="stylesheet" href="./src/snow.css?v=22f66a17e2">
-<link rel="stylesheet" href="./src/island.css?v=c6a942be46">
+<link rel="stylesheet" href="./src/island.css?v=c0951a081a">
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -37,7 +37,7 @@
 </div>
 </header>
 <div id="play-card"><h1>World builder</h1><p>Pick up land. Move it across Earth. See what changes.</p><button id="game-start" disabled>Build a world</button></div>
-<div id="move-pick" hidden><div><strong id="move-tip" role="status"></strong><details><summary>Use coordinates</summary><form id="move-coordinates"><label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any" required></label><label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any" required></label><button type="submit">Use point</button></form></details></div><button id="move-cancel">Cancel</button></div>
+<div id="move-pick" hidden><div><strong id="move-tip" role="status"></strong><button id="move-shortcut">Zoom to China</button><details><summary>Use coordinates</summary><form id="move-coordinates"><label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any" required></label><label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any" required></label><button type="submit">Use point</button></form></details></div><button id="move-cancel">Cancel</button></div>
 <aside>
 <div id="regionBox" class="glass"><svg><use href="#globe"/></svg><select id="regions" aria-label="Fly to a region"></select><svg><use href="#down"/></svg></div>
 <section>
@@ -48,7 +48,16 @@
 <canvas id="scenario-globe" aria-hidden="true"></canvas>
 <div id="pick-region" class="glass" hidden><span id="pick-tip" role="status"></span><button id="cancel-region">Cancel</button></div>
 <button id="scenario-tag" class="glass" hidden>Edit terrain scenario ↗</button>
-<div id="island-location" class="glass" hidden><strong id="island-place-title">Your world</strong><small>Edited geography · 8× relief · pins show real-world data</small><div><button id="island-source-globe">Source</button><button id="island-target-globe">Destination</button><button id="island-return">Edit</button><button id="island-remove" aria-label="Restore original globe">×</button></div></div>
+<div id="island-location" class="glass" hidden><strong id="island-place-title">Your world</strong>
+<details id="arrival" open><summary>Climate effects</summary>
+<div class="arrival-calendar"><button id="season-play" aria-label="Play months">Play year</button><label for="season-month" id="season-date">July</label><input id="season-month" type="range" min="0" max="11" value="6" aria-labelledby="season-date"></div>
+<div class="arrival-numbers"><div><span>Temperature</span><strong id="arrival-temp"></strong><small id="arrival-delta"></small></div><div><span>Snow cover</span><strong id="arrival-snow"></strong><small id="arrival-area"></small></div></div>
+<div class="arrival-paint" aria-label="Paint the moved land"><button data-paint="snow">Snow</button><button data-paint="temp">Temp</button><button data-paint="liquid">Rain</button><button data-paint="heights">Terrain</button></div>
+<div id="arrival-key"></div><button id="arrival-all" hidden>Show whole region</button>
+<label class="arrival-weather">Weather<select id="arrival-weather"><option value="usual">Typical month</option><option value="cold">3-day cold snap</option><option value="warm">3-day warm spell</option><option value="storm">3-day wet spell</option></select></label>
+<label class="arrival-toggle"><input type="checkbox" id="snow-feedback" checked> Snow cooling</label>
+<p id="arrival-effect"></p><small id="arrival-data"></small>
+</details><div class="arrival-nav"><button id="island-source-globe">Source</button><button id="island-target-globe">Destination</button><button id="island-return">Edit</button><button id="island-remove" aria-label="Restore original globe">×</button></div></div>
 <div id="snow-location" class="glass" hidden><div><strong id="snow-location-title"></strong><small>Snow potential · 0 (dark) to 0.35+ (light) · 8× relief</small></div><button id="snow-back">Compare maps</button><button id="snow-remove" aria-label="Remove simulated patch">×</button></div>
 <details id="key" class="glass" hidden><summary>Map legend <svg><use href="#down"/></svg></summary><h2 id="key-title"></h2><p id="key-source"></p><div id="legend"></div><label id="opacity-row">Layer opacity <input type="range" id="opacity" min="15" max="100" value="88"><output id="opacity-value">88%</output></label></details>
 <div id="loop" class="glass" hidden><div class="heading">Infrared imagery</div><div id="loop-time" role="status"></div><div class="loop-controls"><button id="play" disabled>Play loop</button><input id="steps" type="range" aria-label="Infrared observation frame" min="0" max="3" value="3" disabled><button id="refresh-loop" aria-label="Refresh infrared imagery">↻</button></div><small id="loop-credit">EUMETSAT · 3-hour composites</small></div>
@@ -118,7 +127,7 @@
 <h2 id="island-title">World builder</h2>
 <div id="island-loading" role="status">Reading the terrain…</div>
 <div id="island-body" hidden>
-<div class="move-toolbar"><button id="move-land">Pick land</button><button id="move-target">Pick destination</button><button id="move-random">Surprise me</button><button id="move-preset">Gujarat island preset</button></div>
+<div class="move-toolbar"><button id="move-land">Cut land</button><button id="move-target">Move this land</button><button id="move-china">China → Arctic</button><button id="move-random">Surprise me</button><button id="move-preset">Gujarat preset</button></div>
 <p id="move-name" aria-live="polite"></p>
 <div class="island-layout"><div>
 <div class="island-tabs" aria-label="Terrain to explore"><button id="island-before">Original</button><button id="island-after">Moved</button></div>
@@ -142,6 +151,7 @@
 </div></div>
 <details class="snow-method"><summary>Area, elevation and climate methods</summary>
 <p id="island-match"></p>
+<p>The globe compares area-weighted monthly temperatures at the source and destination. Snow accumulates from terrain-driven precipitation, melts in warmer air and carries into the next month. With snow cooling enabled, brighter ground absorbs less sunlight, which slows melting. The game scales that cooling by latitude and seasonal sunlight. The cover and rain scales are illustrative. Each three-day weather event affects the end of the selected month at the destination. The China–Arctic example uses NASA POWER at 34° N, 112° E and 79° N, 30° E. <a href="https://nsidc.org/learn/parts-cryosphere/snow/science-snow">How snow reflects sunlight</a>.</p>
 <p>Natural Earth vectors trace the Gujarat boundary and global coastlines. Surface colours blend nearby grid samples, and terrain contours are spaced 100 m apart. Tap land to read the nearest model cell. <a href="https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/">Natural Earth land vectors</a>.</p>
 <p>Pick two corners on Earth to lift the positive-elevation cells inside a custom box. Larger boxes sample a coarser grid. Any destination can receive the patch. Existing land or seabed under each moved cell is replaced in the scenario. Custom moves start with an illustrative seasonal temperature curve. Load local climate to use NASA POWER monthly climate and historical daily weather at both centres. Saved versions include any loaded inputs.</p>
 <p>Each 0.1° atlas cell whose centre falls within the Natural Earth Gujarat outline travels as a rigid spherical rotation. The matching check sums spherical cell areas and compares elevations before edits. Coasts and small islands are approximate at this resolution. Original salt flats retain their elevations. The cleared source is shown as sea surface. The relocated coastline stays fixed as you raise or lower an elongated ridge with Gaussian scale lengths of 40 km east–west and 90 km north–south.</p>
@@ -181,7 +191,7 @@
 <label>Longitude <input id="lon" type="number" step="any" required min="-180" max="180"></label>
 <button class="glass" type="submit">Show location</button></form></dialog>
 <script defer src="./src/render.js?v=59915954df"></script>
-<script defer src="./src/atlas.js?v=a7d31c3efd"></script>
+<script defer src="./src/atlas.js?v=fd90195ba6"></script>
 <script defer src="./src/import.js?v=53d20a8e03"></script>
 <script defer src="./src/weather.js?v=94c8542654"></script>
 <script defer src="./src/cartography.js?v=5f53472669"></script>
@@ -191,8 +201,9 @@
 <script defer src="./src/snow-study.js?v=c9ff7398af"></script>
 <script defer src="./src/island-data.js?v=66a514a060"></script>
 <script defer src="./src/shorelines.js?v=4aa47d6435"></script>
-<script defer src="./src/island-model.js?v=19cd74cc87"></script>
-<script defer src="./src/land-surface.js?v=ac63f8d34e"></script>
-<script defer src="./src/island-study.js?v=471dd43a44"></script>
+<script defer src="./src/island-model.js?v=039d2e8a66"></script>
+<script defer src="./src/seasons.js?v=85a4c0a2d8"></script>
+<script defer src="./src/land-surface.js?v=eefbb242c0"></script>
+<script defer src="./src/island-study.js?v=083ff2732f"></script>
 <script defer src="./src/pages.js?v=8831f5d98a"></script>
 </body></html>

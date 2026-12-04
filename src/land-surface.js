@@ -109,6 +109,10 @@ function cutoutTexture(skin,run,layer,colour){
             small.fillStyle=colour(layer,run[layer][i],shade);small.fillRect(c,r,1,1);
         }
         ctx.imageSmoothingEnabled=true;ctx.drawImage(field,0,0,texW,texH);
+        if(layer==='snow'||layer==='liquid'){
+            ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.36;ctx.drawImage(photo,0,0);
+            ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+        }
         if(layer==='heights'){
             ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.85;ctx.drawImage(photo,0,0);
             ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
@@ -195,6 +199,7 @@ function pickCutout(skin,points,x,y){
     let result=null,front=-Infinity;
     function test(i,j,k){
         const a=points[i],b=points[j],c=points[k],px=x-a[0],py=y-a[1];
+        if(!a[3]||!b[3]||!c[3])return;
         const dx=b[0]-a[0],dy=b[1]-a[1],ex=c[0]-a[0],ey=c[1]-a[1],det=dx*ey-dy*ex;
         if(Math.abs(det)<.00001)return;
         const s=(px*ey-py*ex)/det,t=(dx*py-dy*px)/det;

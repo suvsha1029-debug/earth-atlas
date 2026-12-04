@@ -54,13 +54,14 @@ function terrainMove(box=null,ocean=[14,63]){
         }
         return {cells,grid,source,island,transferred,sourceArea,islandArea,maxDiff,deepest,shallowest,mainland:surround(false),destination:surround(true)};
     }
-    function run(site,atSea,time,wind,amount,centre){
+    function airTemperature(atSea,time){
         const anchor=atSea?'ocean':'source';
         const latitude=atSea?ocean[0]:origin[0];
         const month=time<12?time:6;
-        // Explicit toy seasonal forcing for arbitrary coordinates. Only the Gujarat
-        // preset has paired preloaded NASA reference series at both real locations.
-        const air=forcing?forcing[anchor][time][0]:27-.45*Math.abs(latitude)+14*Math.sin(latitude*rad)*Math.cos((month-6)*Math.PI/6);
+        return forcing?forcing[anchor][time][0]:27-.45*Math.abs(latitude)+14*Math.sin(latitude*rad)*Math.cos((month-6)*Math.PI/6);
+    }
+    function run(site,atSea,time,wind,amount,centre){
+        const anchor=atSea?'ocean':'source',air=airTemperature(atSea,time);
         const speed=forcing?forcing[anchor][time][1]:null,ref=forcing?forcing[anchor+'Elevation']:0;
         const heights=new Float64Array(site.cells.length),temp=heights.slice(),rain=heights.slice();
         let mean=0,meanRain=0;
@@ -89,5 +90,5 @@ function terrainMove(box=null,ocean=[14,63]){
         }
         return {heights,temp,rain,mean:mean/site.sourceArea,meanRain:meanRain/site.sourceArea,speed};
     }
-    return {prepare,run,origin,ocean,R,sourceAxes,width,height,reference,get forcing(){return forcing},setForcing(value){forcing=value}};
+    return {prepare,run,airTemperature,origin,ocean,R,sourceAxes,width,height,reference,get forcing(){return forcing},setForcing(value){forcing=value}};
 }

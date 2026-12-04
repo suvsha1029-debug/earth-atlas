@@ -29,9 +29,10 @@ function view(w=canvas.clientWidth,h=canvas.clientHeight,thumbnail=false){
         light=basis(23.44*Math.sin((day-80)*Math.PI*2/365.24),180-15*(date.getUTCHours()+date.getUTCMinutes()/60)).n;
     }
     const radius=thumbnail?w*.465:Math.min((small?w*.47:(w-245)*.46),h*(small?.36:.405));
-    return {...v,d,w,h,cx:w*(thumbnail||small?.5:.575),cy:h*(thumbnail?.5:small?.47:.5),f:radius*Math.sqrt(8),light,night,ratio:thumbnail?1:Math.min(devicePixelRatio||1,2.5)};
+    const lowPanel=!thumbnail&&w<=675&&document.body.classList.contains('playing-world')&&!$('arrival').hidden&&$('arrival').open;
+    return {...v,d,w,h,cx:w*(thumbnail||small?.5:.575),cy:h*(lowPanel?.35:thumbnail?.5:small?.47:.5),f:radius*Math.sqrt(8),light,night,ratio:thumbnail?1:Math.min(devicePixelRatio||1,2.5)};
 }
-function fly(a,b,h){goal=[clamp(a,-89.99,89.99),wrap(b),clamp(h,.19,3.6)];setRotate(false);dirty=true}
+function fly(a,b,h){const close=document.body.classList.contains('playing-world')||document.body.classList.contains('move-picking');goal=[clamp(a,-89.99,89.99),wrap(b),clamp(h,close?.009:.19,3.6)];setRotate(false);dirty=true}
 function zoom(f){fly(goal[0],goal[1],goal[2]*f)}
 function setRotate(v){rotate=v;$('rotate').setAttribute('aria-pressed',v);if(v)$('regions').value='custom'}
 function goRegion(i){pin=null;showPin();$('regions').value=i;fly(...regions[i].slice(1))}
@@ -86,7 +87,7 @@ canvas.onpointermove=e=>{
     if(Math.hypot(e.clientX-start[0],e.clientY-start[1])>3)dragged=true;
     if(dragged){const scale=height/view().f/rad;fly(goal[0]+(e.clientY-old[1])*scale,goal[1]-(e.clientX-old[0])*scale/Math.max(.3,Math.cos(lat*rad)),goal[2]);$('regions').value='custom'}
 };
-function inspect(x,y){const p=hit(view(),x,y);if(p){if(islandStudy.pickPoint(angles(p)))return null;if(selectingRegion){regionCorner(angles(p));return null}pin=angles(p);showPin()}return p}
+function inspect(x,y){if(islandStudy.inspectClimate(x,y))return null;const p=hit(view(),x,y);if(p){if(islandStudy.pickPoint(angles(p)))return null;if(selectingRegion){regionCorner(angles(p));return null}pin=angles(p);showPin()}return p}
 canvas.onpointerup=e=>{if(pointers.size===1&&!dragged)inspect(e.clientX,e.clientY);pointers.delete(e.pointerId)};
 canvas.onlostpointercapture=canvas.onpointercancel=e=>pointers.delete(e.pointerId);
 canvas.ondblclick=e=>{if(inspect(e.clientX,e.clientY)){fly(...pin,height*.58);$('regions').value='custom'}};
@@ -158,6 +159,7 @@ async function boot(){
     $('game-start').disabled=false;
     if(location.hash==='#snow-study')snowStudy.open();
     if(['#gujarat-island','#world-builder'].includes(location.hash))islandStudy.open();
+    if(location.hash==='#china-arctic')islandStudy.arcticDemo();
 }
 function reportBootError(err){
     $('status').textContent='The Earth imagery could not be displayed. '+err.message;

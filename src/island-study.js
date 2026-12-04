@@ -3,10 +3,14 @@ const islandStudy=(()=>{
     let box=null,target=[14,63],world=terrainMove(),pick=null,first=null;
     let site,baseline,scenario,selected,ridge,atSea=true,placed=false,loading=false;
     let flight=null,cutEnd=null;
+    let pendingBox=null,seasonPair=null,climateFrame=null,seasonTimer=0,sourceView=false,inspectedCell=null,placedPoints=null;
+    let seasonLayer='snow',climateRequest=null;
     let yaw=-.15,pitch=.88,zoomLevel=1,localPoints=[],pointer;
     const palettes={
         heights:[[0,[103,156,128]],[450,[166,182,137]],[1200,[181,155,107]],[2400,[159,128,108]],[3200,[235,225,200]]],
-        temp:[[5,[68,122,161]],[18,[115,181,162]],[28,[226,196,137]],[38,[192,96,63]]],
+        temp:[[-35,[162,162,230]],[-15,[92,159,213]],[0,[159,216,231]],[12,[115,181,162]],[28,[226,196,137]],[38,[192,96,63]]],
+        snow:[[0,[82,126,102]],[30,[128,171,159]],[70,[184,216,222]],[100,[247,252,255]]],
+        liquid:[[0,[72,79,79]],[.025,[61,136,151]],[.12,[96,191,203]],[.30,[217,247,255]]],
         rain:[[0,[57,77,86]],[.025,[68,135,153]],[.12,[102,187,194]],[.30,[220,247,232]]]
     };
     function colour(layer,value,shade=1){
@@ -31,6 +35,7 @@ const islandStudy=(()=>{
     }
     function simulate(){
         if(!site)return;
+        seasonPair=null;climateFrame=null;
         const t=+$('island-time').value,wind=$('island-wind').value,amount=+$('island-height').value;
         baseline=world.run(site,false,t,wind,0,ridge);scenario=world.run(site,true,t,wind,amount,ridge);
         for(const run of [baseline,scenario])run.corners=cornerHeights(run);
@@ -45,7 +50,7 @@ const islandStudy=(()=>{
         ].entries()){
             const tr=table.insertRow();row.forEach((val,j)=>{const cell=document.createElement(i&&j?'td':'th');cell.textContent=val;tr.append(cell)});
         }
-        summary.append(table);refresh();dirty=true;
+        summary.append(table);refresh();if(placed&&!sourceView)renderSeason();dirty=true;
     }
     function inspectCell(){
         const c=selected,i=c.i,loc=angles(atSea?c.dest:c.point),run=atSea?scenario:baseline;
@@ -77,11 +82,15 @@ const islandStudy=(()=>{
     function fit(){yaw=-.15;pitch=.88;zoomLevel=1;drawLocal()}
     function reset(){
         atSea=true;selected=ridge=chooseCentre();$('island-time').value='6';$('island-layer').value='heights';$('island-wind').value='west';$('island-height').value=0;
+        $('season-month').value=6;$('arrival-weather').value='usual';$('snow-feedback').checked=true;seasonLayer='snow';
         fit();simulate();
     }
     function sample(lat,lon){const i=4*indexAt(lat,lon,3600,1800);return heights[i]*256+heights[i+1]-12000}
     function rebuild(bounds,destination){
         const simulation=terrainMove(bounds,destination),s=simulation.prepare(sample);
+        const china=bounds&&Math.abs(simulation.origin[0]-34)<.00001&&Math.abs(wrap(simulation.origin[1]-112))<.00001;
+        const arctic=Math.abs(destination[0]-79)<.00001&&Math.abs(wrap(destination[1]-30))<.00001;
+        if(china&&arctic)simulation.setForcing(arcticTrip.climate);
         if(!s.cells.length)throw Error('That box contains only water. Pick land again.');
         if(Math.abs(s.sourceArea-s.islandArea)>Math.max(.01,s.sourceArea*1e-8)||s.maxDiff!==0)throw Error('Footprint matching failed.');
         if(simulation.reference&&s.shallowest>=-200)throw Error('The preset needs deep water.');
@@ -96,7 +105,7 @@ const islandStudy=(()=>{
         });
         forcingControls();
         if(!world.reference&&+$('island-time').value>11)$('island-time').value='6';
-        $('move-name').textContent=(bounds?'Land near '+coordinates(...world.origin):'Gujarat')+' → '+(world.reference?'Arabian Sea':coordinates(...destination));
+        $('move-name').textContent=(china?'Central China':bounds?'Land near '+coordinates(...world.origin):'Gujarat')+' → '+(arctic?'Arctic Ocean':world.reference?'Arabian Sea':coordinates(...destination));
         $('island-match').textContent=fmt(s.sourceArea)+' km² at source → '+fmt(s.islandArea)+' km² at destination · '+fmt(s.cells.length)+' paired cells · '+s.maxDiff+' m maximum elevation difference before edits. Destination ground or seabed ranges from '+fmt(s.deepest)+' to '+fmt(s.shallowest)+' m relative to sea level.';
         selected=ridge=chooseCentre();$('island-loading').hidden=true;$('island-body').hidden=false;
     }
@@ -122,14 +131,18 @@ const islandStudy=(()=>{
         const z=batches[0].z;if(!Number.isFinite(z)||z < -500)throw Error('Missing elevation');
         const result={values:batches.flatMap(b=>b.values),z};climateCache.set(key,result);return result;
     }
-    $('move-climate').onclick=async()=>{
-        const current=world;$('move-climate').disabled=true;$('move-forcing').textContent='Reading both NASA POWER series…';
+    async function loadClimate(){
+        const current=world;if(current.forcing||climateRequest===current)return;
+        climateRequest=current;$('move-climate').disabled=true;$('move-forcing').textContent='Reading both NASA POWER series…';
+        if(placed)$('arrival-data').textContent='Illustrative climate · loading local NASA data…';
         try{
             const [a,b]=await Promise.all([getClimate(current.origin),getClimate(current.ocean)]);
             if(current!==world)return;
             world.setForcing({source:a.values,ocean:b.values,sourceElevation:a.z,oceanElevation:b.z});forcingControls();simulate();
-        }catch{if(current===world){forcingControls();$('move-forcing').textContent='Local data unavailable. Using illustrative seasons. You can retry.'}}
-    };
+        }catch{if(current===world){forcingControls();$('move-forcing').textContent='Local data unavailable. Using illustrative seasons. You can retry.';if(placed)$('arrival-data').textContent='Illustrative climate · local data unavailable'}}
+        finally{if(current===climateRequest)climateRequest=null}
+    }
+    $('move-climate').onclick=loadClimate;
     async function open(){
         clearPlacement();snowStudy.clearPlacement();endSelection();if(!dialog.open)dialog.showModal();
         if(site){refresh();return}
@@ -144,19 +157,68 @@ const islandStudy=(()=>{
         if(flight)cancelAnimationFrame(flight.frame);
         flight=null;$('island-target-globe').textContent='Destination';dirty=true;
     }
-    function clearPlacement(){stopFlight();placed=false;$('island-location').hidden=true;document.body.classList.remove('playing-world');dirty=true}
+    function stopMonths(){clearInterval(seasonTimer);seasonTimer=0;$('season-play').textContent='Play year';$('season-play').setAttribute('aria-label','Play months')}
+    function renderSeason(){
+        if(!placed||sourceView||!scenario)return;
+        const month=+$('season-month').value,weather=$('arrival-weather').value,feedback=$('snow-feedback').checked;
+        if(!seasonPair){
+            const input=+$('island-time').value;
+            seasonPair=[seasonalSnow(world,site,false,baseline,input,feedback),seasonalSnow(world,site,true,scenario,input,feedback)];
+        }
+        const original=seasonPair[0](month,'usual');
+        climateFrame=seasonPair[1](month,weather);
+        const temp=inspectedCell===null?climateFrame.mean:climateFrame.temp[inspectedCell];
+        const before=inspectedCell===null?original.mean:original.temp[inspectedCell];
+        const snow=inspectedCell===null?climateFrame.cover:climateFrame.snow[inspectedCell];
+        $('season-date').textContent=monthNames[month];$('season-month').setAttribute('aria-valuetext',monthNames[month]);
+        $('arrival-temp').textContent=temp.toFixed(1)+' °C';
+        $('arrival-delta').textContent=Math.abs(temp-before)<.05?'Same as source':Math.abs(temp-before).toFixed(1)+'° '+(temp<before?'colder':'warmer')+' than source';
+        $('arrival-snow').textContent=Math.round(snow)+'%';
+        $('arrival-area').textContent=inspectedCell===null?fmt(climateFrame.cover*site.sourceArea/100)+' km² covered':'Selected terrain cell';
+        $('arrival-all').hidden=inspectedCell===null;
+        if(weather!=='usual'){
+            const usual=seasonPair[1](month,'usual'),difference=climateFrame.cover-usual.cover;
+            $('arrival-effect').textContent='After three days, snow covers '+climateFrame.cover.toFixed(1)+'% of the land. A typical month gives '+usual.cover.toFixed(1)+'%.';
+            if(Math.abs(difference)<.05)$('arrival-effect').textContent='This spell changes average snow cover by less than 0.1 percentage point.';
+        }else $('arrival-effect').textContent=!feedback?'Snow cooling is off.':climateFrame.cooling<.05?'Snow cooling is below 0.1 °C this month.':'Reflected sunlight cools the land by '+climateFrame.cooling.toFixed(1)+' °C on average.';
+        $('arrival-data').textContent=world.forcing?'Simulation · NASA climate inputs':climateRequest===world?'Illustrative climate · loading local NASA data…':'Simulation · illustrative climate inputs';
+        const scales={snow:'Bare ground → full cover',temp:'−35 °C → 38 °C',liquid:'Dry → wetter · relative',heights:'Sea level → 3,200 m'};
+        $('arrival-key').textContent=scales[seasonLayer]+(inspectedCell===null?' · tap land to inspect':'');$('arrival-key').style.setProperty('--ramp','linear-gradient(to right,'+palettes[seasonLayer].map(([v])=>colour(seasonLayer,v)).join(',')+')');
+        for(const button of document.querySelectorAll('[data-paint]'))button.setAttribute('aria-pressed',button.dataset.paint===seasonLayer);
+        dirty=true;
+    }
+    $('season-month').oninput=()=>{stopMonths();renderSeason()};
+    $('arrival-weather').onchange=renderSeason;
+    $('snow-feedback').onchange=()=>{seasonPair=null;renderSeason()};
+    $('arrival-all').onclick=()=>{inspectedCell=null;renderSeason()};
+    for(const button of document.querySelectorAll('[data-paint]'))button.onclick=()=>{seasonLayer=button.dataset.paint;renderSeason()};
+    $('season-play').onclick=()=>{
+        if(seasonTimer){stopMonths();return}
+        $('season-play').textContent='Pause';$('season-play').setAttribute('aria-label','Pause months');
+        seasonTimer=setInterval(()=>{$('season-month').value=(+$('season-month').value+1)%12;renderSeason()},1200);
+    };
+    $('arrival').ontoggle=()=>{dirty=true;if(!$('arrival').open)stopMonths()};
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMonths()});
+    function clearPlacement(){stopFlight();stopMonths();placed=false;placedPoints=null;$('island-location').hidden=true;document.body.classList.remove('playing-world');dirty=true}
+    function landingZoom(){return clamp(site.span/3200+Math.max(0,...scenario.heights)*8/6371000,.012,1.6)}
+    function arrived(){
+        $('arrival').hidden=false;$('arrival').open=true;renderSeason();
+        if(!world.forcing)loadClimate();
+    }
     function place(source,animate=false){
-        dialog.close();endSelection();pin=null;showPin();choose('terrain');placed=true;
+        dialog.close();endSelection();pin=null;showPin();choose('satellite');placed=true;
+        sourceView=source;inspectedCell=null;$('arrival').hidden=true;
         document.body.classList.add('playing-world');$('island-place-title').textContent=$('move-name').textContent;
-        $('island-location').hidden=false;$('key').open=false;$('regions').value='custom';fly(...(source?world.origin:world.ocean),clamp(site.span/2800,.19,1.6));
+        $('island-location').hidden=false;$('key').open=false;$('regions').value='custom';fly(...(source?world.origin:world.ocean),landingZoom());
         if(animate&&!reduced)startFlight();
+        if(!source&&!flight)arrived();
     }
     function startFlight(){
         const a=world.sourceAxes,goalNormal=basis(...world.ocean).n,cos=clamp(dot(a.n,goalNormal),-1,1);
         const angle=Math.acos(cos);if(angle<.002)return;
         const tangent=cos<-.999999?a.up:unit(goalNormal.map((n,i)=>n-cos*a.n[i]));
         const travel={start:performance.now(),frame:0,axes:a,lift:0};
-        const close=clamp(site.span/2800,.19,1.6),cruise=Math.min(1.45,.28+angle*.52);
+        const close=landingZoom(),cruise=Math.min(1.45,.28+angle*.52);
         flight=travel;$('island-target-globe').textContent='Skip flight';
         // Follow the same rigid footprint along a great-circle arc.
         function advance(now){
@@ -166,7 +228,7 @@ const islandStudy=(()=>{
             const ll=angles(n);travel.axes=basis(...ll);travel.lift=.035*Math.sin(phase);
             fly(...ll,close+cruise*Math.sin(phase));
             if(t<1)travel.frame=requestAnimationFrame(advance);
-            else{stopFlight();fly(...world.ocean,close)}
+            else{stopFlight();fly(...world.ocean,close);arrived()}
         }
         advance(travel.start);
     }
@@ -203,7 +265,17 @@ const islandStudy=(()=>{
                 return [v.cx+scale*dot(n,v.right),v.cy-scale*dot(n,v.up),radius*z,z*v.d>=1];
             });
             if(!isIsland&&!site.seaTexture)site.seaTexture=cutoutTexture(site.skin,null,'sea',colour);
-            drawCutout(ctx,w,h,points,world.width,world.height,isIsland?texture(scenario,layer):site.seaTexture);
+            const showEffects=climateFrame&&!flight&&!sourceView;
+            if(isIsland)placedPoints=points;
+            drawCutout(ctx,w,h,points,world.width,world.height,isIsland?texture(showEffects?climateFrame:scenario,showEffects?seasonLayer:layer):site.seaTexture);
+            if(isIsland&&showEffects&&inspectedCell!==null){
+                const corners=site.cells[inspectedCell].corners.map(i=>points[i]);
+                if(corners.every(p=>p[3])){
+                    const x=corners.reduce((a,p)=>a+p[0],0)/4,y=corners.reduce((a,p)=>a+p[1],0)/4;
+                    ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.lineWidth=4;ctx.strokeStyle='#152632';ctx.stroke();
+                    ctx.lineWidth=2;ctx.strokeStyle='#ffe6ac';ctx.stroke();
+                }
+            }
         }
         return true;
     }
@@ -211,12 +283,12 @@ const islandStudy=(()=>{
     $('island-from-snow').onclick=()=>{$('snow-study').close();open()};
     $('island-before').onclick=()=>{atSea=false;refresh()};$('island-after').onclick=()=>{atSea=true;refresh()};
     $('island-show').onclick=()=>place(false,true);$('island-source-globe').onclick=()=>place(true);$('island-target-globe').onclick=()=>place(false);
-    for(const event of ['pointerdown','wheel','keydown'])canvas.addEventListener(event,()=>{if(flight)stopFlight()},{passive:true});
+    for(const event of ['pointerdown','wheel','keydown'])canvas.addEventListener(event,()=>{if(flight){stopFlight();fly(...world.ocean,landingZoom());arrived()}},{passive:true});
     $('island-return').onclick=open;$('island-remove').onclick=clearPlacement;
     $('island-centre').onclick=()=>{ridge=selected;atSea=true;simulate()};
     $('island-reset').onclick=reset;$('island-home').onclick=fit;
     $('island-layer').onchange=refresh;
-    for(const id of ['island-time','island-wind','island-height'])$(id).oninput=()=>{if(id==='island-height')atSea=true;simulate()};
+    for(const id of ['island-time','island-wind','island-height'])$(id).oninput=()=>{if(id==='island-height')atSea=true;if(id==='island-time')$('season-month').value=+$('island-time').value<12?$('island-time').value:6;simulate()};
     const monthNames='January February March April May June July August September October November December'.split(' ');
     monthNames.forEach((m,i)=>$('island-months').append(new Option(m,i)));
     [15,16,17].forEach((d,i)=>$('island-days').append(new Option(d+' July 2024',12+i)));
@@ -253,9 +325,15 @@ const islandStudy=(()=>{
     }
     function startPick(mode){
         dialog.close();endSelection();clearPlacement();setRotate(false);pin=null;showPin();pick=mode;first=null;
-        $('move-tip').textContent=mode==='land'?'Pick the first corner of your land.':'Pick a destination on Earth.';
+        $('move-tip').textContent=mode==='land'?'Tap the first corner of your cut.':'Tap Earth to drop your land.';
+        $('move-shortcut').textContent=mode==='land'?'Zoom to China':'Drop in the Arctic';
         $('move-pick').querySelector('details').open=false;$('move-coordinates').reset();
         $('move-pick').hidden=false;document.body.classList.add('move-picking');canvas.classList.add('picking');canvas.focus();
+    }
+    function inspectClimate(x,y){
+        if(!placed||flight||sourceView||!climateFrame||!placedPoints)return false;
+        const i=pickCutout(site.skin,placedPoints,x,y);if(i===null)return false;
+        inspectedCell=i;$('arrival').open=true;pin=null;showPin();renderSeason();return true;
     }
     function pickPoint(point){
         if(!pick)return false;
@@ -264,16 +342,19 @@ const islandStudy=(()=>{
             if(pick==='land'){
                 const delta=wrap(point[1]-first[1]),span=Math.abs(delta),tall=Math.abs(point[0]-first[0]);
                 if(span<.2||tall<.2)throw Error('Pick a wider box, at least 0.2° in each direction.');
-                rebuild({west:delta>=0?first[1]:point[1],north:Math.max(first[0],point[0]),span,tall},target);
-                baseline=null;reset();
+                const bounds={west:delta>=0?first[1]:point[1],north:Math.max(first[0],point[0]),span,tall};
+                if(!terrainMove(bounds).prepare(sample).cells.length)throw Error('Only water here. Tap a first corner on land.');
+                pendingBox=bounds;startPick('destination');fly(point[0],point[1],1.6);return true;
             }else{
-                const selectedId=selected.id,ridgeId=ridge.id;
-                rebuild(box,point);selected=site.grid.get(selectedId);ridge=site.grid.get(ridgeId);simulate();
+                const selectedId=selected.id,ridgeId=ridge.id,fresh=!!pendingBox;
+                rebuild(pendingBox||box,point);pendingBox=null;
+                if(fresh){baseline=null;reset()}else{selected=site.grid.get(selectedId);ridge=site.grid.get(ridgeId);simulate()}
             }
         }catch(error){$('move-tip').textContent=error.message;if(pick==='land'){first=null;pin=null;showPin()}return true}
-        stopPick();pin=null;showPin();open();return true;
+        stopPick();pin=null;showPin();$('season-month').value=+$('island-time').value<12?$('island-time').value:6;place(false,true);return true;
     }
-    $('move-land').onclick=()=>startPick('land');$('move-target').onclick=()=>startPick('destination');
+    $('move-land').onclick=()=>{pendingBox=null;startPick('land')};$('move-target').onclick=()=>{pendingBox=null;startPick('destination')};
+    $('move-shortcut').onclick=()=>{if(pick==='land')fly(34,112,.12);else if(pick==='destination')pickPoint(arcticTrip.target)};
     canvas.addEventListener('pointermove',e=>{
         if(pick!=='land'||!first)return;
         const point=hit(view(),e.clientX,e.clientY);cutEnd=point?angles(point):null;dirty=true;
@@ -282,9 +363,15 @@ const islandStudy=(()=>{
         e.preventDefault();const input=e.currentTarget.elements;
         const point=[+input.latitude.value,+input.longitude.value];fly(...point,.4);pickPoint(point);e.currentTarget.reset();
     };
-    $('move-cancel').onclick=()=>{stopPick();pin=null;showPin();open()};
+    $('move-cancel').onclick=()=>{pendingBox=null;stopPick();pin=null;showPin();open()};
     document.addEventListener('keydown',e=>{if(pick&&e.key==='Escape')$('move-cancel').click()});
     $('move-preset').onclick=()=>{rebuild(null,[14,63]);baseline=null;reset()};
+    async function arcticDemo(){
+        if(!site){await open();if(!site)return}
+        rebuild(arcticTrip.box,arcticTrip.target);baseline=null;reset();$('season-month').value=0;
+        $('arrival-weather').value='usual';$('snow-feedback').checked=true;seasonLayer='snow';place(false,true);
+    }
+    $('move-china').onclick=arcticDemo;
     $('move-random').onclick=()=>{
         const randomPoint=()=>[Math.asin(Math.random()*1.94-.97)/rad,Math.random()*360-180];
         for(let attempt=0;attempt<80;attempt++){
@@ -317,7 +404,8 @@ const islandStudy=(()=>{
         try{
             const list=saved(),name=$('move-version-name').value.trim()||'World '+(list.length+1);
             list.push({name,box,target,amount:+$('island-height').value,time:+$('island-time').value,wind:$('island-wind').value,
-                layer:$('island-layer').value,selected:selected.id,ridge:ridge.id,atSea,forcing:world.reference?null:world.forcing});
+                layer:$('island-layer').value,selected:selected.id,ridge:ridge.id,atSea,forcing:world.reference?null:world.forcing,
+                month:+$('season-month').value,weather:$('arrival-weather').value,feedback:$('snow-feedback').checked,seasonLayer});
             localStorage.setItem(shelfKey,JSON.stringify(list));listVersions();$('move-version-note').textContent='Saved '+name+'.';
         }catch{$('move-version-note').textContent='This browser could not save the version.'}
     };
@@ -325,9 +413,10 @@ const islandStudy=(()=>{
         const v=saved()[+$('move-versions').value];if(!v)return;
         try{rebuild(v.box,v.target);if(v.forcing){world.setForcing(v.forcing);forcingControls()}selected=site.grid.get(v.selected)||selected;ridge=site.grid.get(v.ridge)||ridge;
             $('island-height').value=v.amount;$('island-time').value=v.time;$('island-layer').value=v.layer;$('island-wind').value=v.wind;
+            $('season-month').value=v.month??(v.time<12?v.time:6);$('arrival-weather').value=v.weather||'usual';$('snow-feedback').checked=v.feedback!==false;seasonLayer=v.seasonLayer||'snow';
             atSea=v.atSea;simulate();fit();$('move-version-name').value=v.name;$('move-version-note').textContent='Loaded '+v.name+'.';
         }catch{$('move-version-note').textContent='This version could not be opened.'}
     };
     listVersions();
-    return {open,paint,clearPlacement,pickPoint};
+    return {open,paint,clearPlacement,pickPoint,inspectClimate,arcticDemo};
 })();
