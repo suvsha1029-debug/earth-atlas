@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import { limit } from './sculpt-model.js';
+import { limit } from './sculpt-model.js?v=climate2';
 
 export const relief = (m) => 0.12 + Math.max(0, m) * 0.000235;
 const green = new T.Color('#69a858'),
@@ -8,11 +8,17 @@ const green = new T.Color('#69a858'),
     rock = new T.Color('#9c8277'),
     snow = new T.Color('#f6f9ff'),
     water = new T.Color('#25afcb');
-const cold = new T.Color('#82bcec'),
-    mild = new T.Color('#a9d69b'),
-    hot = new T.Color('#f08159'),
-    dry = new T.Color('#d3b478'),
-    wet = new T.Color('#358db1');
+// The legend, paired bars and mesh all share these linear colour stops.
+export const scales = {
+    height: ['Elevation', 'm', 0, 5000, 1500, '#498856', '#bb8655', '#f6f9ff'],
+    temp: ['Air temp', '°C', -25, 35, 10, '#4489d6', '#f6edac', '#df6847'],
+    rain: ['Rain', 'mm/mo', 0, 240, 80, '#d9a761', '#67bbbd', '#294ebb'],
+    amplitude: ['Daily range', '°C', 0, 18, 5, '#85d4de', '#eac866', '#dc654f'],
+    snow: ['Snow water', 'mm/mo', 0, 180, 60, '#756c88', '#73bad4', '#ffffff'],
+    forest: ['Forest', '%', 0, 100, 35, '#cdac70', '#69af55', '#135c42'],
+    flow: ['Wind', 'm/s', 0, 12, 4, '#afe0ce', '#439bb7', '#7051af'],
+};
+export const difference = ['#3589d5', '#e7e6d6', '#e66940'];
 export function makeTerrain(f, alpha) {
     const { width, depth, cols, rows, region } = f,
         group = new T.Group();
@@ -103,7 +109,9 @@ export function makeTerrain(f, alpha) {
     const dummy = new T.Object3D(),
         color = new T.Color();
     let terrain, weather;
-    function update(next, wx, layer) {
+    function update(next, wx, layer, baseline = null) {
+        const scale = scales[layer];
+        const ramp = scale && (baseline ? difference : scale.slice(5)).map((c) => new T.Color(c));
         terrain = next;
         weather = wx;
         let planted = 0;
@@ -114,13 +122,14 @@ export function makeTerrain(f, alpha) {
                 tree = terrain.forest[i],
                 lake = terrain.lake[i];
             geom.attributes.position.setY(i, relief(z));
-            if (layer === 'temp') {
-                color
-                    .copy(cold)
-                    .lerp(mild, limit((temp + 16) / 34))
-                    .lerp(hot, limit((temp - 11) / 28));
-            } else if (layer === 'rain') {
-                color.copy(dry).lerp(wet, limit(rain * 1.5));
+            if (scale) {
+                const value = wx.metrics[layer][i];
+                const t = limit(
+                    baseline
+                        ? 0.5 + (value - baseline.metrics[layer][i]) / (2 * scale[4])
+                        : (value - scale[2]) / (scale[3] - scale[2]),
+                );
+                color.copy(ramp[t < 0.5 ? 0 : 1]).lerp(ramp[t < 0.5 ? 1 : 2], t < 0.5 ? t * 2 : t * 2 - 1);
             } else {
                 color
                     .copy(sand)
@@ -172,6 +181,7 @@ export function makeTerrain(f, alpha) {
             y: relief(sampleHeight(terrain.height, u, v)),
             temp: weather.temp[i],
             rain: weather.rain[i],
+            speed: weather.metrics.flow[i],
         };
     }
     function dispose() {
@@ -182,5 +192,27 @@ export function makeTerrain(f, alpha) {
             if (o.isInstancedMesh) o.dispose();
         });
     }
-    return { group, top, update, sample, dispose };
+    function snapshot(at) {
+        const grid = document.createElement('canvas');
+        grid.width = cols + 1;
+        grid.height = rows + 1;
+        const context = grid.getContext('2d'),
+            image = context.createImageData(cols + 1, rows + 1);
+        for (let i = 0; i < colors.count; i++) {
+            color.fromBufferAttribute(colors, i).convertLinearToSRGB();
+            image.data.set([color.r * 255, color.g * 255, color.b * 255, 255], 4 * i);
+        }
+        context.putImageData(image, 0, 0);
+        const texture = document.createElement('canvas'),
+            w = (texture.width = f.mask.width),
+            h = (texture.height = f.mask.height);
+        const ctx = texture.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(grid, 0.5, 0.5, cols, rows, 0, 0, w, h);
+        const rgba = ctx.getImageData(0, 0, w, h),
+            mask = f.mask.getContext('2d').getImageData(0, 0, w, h);
+        for (let i = 0; i < rgba.data.length; i += 4) rgba.data[i + 3] = mask.data[i];
+        ctx.putImageData(rgba, 0, 0);
+        return { texture, region, at, height: terrain.height, cols, rows };
+    }
+    return { group, top, update, sample, snapshot, dispose };
 }

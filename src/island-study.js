@@ -5,6 +5,7 @@ const islandStudy=(()=>{
     let flight=null,cutEnd=null;
     let pendingBox=null,seasonPair=null,climateFrame=null,seasonTimer=0,sourceView=false,inspectedCell=null,placedPoints=null;
     let seasonLayer='snow',climateRequest=null;
+    let drop=null,fromGlobe=false,preview=null;
     let peer=null,flat=false,trace=[];
     let yaw=-.15,pitch=.88,zoomLevel=1,localPoints=[],pointer;
     const palettes={
@@ -217,7 +218,7 @@ const islandStudy=(()=>{
             if(Math.abs(difference)<.05)$('arrival-effect').textContent='This spell changes average snow cover by less than 0.1 percentage point.';
         }else $('arrival-effect').textContent=!feedback?'Snow cooling is off.':climateFrame.cooling<.05?'Snow cooling is below 0.1 °C this month.':'Reflected sunlight cools the land by '+climateFrame.cooling.toFixed(1)+' °C on average.';
         $('arrival-data').textContent=world.forcing?'Simulation · NASA climate inputs':climateRequest===world?'Illustrative climate · loading local NASA data…':'Simulation · illustrative climate inputs';
-        const scales={snow:'Bare ground → full cover',temp:'−35 °C → 38 °C',liquid:'Dry → wetter · relative',heights:'Sea level → 3,200 m'};
+        const scales={snow:'Snow cover · 0 → 100%',temp:'Temperature · −35 → 38 °C',liquid:'Relative rainfall · 0 → 0.30+',heights:'Elevation · 0 → 3,200+ m'};
         $('arrival-key').textContent=scales[seasonLayer]+(inspectedCell===null?' · tap land to inspect':'');$('arrival-key').style.setProperty('--ramp','linear-gradient(to right,'+palettes[seasonLayer].map(([v])=>colour(seasonLayer,v)).join(',')+')');
         for(const button of document.querySelectorAll('[data-paint]'))button.setAttribute('aria-pressed',button.dataset.paint===seasonLayer);
         dirty=true;
@@ -234,7 +235,7 @@ const islandStudy=(()=>{
     };
     $('arrival').ontoggle=()=>{dirty=true;if(!$('arrival').open)stopMonths()};
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMonths()});
-    function clearPlacement(){stopFlight();stopMonths();placed=false;placedPoints=null;$('island-location').hidden=true;document.body.classList.remove('playing-world');dirty=true}
+    function clearPlacement(){studioBridge.clear();stopFlight();stopMonths();placed=false;placedPoints=null;$('island-location').hidden=true;document.body.classList.remove('playing-world');dirty=true}
     function landingZoom(){return clamp(site.span/3200+Math.max(0,...scenario.heights)*8/6371000,.012,1.6)}
     function arrived(){
         $('arrival').hidden=false;$('arrival').open=true;renderSeason();
@@ -269,7 +270,38 @@ const islandStudy=(()=>{
         }
         advance(travel.start);
     }
+    function preparePreview(){
+        const model=terrainMove(pendingBox||box);
+        const patch=pendingBox?model.prepare(sample):site;
+        const skin=pendingBox?prepareCutout(model,pendingBox,patch):patch.skin;
+        const tint=cutoutCanvas(skin.texW,skin.texH),ctx=tint.getContext('2d');
+        ctx.drawImage(skin.mask,0,0);ctx.globalCompositeOperation='source-in';
+        ctx.fillStyle='#bcf383';ctx.fillRect(0,0,tint.width,tint.height);
+        const axes=model.sourceAxes;
+        preview={skin,origin:model.origin,levels:cutoutLevels(tint),
+            local:patch.source.map(n=>[dot(n,axes.right),dot(n,axes.up),dot(n,axes.n)])};
+    }
+    function onPiece(x,y){
+        return pick==='destination'&&preview?.points&&pickCutout(preview.skin,preview.points,x,y)!==null;
+    }
+    function grab(x,y){
+        const n=onPiece(x,y)&&hit(view(),x,y);
+        if(!n)return null;
+        const [a,b]=angles(n),center=drop||preview.origin;
+        return [center[0]-a,wrap(center[1]-b)];
+    }
     function paint(v){
+        if(pick==='destination'&&preview){
+            const {ctx,w,h}=setupSurface(ink),axes=basis(...(drop||preview.origin));
+            preview.points=preview.local.map(([x,y,z])=>{
+                const n=axes.n.map((a,k)=>a*z+axes.right[k]*x+axes.up[k]*y);
+                const distance=dot(n,v.n),scale=v.f/(v.d-distance);
+                return [v.cx+scale*dot(n,v.right),v.cy-scale*dot(n,v.up),distance,distance*v.d>=1];
+            });
+            ctx.save();ctx.globalAlpha=.65;
+            drawCutout(ctx,w,h,preview.points,preview.skin.W,preview.skin.H,preview.levels,true);
+            ctx.restore();return true;
+        }
         if((pick==='land'&&first&&cutEnd)||(pick==='trace'&&trace.length)){
             const a=first||trace[0],end=cutEnd||trace[trace.length-1],b=[end[0],a[1]+wrap(end[1]-a[1])];
             const corners=pick==='trace'?[...trace,b,a]:[a,[a[0],b[1]],b,[b[0],a[1]],a],{ctx}=setupSurface(ink);
@@ -288,7 +320,7 @@ const islandStudy=(()=>{
             if(allVisible){ctx.closePath();ctx.fillStyle='rgba(255,187,107,.16)';ctx.fill()}
             ctx.lineWidth=2;ctx.setLineDash([7,4]);ctx.strokeStyle='#ffcc8f';ctx.stroke();ctx.restore();return true;
         }
-        if(!placed)return false;
+        if(!placed)return studioBridge.paint(v);
         const {ctx,w,h}=setupSurface(ink),layer=$('island-layer').value;
         vectorNeighbourhood(ctx,v);
         const pieces=peer?[[site,scenario,false],[peer.site,peer.moved,false],[peer.site,peer.frame||peer.moved,true],[site,scenario,true]]:[[site,scenario,false],[site,scenario,true]];
@@ -354,7 +386,7 @@ const islandStudy=(()=>{
         studio.onclick=()=>{
             const a=$('exchange-a').value,b=$('exchange-b').value;
             if(a===b){$('exchange-hint').textContent='Choose two different countries.';return}
-            location.href='./terraform.html?'+new URLSearchParams({a,b});
+            studioBridge.show({code:a,second:b},'pair'+a+b);
         };
         $('exchange-go').after(studio);
     }
@@ -402,11 +434,15 @@ const islandStudy=(()=>{
     };
     new ResizeObserver(drawLocal).observe(surface);
     function stopPick(){
-        pick=null;first=null;cutEnd=null;$('move-pick').hidden=true;document.body.classList.remove('move-picking');canvas.classList.remove('picking');dirty=true;
+        preview=null;pick=null;first=null;cutEnd=null;$('move-pick').hidden=true;document.body.classList.remove('move-picking');canvas.classList.remove('picking');dirty=true;
     }
     function startPick(mode){
         dialog.close();endSelection();clearPlacement();setRotate(false);pin=null;showPin();pick=mode;first=null;trace=[];cutEnd=null;
-        $('move-tip').textContent=mode==='trace'?'Tap around your land, then finish the outline.':mode==='land'?'Tap the first corner of your cut.':'Tap Earth to drop your land.';
+        preview=null;if(mode==='destination')preparePreview();
+        drop=null;$('place-selection').hidden=true;
+        $('sculpt-selection').hidden=mode!=='destination';
+        $('trace-undo').hidden=mode!=='trace';$('trace-undo').disabled=true;
+        $('move-tip').textContent=mode==='trace'?'Tap points · Double-click an edge to cancel.':mode==='land'?'Tap the first corner of your cut.':'Sculpt at home · Drag green land or tap a destination.';
         $('move-shortcut').textContent=mode==='destination'?'Drop in the Arctic':'Zoom to China';
         $('trace-finish').hidden=mode!=='trace';$('trace-finish').disabled=true;$('move-position').textContent=coordinates(lat,lon);
         $('move-pick').querySelector('details').open=false;$('move-coordinates').reset();
@@ -417,14 +453,40 @@ const islandStudy=(()=>{
         const i=pickCutout(site.skin,placedPoints,x,y);if(i===null)return false;
         inspectedCell=i;$('arrival').open=true;pin=null;showPin();renderSeason();return true;
     }
-    function pickPoint(point){
+    function pickContext(x,y){
+        if(onPiece(x,y))return 'piece';
+        if(pick!=='trace'||!trace.length)return pick;
+        const v=view();
+        let previous;
+        for(const ll of trace.length>2?[...trace,trace[0]]:trace){
+            const n=basis(...ll).n,z=dot(n,v.n);
+            if(z*v.d<1){previous=null;continue}
+            const p=[v.cx+v.f*dot(n,v.right)/(v.d-z),v.cy-v.f*dot(n,v.up)/(v.d-z)];
+            const [a,b]=previous||p,dx=p[0]-a,dy=p[1]-b;
+            const t=clamp(((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1),0,1);
+            if(Math.hypot(x-a-dx*t,y-b-dy*t)<10)return 'edge';
+            previous=p;
+        }
+        return pick;
+    }
+    function doublePick(context){
+        if((context==='edge'&&pick==='trace')||(context==='piece'&&pick==='destination'))$('move-cancel').click();
+        else if(context==='trace'&&pick==='trace'&&trace.length>=3)$('trace-finish').click();
+    }
+    function traceStatus(){
+        $('trace-undo').disabled=!trace.length;$('trace-finish').disabled=trace.length<3;
+        $('move-tip').textContent=trace.length+' points · Double-click new point to finish, edge to cancel.';
+        dirty=true;
+    }
+    $('trace-undo').onclick=()=>{trace.pop();pin=trace.at(-1)||null;cutEnd=null;showPin();traceStatus()};
+    function pickPoint(point,confirmed=false){
         if(!pick)return false;
         $('move-position').textContent=coordinates(...point);
         if(pick==='trace'){
             const last=trace[trace.length-1],b=last?last[1]+wrap(point[1]-last[1]):point[1];
             if(last&&Math.hypot(point[0]-last[0],b-last[1])<.001)return true;
             trace.push([point[0],b]);cutEnd=null;pin=point;showPin();
-            $('trace-finish').disabled=trace.length<3;$('move-tip').textContent=trace.length+' outline points · tap to add another.';return true;
+            traceStatus();return true;
         }
         if(pick==='land'&&!first){first=point;cutEnd=null;$('move-tip').textContent='Pick the opposite corner. Drag to turn Earth.';pin=point;showPin();dirty=true;return true}
         try{
@@ -433,16 +495,42 @@ const islandStudy=(()=>{
                 if(span<.2||tall<.2)throw Error('Pick a wider box, at least 0.2° in each direction.');
                 const bounds={west:delta>=0?first[1]:point[1],north:Math.max(first[0],point[0]),span,tall};
                 if(!terrainMove(bounds).prepare(sample).cells.length)throw Error('Only water here. Tap a first corner on land.');
-                pendingBox=bounds;startPick('destination');fly(point[0],point[1],1.6);return true;
+                pendingBox=bounds;startPick('destination');fly(...preview.origin,clamp(Math.max(span,tall)/28,.035,1.6));return true;
             }else{
+                if(!confirmed){
+                    drop=point;pin=point;showPin();dirty=true;
+                    $('place-selection').hidden=false;
+                    $('move-tip').textContent='One-way move to '+coordinates(...point)+' · Source becomes water.';
+                    return true;
+                }
                 const selectedId=selected.id,ridgeId=ridge.id,fresh=!!pendingBox;
                 const bounds=pendingBox||box;
                 rebuild(bounds?.exchangeWith?{...bounds,exchangeWith:null}:bounds,point);pendingBox=null;
                 if(fresh){baseline=null;reset()}else{selected=site.grid.get(selectedId);ridge=site.grid.get(ridgeId);simulate()}
             }
         }catch(error){$('move-tip').textContent=error.message;if(pick==='land'){first=null;pin=null;showPin()}return true}
-        stopPick();pin=null;showPin();$('season-month').value=+$('island-time').value<12?$('island-time').value:6;place(false,true);return true;
+        fromGlobe=false;stopPick();pin=null;showPin();$('season-month').value=+$('island-time').value<12?$('island-time').value:6;place(false,true);return true;
     }
+    $('place-selection').onclick=()=>{if(drop)pickPoint(drop,true)};
+    function editSelection(home){
+        const bounds=pendingBox||box,model=terrainMove(bounds),at=home?model.origin:target;
+        const picked=pendingBox?model.prepare(sample):site;
+        const skin=pendingBox?preview.skin:picked.skin;
+        const data=bounds?.country?{code:bounds.country,peer:home?null:bounds.exchangeWith}:
+            {region:studioBridge.region(skin,bounds,model.origin)};
+        if(!home&&!data.peer)data.at=at;
+        if(!pendingBox&&scenario) data.edits=picked.cells.map(c=>[c.c,c.r,scenario.heights[c.i]-baseline.heights[c.i]]);
+        data.grid=[skin.W,skin.H];
+        const key=JSON.stringify([bounds,at,pendingBox?0:$('island-height').value,ridge?.id]);
+        studioBridge.show(data,key);
+    }
+    $('sculpt-selection').onclick=()=>editSelection(true);
+    $('sculpt-moved').onclick=()=>editSelection(false);
+    async function startFromGlobe(mode){
+        await open();if(!site)return;fromGlobe=true;pendingBox=null;startPick(mode);
+    }
+    $('atlas-trace').onclick=()=>startFromGlobe('trace');
+    $('atlas-box').onclick=()=>startFromGlobe('land');
     $('move-land').onclick=()=>{pendingBox=null;startPick('land')};$('move-target').onclick=()=>{pendingBox=null;startPick('destination')};
     $('move-trace').onclick=()=>{pendingBox=null;startPick('trace')};
     $('trace-finish').onclick=()=>{
@@ -451,19 +539,19 @@ const islandStudy=(()=>{
         if(span<.2||tall<.2||span>180){$('move-tip').textContent='Trace a land area at least 0.2° wide and under 180° across.';return}
         const bounds={west,north,span,tall,trace:trace.slice()};
         if(!terrainMove(bounds).prepare(sample).cells.length){$('move-tip').textContent='This outline contains no sampled land. Add a point on land.';return}
-        pendingBox=bounds;startPick('destination');fly(north-tall/2,west+span/2,1.6);
+        pendingBox=bounds;startPick('destination');fly(...preview.origin,clamp(Math.max(span,tall)/28,.035,1.6));
     };
-    $('move-shortcut').onclick=()=>{if(pick==='destination')pickPoint(arcticTrip.target);else fly(34,112,.12)};
+    $('move-shortcut').onclick=()=>{if(pick==='destination')pickPoint(arcticTrip.target,true);else fly(34,112,.12)};
     canvas.addEventListener('pointermove',e=>{
         if(!pick)return;
         const point=hit(view(),e.clientX,e.clientY);cutEnd=point?angles(point):null;
-        if(cutEnd)$('move-position').textContent=coordinates(...cutEnd);dirty=true;
+        if(cutEnd&&!drop)$('move-position').textContent=coordinates(...cutEnd);if(pick!=='destination')dirty=true;
     });
     $('move-coordinates').onsubmit=e=>{
         e.preventDefault();const input=e.currentTarget.elements;
         const point=[+input.latitude.value,+input.longitude.value];fly(...point,.4);pickPoint(point);e.currentTarget.reset();
     };
-    $('move-cancel').onclick=()=>{pendingBox=null;stopPick();pin=null;showPin();open()};
+    $('move-cancel').onclick=()=>{pendingBox=null;stopPick();pin=null;showPin();if(!fromGlobe)open();fromGlobe=false};
     document.addEventListener('keydown',e=>{if(pick&&e.key==='Escape')$('move-cancel').click()});
     $('move-preset').onclick=()=>{rebuild(null,[14,63]);baseline=null;reset()};
     async function arcticDemo(){
@@ -518,5 +606,5 @@ const islandStudy=(()=>{
         }catch{$('move-version-note').textContent='This version could not be opened.'}
     };
     listVersions();
-    return {open,paint,clearPlacement,pickPoint,inspectClimate,arcticDemo};
+    return {open,paint,clearPlacement,pickPoint,pickContext,grab,doublePick,inspectClimate,arcticDemo,endPick(){pendingBox=null;fromGlobe=false;stopPick();dialog.close()}};
 })();

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Earth Atlas · World builder</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23bce97a' d='m3 28 11-20 7 12 4-8 12 21H6Z'/%3E%3C/svg%3E">
 <style>@@css@@</style>
 </head>
 <body>
@@ -27,7 +28,7 @@
 <b>Earth Atlas</b>
 <button id="atlas-tools" aria-expanded="false" aria-controls="atlas-tools-panel">Atlas tools</button>
 <div id="atlas-tools-panel" hidden>
-<a href="./terraform.html">Terrain studio</a>
+<button id="open-studio" class="online-studio">Terrain studio</button>
 <button id="terrain-lab" class="glass" disabled>Terrain lab</button>
 <button id="snow-open" class="glass" disabled>Snow lab</button>
 <button id="weather-open" class="glass"><svg><use href="#cloud"/></svg>Weather</button>
@@ -35,8 +36,14 @@
 <button id="full" class="glass round" aria-label="Toggle fullscreen" title="Fullscreen"><svg><use href="#expand"/></svg></button>
 </div>
 </header>
-<div id="play-card"><h1>World builder</h1><p>Pick up land. Move it across Earth. See what changes.</p><button id="game-start" disabled>Build a world</button></div>
-<div id="move-pick" hidden><div><strong id="move-tip" role="status"></strong><small id="move-position"></small><button id="trace-finish" hidden>Finish outline</button><button id="move-shortcut">Zoom to China</button><details><summary>Use coordinates</summary><form id="move-coordinates"><label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any" required></label><label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any" required></label><button type="submit">Use point</button></form></details></div><button id="move-cancel">Cancel</button></div>
+<div id="play-card"><h1>World builder</h1>
+<div class="online-studio"><label for="studio-region">Sculpt in place</label><select id="studio-region"></select>
+<button id="sculpt-home">Edit terrain in 3D</button>
+<div class="select-land"><button id="atlas-trace">Trace</button><button id="atlas-box">Box</button></div></div>
+<button id="game-start" disabled>Move or swap land</button></div>
+<div id="studio-result" hidden><strong></strong><div class="map-key"></div><small>Simulated snapshot</small><button id="resume-studio">Edit in 3D</button><button id="clear-studio" aria-label="Hide snapshot">×</button></div>
+<dialog id="studio-dialog"></dialog>
+<div id="move-pick" hidden><div><strong id="move-tip" role="status"></strong><small id="move-position"></small><button hidden id="trace-undo">Undo point</button><button hidden id="sculpt-selection" class="online-studio">Sculpt here</button><button hidden id="place-selection">Place here</button><button id="trace-finish" hidden>Finish outline</button><button id="move-shortcut">Zoom to China</button><details><summary>Use coordinates</summary><form id="move-coordinates"><label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any" required></label><label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any" required></label><button type="submit">Use point</button></form></details></div><button id="move-cancel">Cancel</button></div>
 <aside>
 <div id="regionBox" class="glass"><svg><use href="#globe"/></svg><select id="regions" aria-label="Fly to a region"></select><svg><use href="#down"/></svg></div>
 <section>
@@ -59,7 +66,7 @@
 <label class="arrival-toggle"><input type="checkbox" id="snow-feedback" checked> Snow cooling</label>
 <p id="arrival-effect"></p><small id="arrival-data"></small>
 <details id="exchange-report" hidden><summary>Both countries</summary><div id="exchange-comparison"></div></details>
-</details><div class="arrival-nav"><button id="island-source-globe">Source</button><button id="island-target-globe">Destination</button><button id="island-return">Edit</button><button id="island-remove" aria-label="Restore original globe">×</button></div></div>
+</details><div class="arrival-nav"><button id="island-source-globe">Source</button><button id="island-target-globe">Destination</button><button id="island-return">Edit</button><button class="online-studio" id="sculpt-moved">3D</button><button id="island-remove" aria-label="Restore original globe">×</button></div></div>
 <div id="snow-location" class="glass" hidden><div><strong id="snow-location-title"></strong><small>Snow potential · 0 (dark) to 0.35+ (light) · 8× relief</small></div><button id="snow-back">Compare maps</button><button id="snow-remove" aria-label="Remove simulated patch">×</button></div>
 <details id="key" class="glass" hidden><summary>Map legend <svg><use href="#down"/></svg></summary><h2 id="key-title"></h2><p id="key-source"></p><div id="legend"></div><label id="opacity-row">Layer opacity <input type="range" id="opacity" min="15" max="100" value="88"><output id="opacity-value">88%</output></label></details>
 <div id="loop" class="glass" hidden><div class="heading">Infrared imagery</div><div id="loop-time" role="status"></div><div class="loop-controls"><button id="play" disabled>Play loop</button><input id="steps" type="range" aria-label="Infrared observation frame" min="0" max="3" value="3" disabled><button id="refresh-loop" aria-label="Refresh infrared imagery">↻</button></div><small id="loop-credit">EUMETSAT · 3-hour composites</small></div>

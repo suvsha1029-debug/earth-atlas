@@ -123,6 +123,9 @@ function cutoutTexture(skin,run,layer,colour){
     ctx.strokeStyle=layer==='sea'?'#77a4ac':'rgba(248,234,184,.8)';ctx.lineWidth=2.2;ctx.stroke(path);ctx.strokeRect(0,0,texW,texH);
     if(skin.tracePath)ctx.stroke(new Path2D(skin.tracePath));
     ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0);
+    return cutoutLevels(texture);
+}
+function cutoutLevels(texture){
     // Each mip level is canvas-filtered with premultiplied alpha before sampling.
     const levels=[];
     let current=texture;

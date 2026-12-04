@@ -103,3 +103,21 @@ dialog{background:#172530;border:2px solid var(--line);box-shadow:7px 7px #060c1
  .arrival-calendar{grid-template-columns:auto auto 1fr;margin:5px 0}.arrival-calendar input{grid-column:auto}
  .arrival-numbers small{font-size:10px}
 }
+
+body.offline .online-studio,body.studio-result #play-card{display:none!important}
+#studio-dialog{position:fixed;inset:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:none;overflow:hidden;background:#142221}
+#studio-dialog iframe{width:100%;height:100%;border:0}
+#play-card{top:50%;transform:translateY(-50%);padding:18px;border-top-color:#bce97a}
+#play-card h1{font-size:clamp(24px,2.5vw,34px);margin-bottom:14px}
+#play-card label{display:block;font-size:14px;margin-bottom:6px}
+#studio-region,#play-card button{width:100%;margin-bottom:7px;min-height:37px;padding:7px 10px;font-size:14px;background:#2b3c47;color:#f1f5ed;border:1px solid #4b636a;border-radius:4px;cursor:pointer}
+#play-card #sculpt-home,#move-pick #sculpt-selection,#move-pick #place-selection,#resume-studio{color:#16251c;background:#bce97a;font-weight:700}
+.select-land{display:flex;gap:6px}
+#studio-region{position:static;appearance:auto}
+#studio-result{position:absolute;z-index:3;right:22px;top:90px;padding:15px;background:#152629;border:1px solid #587466;border-radius:5px;max-width:260px}
+#studio-result small{display:block;margin:8px 0;color:#b0c2bf}
+#studio-result button{padding:6px 11px;margin-right:6px}
+#studio-result .map-key{font-size:12px;margin:12px 0}
+#studio-result .map-key i{display:block;height:7px;margin:6px 0}
+#studio-result .map-key div{display:flex;justify-content:space-between}
+@media(max-width:675px){#play-card{top:auto;transform:none;width:215px;padding:10px}#play-card h1{font-size:22px;margin-bottom:6px}#studio-region,#play-card button{min-height:29px;padding:4px;margin-bottom:4px}}

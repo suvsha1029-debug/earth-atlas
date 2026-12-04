@@ -78,19 +78,42 @@ function choose(name){
     renderLegend(name);
     $('credit').textContent=g?.credit||({terrain:'GEBCO 2025 · GMT',infrared:'Infrared imagery · EUMETSAT',satellite:'Imagery · NASA Blue Marble'})[name];
 }
+let dragPiece=false;
 const pointers=new Map();let start=null,dragged=false,span=0;
 function distance(){const [a,b]=pointers.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);start=[e.clientX,e.clientY];dragged=pointers.size>1;if(dragged)span=distance();setRotate(false)};
+canvas.onpointerdown=e=>{if(e.button!==0)return;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);start=[e.clientX,e.clientY];dragged=pointers.size>1;dragPiece=!dragged&&islandStudy.grab(...start);if(dragged)span=distance();setRotate(false)};
 canvas.onpointermove=e=>{
     const old=pointers.get(e.pointerId);if(!old)return;pointers.set(e.pointerId,[e.clientX,e.clientY]);
     if(pointers.size===2){const next=distance();if(next>0&&span>0)zoom(span/next);span=next;dragged=true;return}
     if(Math.hypot(e.clientX-start[0],e.clientY-start[1])>3)dragged=true;
+    if(dragged&&dragPiece){
+        const position=hit(view(),e.clientX,e.clientY);
+        if(position){
+            const [a,b]=angles(position);
+            islandStudy.pickPoint([clamp(a+dragPiece[0],-90,90),wrap(b+dragPiece[1])]);
+        }
+        return;
+    }
     if(dragged){const scale=height/view().f/rad;fly(goal[0]+(e.clientY-old[1])*scale,goal[1]-(e.clientX-old[0])*scale/Math.max(.3,Math.cos(lat*rad)),goal[2]);$('regions').value='custom'}
 };
 function inspect(x,y){if(islandStudy.inspectClimate(x,y))return null;const p=hit(view(),x,y);if(p){if(islandStudy.pickPoint(angles(p)))return null;if(selectingRegion){regionCorner(angles(p));return null}pin=angles(p);showPin()}return p}
-canvas.onpointerup=e=>{if(pointers.size===1&&!dragged)inspect(e.clientX,e.clientY);pointers.delete(e.pointerId)};
+let globeClick=false,lastSelection=null;
+canvas.onpointerup=e=>{
+    globeClick=pointers.has(e.pointerId)&&pointers.size===1&&!dragged;
+    pointers.delete(e.pointerId);
+};
 canvas.onlostpointercapture=canvas.onpointercancel=e=>pointers.delete(e.pointerId);
-canvas.ondblclick=e=>{if(inspect(e.clientX,e.clientY)){fly(...pin,height*.58);$('regions').value='custom'}};
+canvas.onclick=e=>{
+    if(!globeClick)return;
+    globeClick=false;
+    if(e.detail===2){
+        if(lastSelection){islandStudy.doublePick(lastSelection);return}
+        if(pin){fly(...pin,height*.58);$('regions').value='custom'}
+        return;
+    }
+    lastSelection=islandStudy.pickContext(e.clientX,e.clientY)||(selectingRegion?'box':null);
+    if(!inspect(e.clientX,e.clientY)&&!lastSelection)lastSelection='inspect';
+};
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY*(e.deltaMode?15:1),-200,200)*.0017))};
 canvas.onkeydown=e=>{
     const step=height*3;
@@ -112,6 +135,7 @@ window.addEventListener('resize',stars);stars();
 let last=0,lastMinute=-1,wasMoving=false;
 function frame(now){
     const dt=Math.min((now-last)/1000,.1);last=now;
+    if($('studio-dialog').open){requestAnimationFrame(frame);return}
     if(rotate){goal[1]=wrap(goal[1]+dt*2);dirty=true}
     const delta=[goal[0]-lat,wrap(goal[1]-lon),goal[2]-height];
     const moving=Math.max(...delta.map(Math.abs))>.0001;

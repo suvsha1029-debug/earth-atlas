@@ -37,7 +37,7 @@ html=read('atlas.html').replace('@@snow-dialog@@',read('snow.html')).replace('@@
 assets['terrain']=data_url(root/'terrain.jpg')
 assets['heights']=data_url(root/'heights.png')
 entries['assets']=json.dumps(assets,ensure_ascii=False)
-modules=['vendor/d3-array.js','vendor/d3-contour.js','atlas.js','import.js','weather.js','cartography.js','mesh.js','lab.js','snow-model.js','snow-study.js','island-data.js','shorelines.js','countries.js','island-model.js','seasons.js','contour-map.js','land-surface.js','island-study.js']
+modules=['vendor/d3-array.js','vendor/d3-contour.js','atlas.js','import.js','weather.js','cartography.js','mesh.js','lab.js','snow-model.js','snow-study.js','island-data.js','shorelines.js','countries.js','island-model.js','seasons.js','contour-map.js','land-surface.js','island-study.js','studio-bridge.js']
 def offline_module(name):
     if name.startswith('vendor/'):
         return '/*\n'+read(name.replace('.js','-LICENSE.txt'))+'\n*/\n'+read(name)
@@ -51,8 +51,6 @@ entries['css']='\n'.join(read(name) for name in styles)
 page=html.replace('<style>@@css@@</style>','\n'.join(f'<link rel="stylesheet" href="{asset_path(name)}">' for name in styles))
 scripts=['render.js',*modules,'pages.js']
 page=page[:page.index('<script>')]+'\n'.join(f'<script defer src="{asset_path(name)}"></script>' for name in scripts)+'\n</body></html>\n'
-page=page.replace('<title>',"""<script>if(!location.hash && /^https?:$/.test(location.protocol)) location.replace('./terraform.html'+location.search);</script>
-<title>""",1)
 for key in ['imagery','climate','aridity']:
     page=page.replace(f'@@{key}@@',entries[key])
 (root.parent/'index.html').write_text(page,encoding='utf-8')

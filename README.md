@@ -1,8 +1,12 @@
 # Earth Atlas
 
-[Play Terrain studio](https://suvsha1029-debug.github.io/earth-atlas/) · [Explore the atlas](https://suvsha1029-debug.github.io/earth-atlas/#atlas)
+[Open Earth Atlas](https://suvsha1029-debug.github.io/earth-atlas/) · [Standalone Terrain studio](https://suvsha1029-debug.github.io/earth-atlas/terraform.html)
 
-Terrain studio is a desktop Three.js sandbox. Swap two countries, then drag to sculpt either one. Right-drag to orbit, scroll to zoom and hover to inspect. Before shows unedited land at home at the same simulated time. Each active piece has its own undo history for the session. Replacing a country discards its history. The three optional goals measure gains from the start of each challenge.
+Choose a country and **Edit terrain in 3D**, or outline existing land with **Trace** or **Box** and choose **Sculpt here**. Double-click a new trace point to finish or an existing edge to cancel. To move land, preview a destination and confirm with **Place here**. Only an explicit country exchange moves both pieces.
+
+Drag to sculpt, right-drag to orbit and scroll to zoom. **Level** flattens terrain to a chosen elevation. Click a climate reading for its map. Original shows unedited land at home at the same simulated time. Difference shows modified minus original. **Year** cycles through all months. **Show on globe** projects a snapshot of the active layer onto the atlas. The editor retains each active piece’s undo history until you replace it or reload.
+
+The monthly rain and snow estimates split an illustrative precipitation budget by mean temperature. Snow is expressed as melted water. Daily range is the simulated high minus low. Seasonal east–west winds approximate broad circulation belts. The model does not resolve storms, individual watersheds or global circulation feedbacks.
 
 The weather is illustrative. Latitude, month, time of day and a sample of the upwind ocean determine incoming air. Moisture travels across the elevation grid, falls on rising slopes and diminishes downwind. Lakes and trees return moisture. Forest cover is generated for gameplay. Rain potential and habitat suitability are game scores. The workshop exaggerates relief and uses a local projection. The flight rotates both footprints on the sphere. [Outline sources and terms](src/country-sources.md) · [Three.js license](src/vendor/THREE-LICENSE.txt)
 
@@ -18,7 +22,7 @@ The seasonal simulation carries snow from one month into the next. Snowfall adds
 
 **Surprise me** draws a new piece of land and chooses a destination. **Play on Earth** flies the cutout across the globe. Use **Skip flight** to jump to its destination. The preview and globe share a vector coastline mask, smoothly shaded terrain, satellite texture and 200 m elevation contours. Numerical readouts come from the sampled cells. [Natural Earth land outlines](https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/)
 
-Choose **Build a world** to start. **Move this land** sends an existing cutout to a new destination. Both cutting and dropping accept coordinates. Raise a ridge or lower a pass, change the map to temperature or rain potential, and use **Play on Earth** to visit the cleared source and its destination. **My versions** stores independent snapshots on this device. **Atlas tools** opens the map layers, weather, terrain editor and snow experiment. [Open World builder](https://suvsha1029-debug.github.io/earth-atlas/#world-builder)
+Choose **Move or swap land** to start. **Move this land** sends an existing cutout to a new destination. Both cutting and dropping accept coordinates. Raise a ridge or lower a pass, change the map to temperature or rain potential, and use **Play on Earth** to visit the cleared source and its destination. **My versions** stores independent snapshots on this device. **Atlas tools** opens the map layers, weather, terrain editor and snow experiment. [Open World builder](https://suvsha1029-debug.github.io/earth-atlas/#world-builder)
 
 The starter move places Gujarat in the Arabian Sea at 14° N, 63° E. Its Natural Earth outline selects cell centres from the GEBCO elevation grid. Custom boxes select positive-elevation cells. A rigid rotation transfers the footprint on the atlas sphere and carries each cell's original height. The spherical area calculation uses each cell’s four corners in the source and destination frames. This grid representation approximates the coastline and does not measure administrative land area. [Natural Earth Admin 1](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/)
 

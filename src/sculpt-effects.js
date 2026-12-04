@@ -139,7 +139,7 @@ export function createWeather(scene) {
             const cell = sample(x, z);
             if (i < 47) {
                 const y = (cell?.y ?? 0) + 0.34 + d.phase * 0.65;
-                const length = Math.min(width * 0.08, 0.52) * wind;
+                const length = Math.min(width * 0.08, 0.52) * wind * clamp((cell?.speed ?? 5) / 5, 0.4, 1.8);
                 const sx = x - length;
                 const dz = 0.035 * Math.sin(time * 1.6 + d.z * 30);
                 const pos = breeze.positions;

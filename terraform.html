@@ -9,7 +9,7 @@
             rel="icon"
             href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23bce97a' d='m3 28 11-20 7 12 4-8 12 21H6Z'/%3E%3C/svg%3E"
         />
-        <link rel="stylesheet" href="./src/sculpt.css" />
+        <link rel="stylesheet" href="./src/sculpt.css?v=climate2" />
         <script defer src="./src/countries.js?v=soi"></script>
     </head>
     <body>
@@ -48,14 +48,19 @@
                         ><span>Layer</span
                         ><select id="layer">
                             <option value="land">Landscape</option>
-                            <option value="rain">Rainfall</option>
-                            <option value="temp">Temperature</option>
                         </select></label
                     ><button id="orbit" title="Drag to orbit the terrain" aria-pressed="false">Orbit</button
                     ><button id="home-view" title="Reset camera" aria-label="Reset camera">⌖</button>
                 </div>
+                <div class="map-key" id="map-key"></div>
                 <div id="split-line" hidden><span>Before</span><span>After</span></div>
                 <div class="brush-dock">
+                    <label id="level-setting" hidden
+                        >Plateau
+                        <input id="level" type="range" min="0" max="6000" step="50" value="500" /><output
+                            >500 m</output
+                        ></label
+                    >
                     <div id="brushes" role="group" aria-label="Terrain brushes"></div>
                     <label class="size"
                         >Size<input
@@ -68,13 +73,15 @@
                     /></label>
                 </div>
                 <div class="world-foot">
-                    <span id="pointer-tip">Drag to raise mountains · Right-drag to orbit</span
-                    ><span id="layer-key" hidden></span>
+                    <span id="pointer-tip">Drag to raise mountains · Right-drag to orbit</span>
                 </div>
             </section>
             <aside aria-label="Simulation controls">
                 <section class="panel">
-                    <h2>Country exchange</h2>
+                    <div class="panel-top">
+                        <h2>Terrain</h2>
+                        <button id="pair-toggle" aria-expanded="true">Exchange</button>
+                    </div>
                     <div class="countries">
                         <label
                             ><span>A</span
@@ -96,14 +103,27 @@
                         <h2>Weather</h2>
                         <select id="month" aria-label="Simulation month"></select>
                     </div>
-                    <div class="meter">
-                        <span>Air temperature</span><strong id="temp">—</strong><i><b id="temp-bar"></b></i>
+                    <div class="year">
+                        <button id="year" aria-pressed="false" title="Play months">▷ Year</button
+                        ><input
+                            id="timeline"
+                            type="range"
+                            min="0"
+                            max="11"
+                            value="6"
+                            aria-label="January to December"
+                        />
                     </div>
-                    <div class="meter">
-                        <span>Rain potential</span><strong id="rain">—</strong><i><b id="rain-bar"></b></i>
-                    </div>
-                    <div class="meter">
-                        <span>Forest cover</span><strong id="forest">—</strong><i><b id="forest-bar"></b></i>
+                    <div class="ticks"><span>Jan</span><span>Jun</span><span>Dec</span></div>
+                    <select id="view" aria-label="Map comparison">
+                        <option value="after">Modified</option>
+                        <option value="before">Original</option>
+                        <option value="pair">Side by side</option>
+                        <option value="wipe">Comparison slider</option>
+                        <option value="delta">Difference</option>
+                    </select>
+                    <div class="readings">
+                        <div><span id="scope">Region</span><b>Original</b><b>Modified</b></div>
                     </div>
                     <small id="airflow"></small>
                 </section>
@@ -143,10 +163,10 @@
             </aside>
         </main>
         <footer>
-            <span class="sim-mark"></span>Simplified climate simulation<span class="sources"
+            <span class="sim-mark"></span>Simulated estimates · Simplified climate<span class="sources"
                 ><span id="boundary-credit"></span>GEBCO terrain · NASA imagery</span
             >
         </footer>
-        <script type="module" src="./src/sculpt.js"></script>
+        <script type="module" src="./src/sculpt.js?v=climate2"></script>
     </body>
 </html>
