@@ -16,7 +16,13 @@ The editor samples the GEBCO Compilation Group (2025) grid at 0.1°. GEBCO permi
 
 The weather API’s free service is for non-commercial use and prototyping. The aridity dataset also specifies non-commercial use. Each source retains its own terms. [Open-Meteo plans](https://open-meteo.com/en/pricing) · [Global Aridity Index](https://doi.org/10.6084/m9.figshare.7504448)
 
-## Publishing
+## Asir snow experiment
+
+Move a 316 × 334 km sample of the Asir highlands to coastal Norway. Compare the same slopes before and after rotating the terrain, lowering a broad pass, changing month or reducing moisture. Click a cell to see the terrain and the moisture left along its wind path. The threshold and colour scales are shared between runs. The globe button places the simulated surface at the selected destination. [Open the snow experiment](https://suvsha1029-debug.github.io/earth-atlas/#snow-study)
+
+The experiment uses GEBCO elevation and monthly Gizan and Vigra station normals. Its moisture budget and snow potential are in relative units. The incoming-wind boundary is adjustable because the choice affects how much moisture reaches each slope. The experiment does not calculate snowfall depth or snowpack.
+
+## GitHub Pages
 
 GitHub Pages serves the root of the `main` branch. The entry point is `index.html`. Styles, JavaScript, the WebGL shader, satellite imagery, climate grids and legends live in `src`. Changes pushed to `main` deploy automatically.
 

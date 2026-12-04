@@ -1,0 +1,53 @@
+#snow-open{height:40px;border-radius:22px;padding:0 15px;color:#c5e9f1}
+#snow-location{position:absolute;z-index:4;left:50%;bottom:90px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 15px;border-radius:12px;font-size:12px;width:max-content;max-width:94vw}
+#snow-location small{font-size:10px}
+#snow-back{color:#aee6f2}#snow-remove{font-size:24px}
+#snow-study{width:970px;max-width:96vw;max-height:92dvh;background:#101d29;padding:clamp(16px,2.5vw,30px);line-height:1.42}
+.snow-intro h2{font-size:clamp(23px,3.5vw,35px);letter-spacing:-.035em;margin:3px 0}
+.snow-intro p{margin:4px 0 16px}
+.snow-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.snow-tabs button,.snow-action{border:1px solid #435663;border-radius:7px;padding:6px 11px;font-size:12px}
+.snow-tabs [aria-pressed=true]{color:#cbf4ff;background:#20424d;border-color:#72b3c0}
+.snow-maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.snow-maps figure{margin:0;min-width:0}
+.snow-maps figcaption{margin-bottom:5px}
+.snow-maps figcaption span{display:block;color:#95aaba;font-size:11px}
+.snow-maps figcaption strong{font-weight:600;font-size:13px}
+.snow-maps canvas{display:block;width:100%;height:auto;cursor:crosshair;border-radius:4px}
+.snow-maps small{font-size:11px}
+.snow-scales{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-top:12px}
+.snow-scales>div{display:flex;justify-content:space-between;flex-wrap:wrap}
+.snow-scales b{font-weight:550;font-size:11px;letter-spacing:0;width:100%}
+.snow-scale{width:100%;height:7px;border-radius:2px;margin-top:4px}
+.snow-scale.sequential{background:linear-gradient(to right,#20323d,#326467 2.86%,#4498a3 18.57%,#78c5d5 48.57%,#f2fbf8)}
+.snow-scale.diverging{background:linear-gradient(to right,#fbb765,#b97d4d 43.57%,#28313a 50%,#408fad 56.43%,#a4eaff)}
+.snow-scales small{font-size:10px}
+#snow-result{font-variant-numeric:tabular-nums;color:#dbf0eb;padding:10px 12px;background:#192f35;border-left:2px solid #81c8bb;margin:14px 0}
+.snow-workbench{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.snow-section h3{font-size:17px;margin:0 0 8px}
+.snow-settings{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.snow-settings label{min-width:0;font-size:12px;color:#c7d8df}
+.snow-settings input{display:block;width:100%;margin:5px 0}
+.snow-settings output{float:right;color:#dffaff}
+.snow-settings .snow-wide{grid-column:span 2}
+#snow-study select{position:static;appearance:auto;display:block;width:100%;border:1px solid #40515d;border-radius:5px;padding:5px;background:#192b38;margin-top:4px}
+.snow-action{margin-top:10px;color:#b6e8ed}
+#snow-profile{width:100%;height:auto;display:block;stroke:none;background:#0a1722;border-radius:5px}
+.snow-profile-key{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.snow-profile-key i{width:13px;height:0;border-top:2px solid #a8cdb7}
+.snow-profile-key i:nth-child(2){border-top:2px dashed #e3cc93}.snow-profile-key i:nth-child(3){border-color:#78d8f1}
+#snow-inspect,#snow-air,.snow-method{font-size:12px}
+#snow-inspect{margin:5px 0}
+.snow-method{margin-top:16px;border-top:1px solid #38505f;padding-top:10px}
+.snow-method summary{list-style:disclosure-closed}.snow-method[open] summary{list-style:disclosure-open}
+@media(max-width:800px){
+    #snow-open{height:36px;padding:0 10px;font-size:12px}
+    #snow-location{bottom:135px;gap:8px}
+}
+@media(max-width:600px){
+    #snow-study{max-height:95dvh}.snow-workbench{grid-template-columns:1fr;gap:18px}
+    .snow-maps{gap:6px}.snow-maps figcaption{min-height:54px;line-height:1.35}.snow-maps figcaption strong{font-size:11px;display:block}
+    .snow-maps small{font-size:10px}.snow-intro p{font-size:13px}
+    .snow-tabs button{padding:5px 8px}.snow-scales{gap:8px}.snow-scales b{font-size:10px}
+}
+@media(max-width:470px){header b{display:none}}

@@ -2,6 +2,7 @@
 from pathlib import Path
 from base64 import b64encode
 import json
+from hashlib import sha256
 
 root = Path(__file__).resolve().parent
 def read(name):
@@ -32,14 +33,20 @@ entries={
     'climate':paragraph(f'The 1991–2020 Köppen–Geiger map groups temperature and precipitation patterns into 30 land climate classes. The atlas preserves the class IDs and colours of the published 0.1° grid and shortens the labels. {beck} · {kg} · {lic}.'),
     'aridity':paragraph(f'Annual precipitation divided by annual reference evapotranspiration, averaged over 1970–2000. The atlas samples the published index at 0.1° intervals. {ai} · {paper}.')+paragraph('The index thresholds used here are below 0.05 for hyper-arid, 0.05 to below 0.20 for arid, 0.20 to below 0.50 for semi-arid, 0.50 to below 0.65 for dry subhumid, and 0.65 or above for humid. Zero and missing source values are left unclassified, including open water. The dataset provider specifies non-commercial use.'),
 }
-html=read('atlas.html')
+html=read('atlas.html').replace('@@snow-dialog@@',read('snow.html'))
 assets['terrain']=data_url(root/'terrain.jpg')
 assets['heights']=data_url(root/'heights.png')
 entries['assets']=json.dumps(assets,ensure_ascii=False)
-entries['app']=read('atlas.js')+read('import.js')+read('weather.js')+read('cartography.js')+read('mesh.js')+read('lab.js')+'\nboot().catch(reportBootError);'
-page=html.replace('<style>@@css@@</style>','<link rel="stylesheet" href="./src/style.css">')
-scripts=['render.js','atlas.js','import.js','weather.js','cartography.js','mesh.js','lab.js','pages.js']
-page=page[:page.index('<script>')]+'\n'.join(f'<script defer src="./src/{name}"></script>' for name in scripts)+'\n</body></html>\n'
+modules=['atlas.js','import.js','weather.js','cartography.js','mesh.js','lab.js','snow-model.js','snow-study.js']
+entries['app']='\n'.join(read(name) for name in modules)+'\nboot().catch(reportBootError);'
+def asset_path(name):
+    version=sha256(read(name).encode()).hexdigest()[:10]
+    return f'./src/{name}?v={version}'
+styles=['style.css','snow.css']
+entries['css']='\n'.join(read(name) for name in styles)
+page=html.replace('<style>@@css@@</style>','\n'.join(f'<link rel="stylesheet" href="{asset_path(name)}">' for name in styles))
+scripts=['render.js',*modules,'pages.js']
+page=page[:page.index('<script>')]+'\n'.join(f'<script defer src="{asset_path(name)}"></script>' for name in scripts)+'\n</body></html>\n'
 for key in ['imagery','climate','aridity']:
     page=page.replace(f'@@{key}@@',entries[key])
 (root.parent/'index.html').write_text(page,encoding='utf-8')

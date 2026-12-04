@@ -1,0 +1,44 @@
+<dialog id="snow-study" aria-labelledby="snow-title">
+  <button class="close" id="snow-close" aria-label="Close snow experiment">×</button>
+  <div class="snow-intro"><div class="heading">Terrain lab · Climate experiment</div>
+    <h2 id="snow-title">What if Asir moved to Norway?</h2>
+    <p>Compare where snow could form as you move the same highlands, turn the ridges or cut a pass. Select a slope to follow the moisture along its wind path.</p>
+  </div>
+  <div class="snow-tabs" aria-label="Choose an experiment">
+    <button data-testcase="relocation">Move to Norway</button><button data-testcase="rotation">Rotate 180°</button><button data-testcase="pass">Lower a pass</button><button data-testcase="summer">Norway in July</button><button data-testcase="dry">Dry air</button>
+  </div>
+  <div id="snow-loading" role="status">Reading the elevation grid…</div>
+  <div id="snow-body" hidden>
+    <div class="snow-maps">
+      <figure><figcaption><span>Before</span><strong id="snow-before-title"></strong></figcaption><canvas id="snow-before" tabindex="0" aria-label="Before map. Select a point or use arrow keys to inspect a cell."></canvas><small id="snow-before-wind"></small></figure>
+      <figure><figcaption><span>After</span><strong id="snow-after-title"></strong></figcaption><canvas id="snow-after" tabindex="0" aria-label="After map. Select a point or use arrow keys to inspect a cell."></canvas><small id="snow-after-wind"></small></figure>
+      <figure><figcaption><span>Change</span><strong>Same physical slopes</strong></figcaption><canvas id="snow-diff" tabindex="0" aria-label="Difference in snow potential. Select a point or use arrow keys to inspect a cell."></canvas><small>After minus before · original terrain orientation</small></figure>
+    </div>
+    <div class="snow-scales"><div><b>Relative snow potential</b><span class="snow-scale sequential"></span><small>0</small><small>0.35+</small></div><div><b>Change in potential</b><span class="snow-scale diverging"></span><small>−0.35</small><small>0</small><small>+0.35</small></div></div>
+    <p id="snow-result" role="status"></p>
+    <div class="snow-workbench">
+      <div class="snow-section"><h3>Change the experiment</h3>
+        <div class="snow-settings">
+          <label>After setting<select id="snow-env"><option value="asir">Asir · January</option><option value="january">Norway · January</option><option value="july">Norway · July</option></select></label>
+          <label>After orientation<select id="snow-angle"><option value="0">Original</option><option value="180">Turned 180°</option></select></label>
+          <label>Incoming moisture <output id="snow-moist-out"></output><input id="snow-moisture" type="range" min="10" max="100" step="10" value="100"></label>
+          <label>Lower the pass <output id="snow-cut-out"></output><input id="snow-cut" type="range" min="0" max="800" step="50" value="0"></label>
+          <label class="snow-wide">Upwind terrain for both runs<select id="snow-entry"><option value="crop">Start at patch-edge height</option><option value="sea">Climb from sea level</option><option value="buffer">Include 63 km of destination terrain</option></select></label>
+        </div>
+        <button id="snow-freeze" class="snow-action">Use current after state as before</button>
+      </div>
+      <div class="snow-section"><h3>Across the ridge</h3>
+        <p id="snow-inspect"></p>
+        <svg id="snow-profile" viewBox="0 0 420 116" role="img" aria-label="Elevation and remaining moisture along the selected row, after the edit"></svg>
+        <small class="snow-profile-key"><i></i> Terrain after <i></i> Terrain before <i></i> Moisture remaining after</small>
+        <p id="snow-air"></p>
+        <button id="snow-locate" class="snow-action">See the after terrain on Earth ↗</button>
+      </div>
+    </div>
+    <details class="snow-method"><summary>Inputs, assumptions and limits</summary>
+      <p>The 30 × 30 grid covers 17–20° N, 41–44° E in western Saudi Arabia. It keeps its 316 × 334 km footprint near 63° N, 6° E in Norway. Maps stay aligned to the original slopes. Turning the patch reverses the displayed wind arrow. Select any cell to move the profile.</p>
+      <p>Reference temperatures use 1991–2020 station normals from <a href="https://www.nodc.noaa.gov/archive/arc0216/0253808/2.2/data/0-data/Region-2-WMO-Normals-9120/SaudiArabia/CSV/Gizan_41140.csv">Gizan</a> and <a href="https://www.nodc.noaa.gov/archive/arc0216/0253808/1.1/data/0-data/Region-6-WMO-Normals-9120/Norway/CSV/VIGRA_01210.csv">Vigra</a>. The assumed lapse rate is 6.5 °C/km. A westerly flow loses moisture with distance and positive terrain rise. A smooth −1 to +2 °C transition weights the modelled precipitation toward snow. Moisture inputs use an arbitrary budget. Results depend on the upstream boundary, especially after rotation.</p>
+      <p>The broad pass is a hypothetical cut centred at 17.95° N, 43.25° E, tapering over several cells. Shorelines stay fixed. The buffered option starts six cells west of the destination footprint and lets the air lose moisture before it enters the patch. The model estimates relative snow potential. It omits storms, snowpack, melt and circulation changes. Terrain from <a href="https://doi.org/10.5285/37c52e96-24ea-67ce-e063-7086abc05f29">GEBCO 2025</a>.</p>
+    </details>
+  </div>
+</dialog>

@@ -65,6 +65,7 @@ function syncMarker(v){
 }
 const modes=[['satellite','Satellite','Natural colour'],['terrain','Terrain','Elevation & relief'],['climate','Climate zones','Köppen–Geiger'],['aridity','Aridity','Moisture balance'],['infrared','Cloud loop','Satellite infrared']];
 function choose(name){
+    snowStudy.clearPlacement();
     mode=name;dirty=true;const g=grids[name];
     for(const btn of $('layers').children)btn.setAttribute('aria-pressed',btn.dataset.mode===name);
     $('clouds').disabled=$('sun').disabled=name!=='satellite';$('key').hidden=name==='satellite';
@@ -152,6 +153,8 @@ async function boot(){
         b.append(caption);b.dataset.mode=name;b.onclick=()=>choose(name);$('layers').append(b);
     }
     choose('satellite');$('status').hidden=true;$('terrain-lab').disabled=false;restoreSavedScenario();requestAnimationFrame(frame);
+    $('snow-open').disabled=false;
+    if(location.hash==='#snow-study')snowStudy.open();
 }
 function reportBootError(err){
     $('status').textContent='The Earth imagery could not be displayed. '+err.message;
