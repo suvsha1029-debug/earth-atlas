@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Earth Atlas · little climate</title>
+<title>Earth Atlas · World builder</title>
 <link rel="stylesheet" href="./src/style.css?v=85d0ad69ff">
 <link rel="stylesheet" href="./src/snow.css?v=22f66a17e2">
 <link rel="stylesheet" href="./src/island.css?v=39fbf71dca">
@@ -116,10 +116,10 @@
 <dialog id="island-lab" aria-labelledby="island-title">
 <button class="close" aria-label="Close world builder">×</button>
 <h2 id="island-title">World builder</h2>
-<div class="move-toolbar"><button id="move-land">Pick land</button><button id="move-target">Pick destination</button><button id="move-preset">Gujarat island preset</button></div>
-<p id="move-name"></p>
 <div id="island-loading" role="status">Reading the terrain…</div>
 <div id="island-body" hidden>
+<div class="move-toolbar"><button id="move-land">Pick land</button><button id="move-target">Pick destination</button><button id="move-preset">Gujarat island preset</button></div>
+<p id="move-name"></p>
 <div class="island-layout"><div>
 <div class="island-tabs" aria-label="Terrain to explore"><button id="island-before">Original</button><button id="island-after">Moved</button></div>
 <div class="island-stage"><canvas id="island-map" tabindex="0" aria-label="Gujarat relief model. Drag to orbit, use arrow keys to turn, plus or minus to zoom, and click a cell to inspect."></canvas><div class="island-nav"><button id="island-minus" aria-label="Zoom out">−</button><button id="island-plus" aria-label="Zoom in">+</button><button id="island-home">Fit</button></div></div>
