@@ -706,3 +706,20 @@ option {
     border-radius: 3px;
     font-variant-numeric: tabular-nums;
 }
+
+:root{--line:#54444b;--green:#d0b47b;--muted:#c6b7bd;color:#f1ebdd;background:#140d11}
+body,header,footer,aside,.brush-dock,.view-options>*,.map-key,#flight-title,#loading,#level-setting{background:#21171c;color:#f1ebdd;border-color:var(--line);box-shadow:none;border-radius:1px}
+.world{background:radial-gradient(ellipse at 50% 52%,#3b3036,#21191f 75%)}
+button,select,option,.seg button,.countries select{background:#30252c;color:#f1ebdd;border-color:var(--line);box-shadow:none;border-radius:1px}input{accent-color:var(--green)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+button[aria-pressed=true],.readings button[aria-pressed=true],#brushes button[aria-pressed=true]{background:#403439;color:var(--green);box-shadow:inset 0 -2px var(--green)}
+.brand svg path:first-child{fill:var(--green)}.readings button{border-bottom:1px solid #45373d}
+.studio-atmos{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px}.studio-atmos label:last-child{display:flex;gap:8px;align-items:center}.studio-atmos input[type=range]{width:65px}
+#climate-status{display:block;color:var(--green);margin:6px 0}.panel:has(#climate-status[data-state=pending]) .readings,.panel:has(#climate-status[data-state=pending]) #snow-status{visibility:hidden}
+.studio-wind-key,.studio-rain-key{display:none}.panel:has(#studio-wind:checked) .studio-wind-key,.panel:has(#studio-rain:checked) .studio-rain-key{display:block}
+#flight-title{z-index:5;pointer-events:auto;padding:14px}#flight-title small{display:block;margin:5px 0}#flight-title button{padding:5px 10px}
+#brush-reading{position:absolute;right:0;bottom:100%;font:12px/1.4 Consolas,monospace;background:#21171c;color:var(--green);padding:4px 8px;white-space:nowrap;text-transform:capitalize;pointer-events:none}
+#level-setting{bottom:calc(100% + 24px)}.world-foot,.map-key{pointer-events:none}
+@media(max-height:560px) and (min-width:681px){header{min-height:38px;padding-block:3px}.world-title{top:8px}.brush-dock{bottom:23px}.view-options{top:8px;bottom:auto}.world-foot{bottom:2px}aside{overflow-y:auto}}
+@media(max-width:780px){.brush-dock{max-width:95%;flex-wrap:wrap}.brush-dock .size{display:flex;align-items:center;gap:4px}.brush-dock .size input{width:50px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

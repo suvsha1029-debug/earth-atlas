@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="./src/style.css?v=85d0ad69ff">
 <link rel="stylesheet" href="./src/snow.css?v=22f66a17e2">
 <link rel="stylesheet" href="./src/island.css?v=b55fb69eee">
+<link rel="stylesheet" href="./src/workbench.css?v=ba4cf5fb63">
 </head>
 <body>
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -23,7 +24,7 @@
 </svg>
 <main>
 <canvas id="stars" aria-hidden="true"></canvas>
-<canvas id="earth" tabindex="0" aria-label="Interactive globe. Arrow keys rotate, plus and minus zoom, Enter inspects the center."></canvas>
+<canvas id="earth" tabindex="0" aria-label="Interactive globe. Arrow keys rotate, plus and minus zoom, Enter uses the active tool at the centre."></canvas>
 <span id="marker" hidden></span>
 <header>
 <svg class="logo" viewBox="0 0 40 40"><g transform="rotate(-32 20 20)"><circle cx="20" cy="20" r="15"/><ellipse cx="20" cy="20" rx="15" ry="9.5"/><ellipse cx="20" cy="20" rx="15" ry="4"/></g></svg>
@@ -38,23 +39,29 @@
 <button id="full" class="glass round" aria-label="Toggle fullscreen" title="Fullscreen"><svg><use href="#expand"/></svg></button>
 </div>
 </header>
-<div id="play-card"><h1>World builder</h1>
+<div id="play-card"><div class="wb-head"><h1>Workbench</h1><button id="collapse-tools" aria-label="Collapse workbench" aria-expanded="true">−</button></div>
+<div id="bench-body"><nav id="tool-modes" aria-label="Globe interaction"></nav><small id="tool-hint">Drag to orbit · Scroll to zoom</small>
+<div id="tool-options">
 <div class="online-studio"><label for="studio-region">Sculpt in place</label><select id="studio-region"></select>
 <button id="sculpt-home">Edit terrain in 3D</button>
 <div class="select-land"><button id="atlas-trace">Trace</button><button id="atlas-box">Box</button></div></div>
 <button id="game-start" disabled>Move or swap land</button></div>
+<div id="pin-options" hidden><label>Pin anchor<select id="pin-kind"><option value="geo">Geographic coordinates</option><option value="land">Attach to scenario terrain</option></select></label></div>
+<div id="pin-shelf"></div><button id="show-result" hidden>Scenario inspector ↗</button></div></div>
+<section id="pin-inspector" class="instrument" hidden aria-label="Location inspector"><div class="wb-head"><strong id="pin-title">Location</strong><button id="pin-close" aria-label="Close location inspector">×</button></div>
+<div id="pin-location"></div><small id="pin-period"></small><table><thead><tr><th>Metric</th><th>Before</th><th>After</th><th>Change</th></tr></thead><tbody id="pin-values"></tbody></table><p id="pin-summary"></p><button id="remove-location">Remove pin</button></section>
 <section id="studio-result" aria-label="Terraforming results" hidden>
-<div class="result-title"><strong id="result-name"></strong><button id="result-other" hidden title="View other country">Other</button><button id="clear-studio" title="Hide edits on globe" aria-label="Hide edits">×</button></div>
-<small id="result-place"></small>
+<div class="result-title"><strong id="result-name"></strong><button id="result-other" hidden title="View other country">Other</button><button id="fold-result" title="Collapse inspector" aria-label="Collapse inspector">−</button><button id="clear-studio" title="Hide edits on globe" aria-label="Hide edits">×</button></div>
+<small id="result-place"></small><small id="result-boundary"></small>
 <div class="result-selects"><select id="result-layer" aria-label="Globe layer"></select><select id="result-month" aria-label="Simulation month"></select></div>
 <div id="result-modes"><button data-result="before">Before</button><button data-result="after">After</button><button data-result="delta">Change</button></div>
-<div class="map-key"></div>
+<div class="map-key"></div><fieldset class="atmosphere"><legend>Atmosphere</legend><div><label><input type="checkbox" id="wind-toggle"> Wind</label><label><input type="checkbox" id="rain-toggle"> Rainfall</label></div><small id="wind-legend" hidden>Arrows point downwind · length 0–16 m/s</small><div id="rain-legend" hidden><label>Opacity <input id="rain-opacity" type="range" min="10" max="85" value="54"></label><small>Liquid rain · 0–240+ mm/month</small><i class="rain-ramp"></i></div></fieldset><small id="scenario-status" role="status"></small>
 <div id="result-scope"><span>Region average</span><button id="result-all" hidden>Region</button></div>
 <div class="result-row"><span></span><span>Before</span><span>After</span></div>
 <div id="result-rows"></div>
 <button class="result-row" id="result-snow" title="Land receiving snow this month"><span>❄ Snowfall</span><b></b><b></b></button>
 <small id="snow-note"></small>
-<div class="result-actions"><button id="resume-studio">Edit in 3D</button><button id="result-effects" aria-pressed="true">Weather</button></div>
+<div class="result-actions"><button id="resume-studio">Edit in 3D</button></div>
 <small id="result-credit"></small>
 </section>
 <dialog id="studio-dialog"></dialog>
@@ -93,7 +100,7 @@
 <footer>
 <button id="position" aria-label="Go to coordinates" title="Go to coordinates"><svg><use href="#target"/></svg><span><span id="center"></span><small id="alt"></small></span></button>
 <div class="glass" id="effects">
-<button id="clouds" aria-pressed="true"><svg><use href="#cloud"/></svg>Clouds</button>
+<button id="clouds" aria-pressed="false"><svg><use href="#cloud"/></svg>Clouds</button>
 <button id="sun" aria-pressed="false"><svg><use href="#day"/></svg>Day / night</button>
 <button id="rotate" aria-pressed="false"><svg><use href="#spin"/></svg>Auto-rotate</button>
 </div>
@@ -200,7 +207,7 @@
 </div></div><small id="lab-note" role="status">Drag the model to orbit. Terrain scenarios are saved in this browser. Climate and weather describe the original geography.</small></dialog>
 <dialog id="weather"><button class="close" aria-label="Close weather">×</button><div class="heading">Local forecast</div><h2 id="wx-place"></h2><p id="wx-status" role="status"></p><div id="wx-now"></div><div id="wx-days"></div><div class="wx-source"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo</a><button id="wx-refresh">Refresh</button></div></dialog>
 <dialog id="guide"><button class="close" aria-label="Close">×</button>
-<h2>Explore Earth</h2><p>Drag to rotate, scroll or pinch to zoom, and click to read a location. Double-click to zoom in. Click the camera coordinates to enter your own. With the globe focused, use the arrow keys, +, −, Enter and Home. Escape clears a pin.</p>
+<h2>Explore Earth</h2><p>Drag to rotate, scroll or pinch to zoom, and choose Place pin to inspect a location. Double-click to zoom in. Click the camera coordinates to enter your own. With the globe focused, use the arrow keys, +, −, Enter and Home. Escape returns to Navigate.</p>
 <p>Region names are shortcuts to overlapping views. The atlas draws no political boundaries and assigns no territory to a country. The globe uses a spherical Earth. Altitude is an approximate camera height.</p>
 <h3>Imagery & light</h3><p>September 2004 natural-colour surface composite with shaded relief. The globe overview is 8192 × 4096. On the hosted WebGL globe, regional zoom loads detail from the 21,600 × 10,800 source image. The Clouds switch in Satellite shows a historical cloud mosaic. Choose Cloud loop for recent infrared imagery. <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/" target="_blank" rel="noopener noreferrer">NASA Blue Marble Next Generation</a> · <a href="https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/" target="_blank" rel="noopener noreferrer">NASA Blue Marble cloud mosaic</a>.</p>
 <h3>Terrain and weather</h3><p>Terrain colours show elevation and depth. Shading reveals ridges and valleys on the spherical surface. The 3-arc-minute overview comes from GEBCO Compilation Group (2025), GEBCO 2025 Grid, distributed by GMT. Pin heights are 0.1° cell averages. <a href="https://www.gebco.net/data-products-gridded-bathymetry-data/gebco2025-grid">Terrain source</a>.</p>
@@ -224,7 +231,7 @@
 <script defer src="./src/render.js?v=5156fd0fde"></script>
 <script defer src="./src/vendor/d3-array.js?v=80aa70d0cd"></script>
 <script defer src="./src/vendor/d3-contour.js?v=78e1d80350"></script>
-<script defer src="./src/atlas.js?v=c4c9c5d644"></script>
+<script defer src="./src/atlas.js?v=9e63ebc5df"></script>
 <script defer src="./src/import.js?v=53d20a8e03"></script>
 <script defer src="./src/weather.js?v=94c8542654"></script>
 <script defer src="./src/cartography.js?v=468e9fb4ce"></script>
@@ -239,7 +246,8 @@
 <script defer src="./src/seasons.js?v=cac1b7026e"></script>
 <script defer src="./src/contour-map.js?v=87dd245452"></script>
 <script defer src="./src/land-surface.js?v=58f2e21d98"></script>
-<script defer src="./src/island-study.js?v=b9cf956e05"></script>
-<script defer src="./src/studio-bridge.js?v=f0993b10a1"></script>
-<script defer src="./src/pages.js?v=55ba2ea058"></script>
+<script defer src="./src/island-study.js?v=690402ba25"></script>
+<script defer src="./src/studio-bridge.js?v=c4b89e3612"></script>
+<script defer src="./src/workbench.js?v=01a667b411"></script>
+<script defer src="./src/pages.js?v=d78047c76c"></script>
 </body></html>

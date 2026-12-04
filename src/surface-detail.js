@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 
-import { paintTiles } from './surface-tiles.js?v=detail5';
+import { paintTiles } from './surface-tiles.js?v=bench1';
 const wrap = (n, m) => ((n % m) + m) % m;
 function canvas(w, h) {
     const c = document.createElement('canvas');
@@ -40,7 +40,7 @@ function hillshade({ north, west, tall, span }) {
             resolve(null);
             return;
         }
-        const worker = new Worker(new URL('./surface-relief-worker.js?v=detail5', import.meta.url), {
+        const worker = new Worker(new URL('./surface-relief-worker.js?v=bench1', import.meta.url), {
             type: 'module',
         });
         worker.onerror = () => {
@@ -73,6 +73,7 @@ export function dressSurface(material, field) {
         landscape: { value: 1 },
         contours: { value: 0 },
     };
+    uniforms.rainOpacity = material.userData.rainOpacity = { value: 0 };
     for (const key of ['photo', 'shade'])
         field.surfaceImages[key]
             .then((c) => {
@@ -87,14 +88,14 @@ export function dressSurface(material, field) {
     material.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms);
         shader.vertexShader =
-            'attribute vec3 surfaceState;varying vec2 surfaceUV;varying vec3 terrainState;\n' +
+            'attribute float monthlyRain;varying float rainMM;attribute vec3 surfaceState;varying vec2 surfaceUV;varying vec3 terrainState;\n' +
             shader.vertexShader;
         shader.vertexShader = shader.vertexShader.replace(
             '#include <uv_vertex>',
-            '#include <uv_vertex>\nsurfaceUV=uv;terrainState=surfaceState;',
+            '#include <uv_vertex>\nrainMM=monthlyRain;surfaceUV=uv;terrainState=surfaceState;',
         );
         shader.fragmentShader =
-            'varying vec2 surfaceUV;varying vec3 terrainState;uniform sampler2D photo,shade;uniform float landscape,contours,hasPhoto,hasShade;\n' +
+            'varying float rainMM;uniform float rainOpacity;varying vec2 surfaceUV;varying vec3 terrainState;uniform sampler2D photo,shade;uniform float landscape,contours,hasPhoto,hasShade;\n' +
             shader.fragmentShader;
         shader.fragmentShader = shader.fragmentShader.replace(
             '#include <color_fragment>',
@@ -105,6 +106,8 @@ export function dressSurface(material, field) {
             float illumination = texture2D(shade,surfaceUV).r * (255.0/128.0);
             diffuseColor.rgb = mix(diffuseColor.rgb,albedo*1.15,landscape*hasPhoto*sampled.a*.57*preserve);
             diffuseColor.rgb *= mix(1.,illumination,hasShade*terrainState.z*(landscape*.60+.28));
+            float wet=clamp(rainMM/240.,0.,1.);
+            diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.12,.57,.54),vec3(.12,.18,.70),wet),rainOpacity*sqrt(wet));
             float lines=terrainState.x/250.;
             float width=max(fwidth(lines),.001);
             float distance=abs(fract(lines+.5)-.5);

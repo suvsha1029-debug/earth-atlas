@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import { createGlobeLayer } from './sculpt-globe.js?v=detail5';
+import { createGlobeLayer } from './sculpt-globe.js?v=bench1';
 
 // Keep NASA imagery, the analytical sphere projection and the scenario mesh
 // in the same colour pipeline and WebGL context.

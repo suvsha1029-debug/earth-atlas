@@ -142,13 +142,11 @@ export function makeField(region, dem) {
         coastalSample,
     };
 }
-export function climate(field, terrain, at, month, dem, hour = 12) {
-    const { cols, rows, land, region } = field,
-        { height, forest, lake } = terrain;
+export function oceanFraction(region, at, month, dem) {
     const [lat, lon] = at,
         rad = Math.PI / 180,
-        summer = Math.cos(((month - 6) * Math.PI) / 6) * Math.sign(lat),
-        wind = Math.abs(lat) >= 30 + summer * 4 && Math.abs(lat) < 65 + summer * 3 ? 1 : -1;
+        summer = Math.cos(((month - 6) * Math.PI) / 6) * Math.sign(lat);
+    const wind = Math.abs(lat) >= 30 + summer * 4 && Math.abs(lat) < 65 + summer * 3 ? 1 : -1;
     // Sample the upwind surroundings beyond the footprint, along five parallel tracks.
     let marine = 0;
     for (let strip = -2; strip <= 2; strip++)
@@ -162,7 +160,16 @@ export function climate(field, terrain, at, month, dem, hour = 12) {
             )
                 marine++;
         }
-    marine /= 45;
+    return marine / 45;
+}
+export function climate(field, terrain, at, month, dem, hour = 12) {
+    const { cols, rows, land, region } = field,
+        { height, forest, lake } = terrain;
+    const [lat, lon] = at,
+        rad = Math.PI / 180,
+        summer = Math.cos(((month - 6) * Math.PI) / 6) * Math.sign(lat),
+        wind = Math.abs(lat) >= 30 + summer * 4 && Math.abs(lat) < 65 + summer * 3 ? 1 : -1;
+    const marine = typeof dem === 'number' ? dem : oceanFraction(region, at, month, dem);
     const temp = new Float32Array(height.length),
         rain = new Float32Array(height.length);
     const turn = (lat - region.anchor[0]) * rad,
@@ -221,7 +228,7 @@ export function climate(field, terrain, at, month, dem, hour = 12) {
             rain[i] = limit(fall + 0.2 * Math.min(0, rise));
             const precip = rain[i] * days * 13 * wetSeason;
             metrics.snow[i] = precip * limit((2 - mean) / 4);
-            metrics.rain[i] = precip - metrics.snow[i];
+            metrics.rain[i] = Math.max(0, precip - metrics.snow[i]);
             metrics.amplitude[i] = amplitude;
             metrics.forest[i] = trees * 100;
             // Moisture and growing temperatures support vegetation; planting

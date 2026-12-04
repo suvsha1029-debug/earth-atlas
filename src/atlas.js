@@ -18,7 +18,7 @@ function coordinates(lat,lon){return Math.abs(lat).toFixed(2)+'° '+(lat<0?'S':'
 const regions=[['Whole Earth',18,75,2],['South Asia',24,80,.8],['East Asia',36,112,.94],['North Asia',63,100,1.15],['Central Asia',44,67,.85],['Southeast Asia',8,109,1.05],['West Asia',31,48,.86],['Africa',1,20,1.55],['Europe',54,17,1.06],['North America',42,-101,1.3],['South America',-16,-60,1.4],['Oceania',-23,149,1.35],['Antarctica',-84,20,1.1]];
 regions.forEach((r,i)=>$('regions').add(new Option(r[0],i)));
 $('regions').add(new Option('Custom view','custom'));$('regions').lastChild.disabled=true;
-let lat=18,lon=75,height=2,goal=[lat,lon,height],dirty=true,mode='satellite',clouds=true,night=false,rotate=false,pin=null,draw,images={};
+let lat=18,lon=75,height=2,goal=[lat,lon,height],dirty=true,mode='satellite',clouds=false,night=false,rotate=false,pin=null,draw,images={};
 const grids={},reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function view(w=canvas.clientWidth,h=canvas.clientHeight,thumbnail=false){
     const v=basis(thumbnail?22:lat,thumbnail?65:lon),d=thumbnail?3:1+height;
@@ -30,7 +30,7 @@ function view(w=canvas.clientWidth,h=canvas.clientHeight,thumbnail=false){
     }
     const radius=thumbnail?w*.465:Math.min((small?w*.47:(w-245)*.46),h*(small?.36:.405));
     const lowPanel=!thumbnail&&w<=675&&document.body.classList.contains('playing-world')&&!$('arrival').hidden&&$('arrival').open;
-    return {...v,d,w,h,cx:w*(thumbnail||small?.5:.575),cy:h*(lowPanel?.35:thumbnail?.5:small?.47:.5),f:radius*Math.sqrt(8),light,night,ratio:thumbnail?1:Math.min(devicePixelRatio||1,2.5)};
+    return {...v,d,w,h,cx:thumbnail?w*.5:workbench.center(w),cy:h*(lowPanel?.35:thumbnail?.5:small?.47:.5),f:radius*Math.sqrt(8),light,night,ratio:thumbnail?1:Math.min(devicePixelRatio||1,2.5)};
 }
 function fly(a,b,h){const close=document.body.classList.contains('playing-world')||document.body.classList.contains('move-picking');goal=[clamp(a,-89.99,89.99),wrap(b),clamp(h,studioBridge.minimumZoom()??(close?.009:.19),3.6)];setRotate(false);dirty=true}
 function zoom(f){fly(goal[0],goal[1],goal[2]*f)}
@@ -81,7 +81,7 @@ function choose(name,keepEdits=false){
 let dragPiece=false;
 const pointers=new Map();let start=null,dragged=false,span=0;
 function distance(){const [a,b]=pointers.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
-canvas.onpointerdown=e=>{if(e.button!==0)return;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);start=[e.clientX,e.clientY];dragged=pointers.size>1;dragPiece=!dragged&&islandStudy.grab(...start);if(dragged)span=distance();setRotate(false)};
+canvas.onpointerdown=e=>{if(e.button!==0)return;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);start=[e.clientX,e.clientY];dragged=pointers.size>1;dragPiece=workbench.mode()==='select'&&!dragged&&islandStudy.grab(...start);if(dragged)span=distance();setRotate(false)};
 canvas.onpointermove=e=>{
     const old=pointers.get(e.pointerId);if(!old)return;pointers.set(e.pointerId,[e.clientX,e.clientY]);
     if(pointers.size===2){const next=distance();if(next>0&&span>0)zoom(span/next);span=next;dragged=true;return}
@@ -96,23 +96,32 @@ canvas.onpointermove=e=>{
     }
     if(dragged){const scale=height/view().f/rad;fly(goal[0]+(e.clientY-old[1])*scale,goal[1]-(e.clientX-old[0])*scale/Math.max(.3,Math.cos(lat*rad)),goal[2]);$('regions').value='custom'}
 };
-function inspect(x,y){if(studioBridge.inspect(x,y)||islandStudy.inspectClimate(x,y))return null;const p=hit(view(),x,y);if(p){if(islandStudy.pickPoint(angles(p)))return null;if(selectingRegion){regionCorner(angles(p));return null}pin=angles(p);showPin()}return p}
+function inspect(x,y){
+    const p=hit(view(),x,y);
+    if(selectingRegion){if(p)regionCorner(angles(p));return}
+    if(workbench.mode()==='select'){
+        if(p&&islandStudy.pickPoint(angles(p)))return;
+        if(islandStudy.inspectClimate(x,y))return;
+        if(p)workbench.selectCountry(angles(p));
+    }else if(workbench.mode()==='pin'){if(p)workbench.place(x,y,angles(p))}
+    else if(workbench.mode()==='terraform')studioBridge.inspect(x,y);
+}
 let globeClick=false,lastSelection=null;
 canvas.onpointerup=e=>{
-    globeClick=pointers.has(e.pointerId)&&pointers.size===1&&!dragged;
+    globeClick=pointers.has(e.pointerId)&&pointers.size===1&&!dragged&&document.elementFromPoint(e.clientX,e.clientY)===canvas;
     pointers.delete(e.pointerId);
 };
-canvas.onlostpointercapture=canvas.onpointercancel=e=>pointers.delete(e.pointerId);
+canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(pointers.delete(e.pointerId)){globeClick=false;dragged=true;dragPiece=false}};
 canvas.onclick=e=>{
     if(!globeClick)return;
     globeClick=false;
     if(e.detail===2){
         if(lastSelection){islandStudy.doublePick(lastSelection);return}
-        if(pin){fly(...pin,height*.58);$('regions').value='custom'}
+        const target=hit(view(),e.clientX,e.clientY);if(target&&workbench.mode()==='navigate'){fly(...angles(target),height*.58);$('regions').value='custom'}
         return;
     }
     lastSelection=islandStudy.pickContext(e.clientX,e.clientY)||(selectingRegion?'box':null);
-    if(!inspect(e.clientX,e.clientY)&&!lastSelection)lastSelection='inspect';
+    inspect(e.clientX,e.clientY);
 };
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY*(e.deltaMode?15:1),-200,200)*.0017))};
 canvas.onkeydown=e=>{
@@ -124,7 +133,7 @@ canvas.onkeydown=e=>{
     else if(e.key==='-')zoom(1/.75);
     else if(e.key==='Home')goRegion(0);
 };
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){pin=null;showPin()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){workbench.activate('navigate');workbench.dismiss();pin=null;showPin()}});
 function stars(){
     const c=$('stars'),w=c.width=c.clientWidth,h=c.height=c.clientHeight,ctx=c.getContext('2d');
     let seed=127;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
@@ -146,7 +155,7 @@ function frame(now){
         v.surface=mode==='terrain'?terrainImage:mode==='infrared'?cloudFrames[frameIndex]?.image:null;
         v.detail=regionalDetail(v);
         draw(v,grids[mode],clouds&&mode==='satellite'?clamp(height,0,1):0,+$('opacity').value/100);
-        renderScenarioGlobe(v);syncMarker(v);$('center').textContent=coordinates(lat,lon);$('alt').textContent=Math.round(height*6371).toLocaleString()+' km altitude';
+        renderScenarioGlobe(v);syncMarker(v);workbench.markers(v);$('center').textContent=coordinates(lat,lon);$('alt').textContent=Math.round(height*6371).toLocaleString()+' km altitude';
         dirty=false;wasMoving=moving;lastMinute=Math.floor(Date.now()/60000);
     }
     studioBridge.animate(now);
@@ -164,7 +173,7 @@ async function boot(){
         grids[name]=grid(image.width,image.height,Uint8Array.from({length:rgba.length/4},(_,i)=>rgba[i*4]),classes,name==='climate'?'Beck et al. · 1991–2020':'Global-AI v3.1 · 1970–2000');
     }
     if(assets.detailTiles){
-        const {createAtlas}=await import('./atlas-three.js?v=detail5');
+        const {createAtlas}=await import('./atlas-three.js?v=bench1');
         draw=createAtlas(canvas,images,shader);
     }else draw=createGPU(canvas,images);
     if(draw)draw.hardware=true;

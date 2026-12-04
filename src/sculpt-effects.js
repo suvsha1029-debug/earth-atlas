@@ -22,23 +22,6 @@ function canvasTexture(width, height, paint) {
     return texture;
 }
 
-function cloudStamp() {
-    const random = randomSequence(72);
-    return canvasTexture(192, 96, (ctx) => {
-        for (let i = 0; i < 34; i++) {
-            const x = 29 + random() * 134;
-            const y = 45 + 10 * Math.cos(x * 0.07) + random() * 12;
-            const r = 12 + random() * 15;
-            const gradient = ctx.createRadialGradient(x, y - 3, 0, x, y, r);
-            gradient.addColorStop(0, 'rgba(255,255,255,.56)');
-            gradient.addColorStop(0.48, 'rgba(232,245,251,.32)');
-            gradient.addColorStop(1, 'rgba(209,229,242,0)');
-            ctx.fillStyle = gradient;
-            ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
-        }
-    });
-}
-
 function particles(count, segments, material) {
     const geometry = new THREE.BufferGeometry();
     const positions = new THREE.Float32BufferAttribute(new Float32Array(count * (segments ? 6 : 3)), 3);
@@ -59,141 +42,51 @@ function particles(count, segments, material) {
 export function createWeather(scene) {
     const group = new THREE.Group();
     scene.add(group);
-    const random = randomSequence(83);
-    const cloudMap = cloudStamp();
-    const clouds = Array.from({ length: 21 }, () => {
-        const cloud = new THREE.Sprite(
-            new THREE.SpriteMaterial({
-                map: cloudMap,
-                transparent: true,
-                depthWrite: false,
-                fog: true,
-            }),
-        );
-        group.add(cloud);
-        return {
-            cloud,
-            x: random(),
-            z: random(),
-            speed: 0.016 + random() * 0.011,
-            size: 0.7 + random() * 0.9,
-        };
-    });
-    const drizzle = particles(
-        380,
+    const arrows = particles(
+        256 * 3,
         true,
-        new THREE.LineBasicMaterial({
-            color: 0x94dcff,
-            transparent: true,
-            opacity: 0.79,
-            depthWrite: false,
-        }),
+        new THREE.LineBasicMaterial({ color: 0xf7dd9f, transparent: true, opacity: 0.94, depthWrite: false }),
     );
-    const snowMap = canvasTexture(24, 24, (ctx) => {
-        const glow = ctx.createRadialGradient(12, 12, 1, 12, 12, 11);
-        glow.addColorStop(0, '#fff');
-        glow.addColorStop(0.53, '#fff');
-        glow.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = glow;
-        ctx.fillRect(0, 0, 24, 24);
-    });
-    const snow = particles(
-        380,
-        false,
-        new THREE.PointsMaterial({
-            color: 0xf8fdff,
-            map: snowMap,
-            size: 0.115,
-            transparent: true,
-            depthWrite: false,
-        }),
-    );
-    const breeze = particles(
-        47 * 3,
-        true,
-        new THREE.LineBasicMaterial({
-            color: 0xa0f2df,
-            transparent: true,
-            opacity: 0.51,
-            depthWrite: false,
-        }),
-    );
-    group.add(drizzle.mesh, snow.mesh, breeze.mesh);
-    const drops = Array.from({ length: 380 }, () => ({
-        x: random(),
-        z: random(),
-        phase: random(),
-        threshold: random(),
-        speed: 0.8 + random() * 0.4,
-    }));
+    group.add(arrows.mesh);
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
     function update(time, field) {
-        group.visible = Boolean(field);
+        group.visible = !!field;
         if (!field) return;
         const { width, depth, wind, sample } = field;
-        let rainCount = 0,
-            snowCount = 0,
-            lineCount = 0;
-        for (const [i, d] of drops.entries()) {
-            const x = (wrap(d.x + wind * time * 0.017, 1) - 0.5) * width;
-            const z = (d.z - 0.5) * depth;
-            const cell = sample(x, z);
-            if (i < 47) {
-                const y = (cell?.y ?? 0) + 0.34 + d.phase * 0.65;
-                const length = Math.min(width * 0.08, 0.52) * wind * clamp((cell?.speed ?? 5) / 5, 0.4, 1.8);
-                const sx = x - length;
-                const dz = 0.035 * Math.sin(time * 1.6 + d.z * 30);
-                const pos = breeze.positions;
-                pos.setXYZ(2 * lineCount, sx, y, z + dz);
-                pos.setXYZ(2 * lineCount + 1, x, y + 0.035, z);
-                pos.setXYZ(2 * lineCount + 2, x, y + 0.035, z);
-                pos.setXYZ(2 * lineCount + 3, x - length * 0.24, y + 0.065, z - 0.045);
-                pos.setXYZ(2 * lineCount + 4, x, y + 0.035, z);
-                pos.setXYZ(2 * lineCount + 5, x - length * 0.24, y + 0.04, z + 0.055);
-                lineCount += 3;
+        const divisions = Math.round(clamp(9 * Math.sqrt(field.density || 1), 7, 16));
+        const dx = width / divisions,
+            dz = depth / divisions;
+        let count = 0;
+        for (let r = 0; r < divisions; r++)
+            for (let c = 0; c < divisions; c++) {
+                const drift = motion.matches ? 0 : wind * (wrap(time * 0.16 + r * 0.21, 1) - 0.5) * 0.48;
+                const x = (c + 0.5 + drift - divisions / 2) * dx,
+                    z = (r + 0.5 - divisions / 2) * dz;
+                const cell = sample(x, z);
+                if (!cell) continue;
+                const y = cell.y + 0.065,
+                    len = (wind * dx * 0.72 * cell.speed) / 16;
+                const tip = x + len / 2,
+                    tail = x - len / 2,
+                    head = len * 0.3;
+                for (const [a, b, h, k] of [
+                    [tail, z, tip, z],
+                    [tip - head, z - Math.abs(head) * 0.48, tip, z],
+                    [tip - head, z + Math.abs(head) * 0.48, tip, z],
+                ]) {
+                    arrows.positions.setXYZ(count++, a, y, b);
+                    arrows.positions.setXYZ(count++, h, y, k);
+                }
             }
-            if (!cell || d.threshold > Math.sqrt(clamp(cell.rain, 0, 1))) continue;
-            if (cell.snowFraction === undefined ? cell.temp <= 1 : d.phase < cell.snowFraction) {
-                const fall = wrap(d.phase - time * 0.57 * d.speed, 1);
-                snow.positions.setXYZ(
-                    snowCount++,
-                    x + 0.06 * Math.sin(time * 2 + d.phase * 30),
-                    cell.y + 0.06 + fall * 0.95,
-                    z,
-                );
-            } else {
-                const fall = wrap(d.phase - time * 2.1 * d.speed, 1);
-                const y = cell.y + 0.06 + fall * 1.03;
-                drizzle.positions.setXYZ(2 * rainCount, x, y, z);
-                drizzle.positions.setXYZ(2 * rainCount + 1, x - 0.045 * wind, y + 0.14, z);
-                rainCount++;
-            }
-        }
-        drizzle.finish(rainCount);
-        snow.finish(snowCount);
-        breeze.finish(lineCount);
-        for (const c of clouds) {
-            const x = (wrap(c.x + time * c.speed * wind, 1) - 0.5) * width;
-            const z = (c.z - 0.5) * depth;
-            const cell = sample(x, z);
-            const moisture = clamp(cell?.rain ?? 0.09, 0, 1);
-            const size = Math.min(1.9, width * 0.3) * c.size * (0.6 + 0.52 * Math.sqrt(moisture));
-            c.cloud.scale.set(size, size * 0.5, 1);
-            c.cloud.position.set(x, (cell?.y ?? 0) + 1.22 + c.z * 0.35, z);
-            c.cloud.material.opacity = 0.1 + 0.49 * Math.sqrt(moisture);
-            c.cloud.material.color.setHSL(0.565, 0.09, 1 - 0.22 * moisture);
-        }
+        arrows.finish(count / 2);
     }
     return {
-        update,
         group,
+        update,
         dispose() {
             group.removeFromParent();
-            for (const child of group.children) {
-                if (child.isLineSegments || child.isPoints) child.geometry.dispose();
-                child.material.dispose();
-            }
-            cloudMap.dispose();
-            snowMap.dispose();
+            arrows.mesh.geometry.dispose();
+            arrows.mesh.material.dispose();
         },
     };
 }
@@ -395,7 +288,7 @@ export function createSwapFlight(renderer) {
     return {
         start(a, b, reverse = false) {
             clearPieces();
-            pieces = [countryPiece(a, 0xe7fa9a, earthMap), countryPiece(b, 0xffae75, earthMap)];
+            pieces = [countryPiece(a, 0xe5c890, earthMap), countryPiece(b, 0xffae75, earthMap)];
             routes = [trip(pieces[0], pieces[1]), trip(pieces[1], pieces[0])];
             for (const p of pieces) scene.add(p.water, p.group);
             back = reverse;

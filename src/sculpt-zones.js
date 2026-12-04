@@ -1,4 +1,4 @@
-import { climate, limit } from './sculpt-model.js?v=detail5';
+import { climate, limit } from './sculpt-model.js?v=bench1';
 
 // Twelve monthly means; precipitation includes the water equivalent of snow.
 export function koppen(t, p) {
@@ -38,7 +38,9 @@ function evap(latitude, m, t, range) {
     return days[m] * 0.0023 * Math.max(t + 17.8, 0) * Math.sqrt(range) * radiation * 0.408;
 }
 export function annualZones(f, terrain, at, dem) {
-    const months = days.map((_, m) => climate(f, terrain, at, m, dem, 8).metrics);
+    const months = days.map(
+        (_, m) => climate(f, terrain, at, m, Array.isArray(dem) ? dem[m] : dem, 8).metrics,
+    );
     const out = { climate: [], aridity: [] },
         t = [],
         p = [],

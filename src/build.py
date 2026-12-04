@@ -37,7 +37,7 @@ html=read('atlas.html').replace('@@snow-dialog@@',read('snow.html')).replace('@@
 assets['terrain']=data_url(root/'terrain.jpg')
 assets['heights']=data_url(root/'heights.png')
 entries['assets']=json.dumps(assets,ensure_ascii=False)
-modules=['vendor/d3-array.js','vendor/d3-contour.js','atlas.js','import.js','weather.js','cartography.js','mesh.js','lab.js','snow-model.js','snow-study.js','island-data.js','shorelines.js','countries.js','island-model.js','seasons.js','contour-map.js','land-surface.js','island-study.js','studio-bridge.js']
+modules=['vendor/d3-array.js','vendor/d3-contour.js','atlas.js','import.js','weather.js','cartography.js','mesh.js','lab.js','snow-model.js','snow-study.js','island-data.js','shorelines.js','countries.js','island-model.js','seasons.js','contour-map.js','land-surface.js','island-study.js','studio-bridge.js','workbench.js']
 def offline_module(name):
     if name.startswith('vendor/'):
         return '/*\n'+read(name.replace('.js','-LICENSE.txt'))+'\n*/\n'+read(name)
@@ -46,7 +46,7 @@ entries['app']='\n'.join(offline_module(name) for name in modules)+'\nboot().cat
 def asset_path(name):
     version=sha256(read(name).encode()).hexdigest()[:10]
     return f'./src/{name}?v={version}'
-styles=['style.css','snow.css','island.css']
+styles=['style.css','snow.css','island.css','workbench.css']
 entries['css']='\n'.join(read(name) for name in styles)
 page=html.replace('<style>@@css@@</style>','\n'.join(f'<link rel="stylesheet" href="{asset_path(name)}">' for name in styles))
 scripts=['render.js',*modules,'pages.js']

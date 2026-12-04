@@ -169,7 +169,7 @@ const islandStudy=(()=>{
     }
     $('move-climate').onclick=loadClimate;
     async function open(){
-        clearPlacement();snowStudy.clearPlacement();endSelection();if(!dialog.open)dialog.showModal();
+        clearPlacement(true);snowStudy.clearPlacement();endSelection();if(!dialog.open)dialog.showModal();
         if(site){refresh();return}
         if(loading)return;loading=true;
         try{
@@ -235,7 +235,7 @@ const islandStudy=(()=>{
     };
     $('arrival').ontoggle=()=>{dirty=true;if(!$('arrival').open)stopMonths()};
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMonths()});
-    function clearPlacement(){studioBridge.clear();stopFlight();stopMonths();placed=false;placedPoints=null;$('island-location').hidden=true;document.body.classList.remove('playing-world');dirty=true}
+    function clearPlacement(preserveStudio=false){if(preserveStudio!==true)studioBridge.clear();stopFlight();stopMonths();placed=false;placedPoints=null;$('island-location').hidden=true;document.body.classList.remove('playing-world');dirty=true}
     function landingZoom(){return clamp(site.span/3200+Math.max(0,...scenario.heights)*8/6371000,.012,1.6)}
     function arrived(){
         $('arrival').hidden=false;$('arrival').open=true;renderSeason();
@@ -276,9 +276,12 @@ const islandStudy=(()=>{
         const skin=pendingBox?prepareCutout(model,pendingBox,patch):patch.skin;
         const tint=cutoutCanvas(skin.texW,skin.texH),ctx=tint.getContext('2d');
         ctx.drawImage(skin.mask,0,0);ctx.globalCompositeOperation='source-in';
-        ctx.fillStyle='#bcf383';ctx.fillRect(0,0,tint.width,tint.height);
+        ctx.fillStyle='#c7ad7270';ctx.fillRect(0,0,tint.width,tint.height);
+        ctx.globalCompositeOperation='source-over';ctx.strokeStyle='#ffe0a1';ctx.lineWidth=4;ctx.stroke(skin.path);
+        const homeTint=cutoutCanvas(skin.texW,skin.texH),homeCtx=homeTint.getContext('2d');
+        homeCtx.strokeStyle='#fff1dd';homeCtx.setLineDash([10,7]);homeCtx.lineWidth=4;homeCtx.stroke(skin.path);
         const axes=model.sourceAxes;
-        preview={skin,origin:model.origin,levels:cutoutLevels(tint),
+        preview={skin,origin:model.origin,levels:cutoutLevels(tint),original:cutoutLevels(homeTint),
             local:patch.source.map(n=>[dot(n,axes.right),dot(n,axes.up),dot(n,axes.n)])};
     }
     function onPiece(x,y){
@@ -293,12 +296,14 @@ const islandStudy=(()=>{
     function paint(v){
         if(pick==='destination'&&preview){
             const {ctx,w,h}=setupSurface(ink),axes=basis(...(drop||preview.origin));
-            preview.points=preview.local.map(([x,y,z])=>{
+            const projectPoints=axes=>preview.local.map(([x,y,z])=>{
                 const n=axes.n.map((a,k)=>a*z+axes.right[k]*x+axes.up[k]*y);
                 const distance=dot(n,v.n),scale=v.f/(v.d-distance);
                 return [v.cx+scale*dot(n,v.right),v.cy-scale*dot(n,v.up),distance,distance*v.d>=1];
             });
-            ctx.save();ctx.globalAlpha=.65;
+            preview.points=projectPoints(axes);
+            if(drop)drawCutout(ctx,w,h,projectPoints(basis(...preview.origin)),preview.skin.W,preview.skin.H,preview.original,true);
+            ctx.save();ctx.globalAlpha=.9;
             drawCutout(ctx,w,h,preview.points,preview.skin.W,preview.skin.H,preview.levels,true);
             ctx.restore();return true;
         }
@@ -309,9 +314,9 @@ const islandStudy=(()=>{
             ctx.save();ctx.beginPath();
             for(let i=0;i<corners.length-1;i++){
                 const [lat,lon]=corners[i],[nextLat,nextLon]=corners[i+1];
-                const segments=Math.max(1,Math.ceil(Math.max(Math.abs(nextLat-lat),Math.abs(nextLon-lon))/2));
+                const segments=Math.max(1,Math.ceil(Math.max(Math.abs(nextLat-lat),Math.abs(wrap(nextLon-lon)))/2));
                 for(let k=0;k<=segments;k++){
-                    const n=basis(lat+(nextLat-lat)*k/segments,lon+(nextLon-lon)*k/segments).n,z=dot(n,v.n);
+                    const n=basis(lat+(nextLat-lat)*k/segments,lon+wrap(nextLon-lon)*k/segments).n,z=dot(n,v.n);
                     if(z*v.d<1){continuous=false;allVisible=false;continue}
                     const scale=v.f/(v.d-z),x=v.cx+scale*dot(n,v.right),y=v.cy-scale*dot(n,v.up);
                     if(continuous)ctx.lineTo(x,y);else ctx.moveTo(x,y);continuous=true;
@@ -437,7 +442,8 @@ const islandStudy=(()=>{
         preview=null;pick=null;first=null;cutEnd=null;$('move-pick').hidden=true;document.body.classList.remove('move-picking');canvas.classList.remove('picking');dirty=true;
     }
     function startPick(mode){
-        dialog.close();endSelection();clearPlacement();setRotate(false);pin=null;showPin();pick=mode;first=null;trace=[];cutEnd=null;
+        workbench.activate("select",false);
+        dialog.close();endSelection();clearPlacement(true);setRotate(false);pin=null;showPin();pick=mode;first=null;trace=[];cutEnd=null;
         preview=null;if(mode==='destination')preparePreview();
         drop=null;$('place-selection').hidden=true;
         $('sculpt-selection').hidden=mode!=='destination';
@@ -500,7 +506,7 @@ const islandStudy=(()=>{
                 if(!confirmed){
                     drop=point;pin=point;showPin();dirty=true;
                     $('place-selection').hidden=false;
-                    $('move-tip').textContent='One-way move to '+coordinates(...point)+' · Source becomes water.';
+                    $('move-tip').textContent='Valid destination · '+coordinates(...point)+' · Dashed source becomes water.';
                     return true;
                 }
                 const selectedId=selected.id,ridgeId=ridge.id,fresh=!!pendingBox;
@@ -576,7 +582,7 @@ const islandStudy=(()=>{
     $('game-start').onclick=open;
     $('atlas-tools').onclick=()=>{
         const visible=$('atlas-tools-panel').hidden;
-        $('atlas-tools-panel').hidden=!visible;$('atlas-tools').setAttribute('aria-expanded',visible);
+        $('bench-body').hidden=false;$('collapse-tools').setAttribute('aria-expanded',true);$('atlas-tools-panel').hidden=!visible;$('atlas-tools').setAttribute('aria-expanded',visible);
         document.body.classList.toggle('atlas-menu',visible);
     };
     const shelfKey='earth-atlas.worlds.v1';

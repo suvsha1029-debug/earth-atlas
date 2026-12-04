@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import { dressSurface } from './surface-detail.js?v=detail5';
-import { limit } from './sculpt-model.js?v=detail5';
+import { dressSurface } from './surface-detail.js?v=bench1';
+import { limit } from './sculpt-model.js?v=bench1';
 
 export const reliefFactor = (f) => Math.min(1, 0.035 / ((f.region.tall * Math.PI) / 180 / f.depth));
 const green = new T.Color('#69a858'),
@@ -65,6 +65,8 @@ export function makeTerrain(f, alpha) {
     );
     const detail = new T.Float32BufferAttribute(new Float32Array(colors.count * 3), 3);
     geom.setAttribute('surfaceState', detail);
+    const precipitation = new T.Float32BufferAttribute(new Float32Array(colors.count), 1);
+    geom.setAttribute('monthlyRain', precipitation);
     const setDetailLayer = dressSurface(top.material, f);
     top.material.alphaToCoverage = true;
     top.receiveShadow = true;
@@ -161,6 +163,7 @@ export function makeTerrain(f, alpha) {
                     .lerp(snow, limit(wx.metrics.snow[i] / 18))
                     .lerp(water, limit(lake * 2));
             }
+            precipitation.setX(i, wx.metrics.rain[i]);
             colors.setXYZ(i, color.r, color.g, color.b);
             const earthwork = limit(Math.abs(z - f.original.height[i]) / 550);
             const cover = limit(Math.max(lake * 2, tree - f.original.forest[i], wx.metrics.snow[i] / 18));
@@ -193,6 +196,7 @@ export function makeTerrain(f, alpha) {
         positions.needsUpdate = true;
         wall.computeBoundingSphere();
         detail.needsUpdate = true;
+        precipitation.needsUpdate = true;
         colors.needsUpdate = true;
         geom.attributes.position.needsUpdate = true;
         geom.computeVertexNormals();
@@ -220,5 +224,17 @@ export function makeTerrain(f, alpha) {
             if (o.isInstancedMesh) o.dispose();
         });
     }
-    return { group, top, trees, wall, shadow, update, sample, dispose };
+    return {
+        group,
+        top,
+        trees,
+        wall,
+        shadow,
+        update,
+        sample,
+        dispose,
+        setRain: (value) => {
+            top.material.userData.rainOpacity && (top.material.userData.rainOpacity.value = value);
+        },
+    };
 }

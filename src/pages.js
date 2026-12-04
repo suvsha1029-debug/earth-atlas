@@ -19,7 +19,7 @@ async function loadResource(path, format) {
 
 async function startAtlas() {
     const [fragment, climate, aridity] = await Promise.all([
-        loadResource('shader.glsl?v=detail5', 'text'),
+        loadResource('shader.glsl?v=bench1', 'text'),
         loadResource('climate.json', 'json'),
         loadResource('aridity.json', 'json'),
     ]);

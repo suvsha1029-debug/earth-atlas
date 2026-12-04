@@ -11,7 +11,9 @@ const studioBridge = (() => {
         active = 0,
         time = 0,
         last = 0,
-        effects = true;
+        effects = { wind: false, rain: false, opacity: 0.54 };
+    let sequence = 0,
+        calculating = false;
     const nativeNames = {
         satellite: 'Satellite',
         terrain: 'Terrain',
@@ -53,7 +55,7 @@ const studioBridge = (() => {
             frame.title = 'Three-dimensional terrain editor';
             frame.selection = selection;
             frame.publish = publish;
-            frame.src = './terraform.html?v=detail5';
+            frame.src = './terraform.html?v=bench1';
             dialog.replaceChildren(frame);
             key = id;
         }
@@ -71,7 +73,11 @@ const studioBridge = (() => {
     $('clear-studio').onclick = () => clear();
     function clear() {
         native = null;
+        sequence++;
+        calculating = false;
         years.clear();
+        document.body.classList.remove('folded-result');
+        $('show-result').hidden = true;
         $('scenario-tools').hidden = true;
         state = controller = null;
         selected = null;
@@ -79,6 +85,7 @@ const studioBridge = (() => {
         surface.hidden = mark.hidden = true;
         result.hidden = true;
         document.body.classList.remove('studio-result');
+        workbench.refresh();
         dirty = true;
     }
     // Vectorise the already clipped shoreline and selection together, including holes.
@@ -134,14 +141,19 @@ const studioBridge = (() => {
         document.body.classList.remove('atlas-menu');
         $('atlas-tools-panel').hidden = true;
         $('atlas-tools').setAttribute('aria-expanded', 'false');
+        workbench.dismiss();
+        workbench.activate('navigate', false);
+        document.body.classList.remove('folded-result');
+        $('show-result').hidden = true;
         controller = api;
         if (!globe) globe = (draw.atlas || controller).createGlobeLayer(surface, draw.atlas);
         result.hidden = surface.hidden = false;
         document.body.classList.add('studio-result');
-        const current = controller.state();
+        years.clear();
+        effects = { ...frame.contentWindow.studioAtmosphere };
         // A return from the studio carries the actual preview material.
         native = null;
-        state = current;
+        state = null;
         $('scenario-tools').hidden = false;
 
         update({}, true);
@@ -171,11 +183,7 @@ const studioBridge = (() => {
         const f = item.field,
             r = f.region,
             grid = grids[native];
-        if (!years.has(f))
-            years.set(f, {
-                before: controller.annualZones(f, f.original, r.anchor, state.dem),
-                after: controller.annualZones(f, f, item.at, state.dem),
-            });
+
         const cache = years.get(f);
         if (!cache[native]) {
             const original = new Uint8Array(f.land.length),
@@ -247,7 +255,7 @@ const studioBridge = (() => {
             ...state.items.map(({ field: f }) => Math.min(0.019, (f.region.tall * rad) / f.depth) * 3.3),
         );
     }
-    function update(changes = {}, fresh = false) {
+    async function update(changes = {}, fresh = false) {
         if (changes.layer) {
             if (Object.hasOwn(nativeNames, changes.layer)) {
                 selectAtlas(changes.layer);
@@ -259,45 +267,87 @@ const studioBridge = (() => {
         }
         const prev = state?.mode;
         if (native && !categorical() && (changes.mode || prev) === 'delta') changes.layer = 'height';
-        state = controller.state(changes);
-        const { items, layer, month, mode, credit } = state;
-        if (fresh) {
-            active = items.length - 1;
-            selected = null;
-            time = state.time;
-            copy($('result-month'), state.months);
-            copy($('result-layer'), state.layers);
-            const group = document.createElement('optgroup');
-            group.label = 'Atlas layers';
-            for (const [id, label] of Object.entries(nativeNames)) group.append(new Option(label, id));
-            $('result-layer').prepend(group);
-        }
-        if (categorical()) for (const item of items) item.ids = categories(item).ids;
-        const display = native && (mode !== 'delta' || categorical()) ? native : layer;
-        globe.update(items, display, mode);
-        const {
-            field: { region },
-            at,
-        } = items[active];
-        const moved = at.some((a, i) => a !== region.anchor[i]);
-        if (fresh || (moved && (prev === 'before') !== (mode === 'before'))) {
-            const span = Math.max(region.span * Math.cos(region.anchor[0] * rad), region.tall);
-            fly(...(mode === 'before' ? region.anchor : at), clamp(span / 33, 0.003, 1.45));
-        }
-        $('result-month').value = month;
-        $('result-layer').value = native || layer;
-        for (const b of $('result-modes').children) b.setAttribute('aria-pressed', b.dataset.result === mode);
-
-        copy($('result-credit'), credit);
-        const reliefCredit = document.createElement('a');
-        reliefCredit.href = './src/terrain-attribution.md';
-        reliefCredit.textContent = 'Mapzen terrain sources';
-        reliefCredit.target = '_blank';
-        reliefCredit.rel = 'noopener';
-        $('result-credit').append(' ', reliefCredit);
-        $('result-effects').disabled = mode === 'delta';
-        readings();
+        const ticket = ++sequence;
+        calculating = true;
+        $('scenario-status').textContent = 'Updating climate…';
+        result.classList.add('pending');
+        mark.hidden = true;
         dirty = true;
+        workbench.refresh();
+        try {
+            const next = await controller.state(changes);
+            if (ticket !== sequence) return;
+            const { items, layer, month, mode, credit } = next;
+            if (categorical())
+                await Promise.all(
+                    items.map(async (item) => {
+                        const f = item.field;
+                        if (years.has(f)) return;
+                        const [before, after] = await Promise.all([
+                            controller.zones(f, true, f.region.anchor),
+                            controller.zones(f, false, item.at),
+                        ]);
+                        if (ticket === sequence) years.set(f, { before, after });
+                    }),
+                );
+            if (ticket !== sequence) return;
+            state = next;
+            calculating = false;
+            result.classList.remove('pending');
+            $('scenario-status').textContent =
+                (mode === 'delta' ? 'Change' : mode === 'before' ? 'Before' : 'After') +
+                ' · ' +
+                state.months.options[month].text +
+                ' · Ready';
+            syncAtmosphere();
+            if (fresh) {
+                active = items.length - 1;
+                selected = null;
+                time = state.time;
+                copy($('result-month'), state.months);
+                copy($('result-layer'), state.layers);
+                const group = document.createElement('optgroup');
+                group.label = 'Atlas layers';
+                for (const [id, label] of Object.entries(nativeNames)) group.append(new Option(label, id));
+                $('result-layer').prepend(group);
+            }
+            if (categorical()) for (const item of items) item.ids = categories(item).ids;
+            const display = native && (mode !== 'delta' || categorical()) ? native : layer;
+            globe.update(items, display, mode);
+            const {
+                field: { region },
+                at,
+            } = items[active];
+            const moved = at.some((a, i) => a !== region.anchor[i]);
+            if (fresh || (moved && (prev === 'before') !== (mode === 'before'))) {
+                const span = Math.max(region.span * Math.cos(region.anchor[0] * rad), region.tall);
+                fly(...(mode === 'before' ? region.anchor : at), clamp(span / 33, 0.003, 1.45));
+            }
+            $('result-month').value = month;
+            $('result-layer').value = native || layer;
+            for (const b of $('result-modes').children)
+                b.setAttribute('aria-pressed', b.dataset.result === mode);
+
+            copy($('result-credit'), credit);
+            const reliefCredit = document.createElement('a');
+            reliefCredit.href = './src/terrain-attribution.md';
+            reliefCredit.textContent = 'Mapzen terrain sources';
+            reliefCredit.target = '_blank';
+            reliefCredit.rel = 'noopener';
+            $('result-credit').append(' ', reliefCredit);
+
+            readings();
+            dirty = true;
+            workbench.refresh();
+        } catch (e) {
+            if (ticket === sequence) {
+                calculating = true;
+                $('scenario-status').textContent = 'Climate unavailable';
+                dirty = true;
+                workbench.refresh();
+            }
+            console.error(e);
+        }
     }
     function readings() {
         const item = state.items[active],
@@ -305,6 +355,9 @@ const studioBridge = (() => {
             region = item.field.region;
         mapKey(item);
         $('result-name').textContent = region.name;
+        $('result-boundary').textContent = item.at.some((a, i) => a !== region.anchor[i])
+            ? 'Solid gold · placed land　 Dashed · former coast'
+            : 'Solid outline · ' + (state.mode === 'before' ? 'original land' : 'applied terrain');
         $('result-other').hidden = state.items.length < 2;
         const at = state.mode === 'before' ? region.anchor : item.at;
         const moved = at.some((v, i) => v !== region.anchor[i]);
@@ -325,9 +378,7 @@ const studioBridge = (() => {
                 native ? native === 'terrain' && key === 'height' : state.layer === key,
             );
             if (key === 'vegetation') row.title = 'Growth potential from warmth, water and planting';
-            row.append(
-                element('span', key === 'vegetation' ? label : label + ' · ' + unit.replace('/mo', '')),
-            );
+            row.append(element('span', key === 'vegetation' ? label : label + ' · ' + unit));
             for (const wx of pair) {
                 const value = selected === null ? wx.means[key] : wx.metrics[key][selected];
                 const number = value > 0 && value < 0.05 ? '<0.1' : value.toFixed(key === 'height' ? 0 : 1);
@@ -352,21 +403,37 @@ const studioBridge = (() => {
     $('result-modes').onclick = (e) => {
         if (e.target.dataset.result) update({ mode: e.target.dataset.result });
     };
-    $('result-effects').onclick = () => {
-        effects = !effects;
-        $('result-effects').setAttribute('aria-pressed', effects);
-        dirty = true;
-    };
+    function syncAtmosphere() {
+        $('wind-toggle').checked = effects.wind;
+        $('rain-toggle').checked = effects.rain;
+        $('rain-opacity').value = effects.opacity * 100;
+        $('rain-legend').hidden = !effects.rain;
+        $('wind-legend').hidden = !effects.wind;
+        for (const id of ['wind-toggle', 'rain-toggle', 'rain-opacity'])
+            $(id).disabled = state?.mode === 'delta';
+    }
+    for (const id of ['wind-toggle', 'rain-toggle', 'rain-opacity'])
+        $(id).oninput = () => {
+            effects = {
+                wind: $('wind-toggle').checked,
+                rain: $('rain-toggle').checked,
+                opacity: +$('rain-opacity').value / 100,
+            };
+            controller?.setAtmosphere(effects);
+            syncAtmosphere();
+            dirty = true;
+        };
     $('result-all').onclick = () => {
         selected = null;
         mark.hidden = true;
         readings();
     };
-    function inspect(x, y) {
-        if (!state || mode === 'infrared') return false;
+    async function inspect(x, y) {
+        if (!state || calculating || mode === 'infrared') return false;
         const hit = globe.pick((2 * x) / canvas.clientWidth - 1, 1 - (2 * y) / canvas.clientHeight);
         if (!hit) return false;
-        if (state.items.indexOf(hit.item) !== active) update({ other: true }, true);
+        if (state.items.indexOf(hit.item) !== active) await update({ other: true }, true);
+        if (calculating || state?.items[active]?.field !== hit.item.field) return false;
         closeTools();
         selected = hit.i;
         pin = null;
@@ -388,13 +455,15 @@ const studioBridge = (() => {
         }
     }
     function paint(v) {
-        if (!state || mode === 'infrared') return false;
-        setupSurface(ink);
+        if (!state || calculating || mode === 'infrared') return false;
+        const { ctx } = setupSurface(ink);
         drawPieces(v);
+        globe.outlines(ctx, v);
         return true;
     }
     let revision = '';
     function animate(now) {
+        if (document.body.classList.contains('move-picking')) return;
         if (state && mode !== 'infrared') {
             const detail = state.items.map((i) => i.field.detailRevision || 0).join(',');
             if (detail !== revision) {
@@ -405,7 +474,9 @@ const studioBridge = (() => {
         if (
             state &&
             mode !== 'infrared' &&
-            effects &&
+            !calculating &&
+            effects.wind &&
+            !reduced &&
             state.mode !== 'delta' &&
             !state.paused &&
             now - last >= 40
@@ -414,5 +485,28 @@ const studioBridge = (() => {
             drawPieces(view());
         }
     }
-    return { show, clear, region, paint, animate, inspect, minimumZoom, selectAtlas, applied: () => !!state };
+    return {
+        show,
+        clear,
+        region,
+        paint,
+        animate,
+        inspect,
+        minimumZoom,
+        selectAtlas,
+        applied: () => !!state,
+        current: () => (calculating ? null : state),
+        pending: () => calculating,
+        attachedHit: (x, y) =>
+            !calculating && globe?.pick((2 * x) / canvas.clientWidth - 1, 1 - (2 * y) / canvas.clientHeight),
+        projectCell: (field, i) => {
+            const k = state?.items.findIndex((item) => item.field === field);
+            return k >= 0 && !calculating ? globe.marker(k, i) : null;
+        },
+        annual: (item) =>
+            Promise.all([
+                controller.zones(item.field, true, item.field.region.anchor),
+                controller.zones(item.field, false, item.at),
+            ]),
+    };
 })();

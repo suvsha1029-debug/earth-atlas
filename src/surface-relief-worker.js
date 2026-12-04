@@ -1,4 +1,4 @@
-import { paintTiles } from './surface-tiles.js?v=detail5';
+import { paintTiles } from './surface-tiles.js?v=bench1';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wrap = (n, m) => ((n % m) + m) % m;

@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import { makeTerrain, terrainLighting } from './sculpt-terrain.js?v=detail5';
-import { createWeather } from './sculpt-effects.js?v=detail5';
+import { makeTerrain, terrainLighting } from './sculpt-terrain.js?v=bench1';
+import { createWeather } from './sculpt-effects.js?v=bench1';
 
 // Work in each piece's east / radial / south frame. Changing the camera frame
 // rigidly moves the footprint while retaining the workshop's local illumination.
@@ -75,13 +75,14 @@ function applyAtlas(top, item, data, original, alpha, atlas, diff) {
             footprint: { value: alpha },
             changes: { value: changed },
             classChange: { value: diff },
+            rainOpacity: { value: 0 },
             bounds: { value: [(r.west + 180) / 360, (90 - r.north) / 180, r.span / 360, r.tall / 180] },
         },
         vertexShader: `precision highp float;
             uniform mat4 modelViewMatrix,projectionMatrix;
-            in vec3 position,growth;in vec2 uv;in vec4 edit;
+            in float monthlyRain;out float rainMM;in vec3 position,growth;in vec2 uv;in vec4 edit;
             out vec2 localUV;out vec4 terrainEdit;out vec3 ecology;
-            void main(){localUV=uv;terrainEdit=edit;ecology=growth;
+            void main(){rainMM=monthlyRain;localUV=uv;terrainEdit=edit;ecology=growth;
                 gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
         fragmentShader: atlas.fragmentShader,
         side: T.DoubleSide,
@@ -139,7 +140,15 @@ function createPiece(item, layer, mode, atlas, sea = false) {
     if (sea) {
         top = new T.Mesh(
             new T.PlaneGeometry(f.width, f.depth, f.cols, f.rows).rotateX(-Math.PI / 2),
-            new T.MeshBasicMaterial({ alphaMap: alpha, alphaTest: 0.49, color: 0x163974 }),
+            new T.ShaderMaterial({
+                uniforms: { mask: { value: alpha } },
+                vertexShader: `varying vec2 tex;varying vec3 normalAt;void main(){tex=uv;normalAt=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+                fragmentShader: `uniform sampler2D mask;varying vec2 tex;varying vec3 normalAt;void main(){
+                if(texture2D(mask,tex).g<.49)discard;
+                float daylight=.5+.5*dot(normalize(normalAt),normalize(vec3(-.45,.7,-.4)));
+                gl_FragColor=vec4(mix(vec3(.029,.095,.15),vec3(.09,.25,.33),daylight),1.);
+                }`,
+            }),
         );
         scene.add(top);
     } else {
@@ -182,22 +191,20 @@ function createPiece(item, layer, mode, atlas, sea = false) {
         camera.fov = (2 * Math.atan(v.h / (2 * v.f))) / rad;
         camera.setViewOffset(v.w, v.h, v.w / 2 - v.cx, v.h / 2 - v.cy, v.w, v.h);
         if (weather) {
-            weather.group.visible = effects && mode !== 'delta';
+            const opacity = effects.rain && mode !== 'delta' ? effects.opacity : 0;
+            terrain.setRain(opacity);
+            if (native) top.material.uniforms.rainOpacity.value = opacity;
+            weather.group.visible = effects.wind && mode !== 'delta';
             if (weather.group.visible) {
                 weather.update(time, {
                     width: f.width,
                     depth: f.depth,
                     wind: data.wind,
+                    density: Math.min(3, Math.max(0.6, (region.tall * 0.025) / (v.d - 1))),
                     sample: terrain.sample,
                 });
                 for (const obj of weather.group.children) {
-                    if (obj.isSprite) {
-                        obj.position.copy(project(obj.position.x, obj.position.y, obj.position.z));
-                        obj.scale.multiplyScalar(Math.min(scale, 0.045));
-                    } else {
-                        bend(obj.geometry, obj.geometry.drawRange.count);
-                        if (obj.isPoints) obj.material.size = 0.095 * Math.min(scale, 0.045);
-                    }
+                    bend(obj.geometry, obj.geometry.drawRange.count);
                 }
             }
         }
@@ -217,6 +224,42 @@ function createPiece(item, layer, mode, atlas, sea = false) {
         }
         return null;
     }
+    // Project the same edited mesh used for picking. Subsample long rings at render time.
+    const outline = f.rings.map((ring) => {
+        const stride = Math.max(1, Math.floor(ring.length / 550));
+        return ring
+            .filter((_, i) => i % stride === 0)
+            .map(([lon, lat]) => {
+                const x = ((lon - region.west) / region.span - 0.5) * f.width,
+                    z = ((region.north - lat) / region.tall - 0.5) * f.depth;
+                return project(x, terrain?.sample(x, z)?.y || 0.12, z).clone();
+            });
+    });
+    function drawOutline(ctx, v) {
+        ctx.save();
+        ctx.beginPath();
+        for (const ring of outline) {
+            let pen = false;
+            for (let k = 0; k <= ring.length; k++) {
+                const p = ring[k % ring.length];
+                if (!p || p.dot(camera.position) < 1) {
+                    pen = false;
+                    continue;
+                }
+                vector.copy(p).project(camera);
+                const x = ((vector.x + 1) * v.w) / 2,
+                    y = ((1 - vector.y) * v.h) / 2;
+                if (pen) ctx.lineTo(x, y);
+                else ctx.moveTo(x, y);
+                pen = true;
+            }
+        }
+        ctx.strokeStyle = sea ? '#efddcd' : original ? '#e3d5c3' : '#eaca82';
+        ctx.lineWidth = sea ? 1.6 : 1.9;
+        ctx.setLineDash(sea ? [5, 4] : []);
+        ctx.stroke();
+        ctx.restore();
+    }
     function marker(i) {
         const p = new T.Vector3().fromBufferAttribute(top.geometry.attributes.position, i);
         if (p.dot(camera.position) < 0.999) return null;
@@ -226,6 +269,7 @@ function createPiece(item, layer, mode, atlas, sea = false) {
         draw,
         pick,
         marker,
+        drawOutline,
         sea,
         dispose() {
             if (terrain) {
@@ -277,6 +321,9 @@ export function createGlobeLayer(canvas, atlas) {
             camera.setViewOffset(v.w, v.h, v.w / 2 - v.cx, v.h / 2 - v.cy, v.w, v.h);
             renderer.render(scene, camera);
             for (const p of pieces) p.draw(renderer, v, time, effects);
+        },
+        outlines(ctx, v) {
+            for (const p of pieces) p.drawOutline(ctx, v);
         },
         marker(active, i) {
             return pieces.filter((p) => !p.sea)[active].marker(i);

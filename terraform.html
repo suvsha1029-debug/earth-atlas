@@ -13,7 +13,7 @@
             rel="icon"
             href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23bce97a' d='m3 28 11-20 7 12 4-8 12 21H6Z'/%3E%3C/svg%3E"
         />
-        <link rel="stylesheet" href="./src/sculpt.css?v=detail5" />
+        <link rel="stylesheet" href="./src/sculpt.css?v=bench1" />
         <script defer src="./src/countries.js?v=soi"></script>
     </head>
     <body>
@@ -44,7 +44,7 @@
                     <div id="location"></div>
                 </div>
                 <div id="flight-title" hidden>
-                    <span class="eyebrow">COUNTRY EXCHANGE</span><strong id="flight-label"></strong>
+                    <span class="eyebrow">COUNTRY EXCHANGE</span><strong id="flight-label"></strong><small id="exchange-valid"></small><div><button id="commit-exchange">Apply exchange</button><button id="cancel-exchange">Cancel</button></div>
                 </div>
                 <div id="loading" role="status">Preparing terrain…</div>
                 <div class="view-options">
@@ -75,6 +75,7 @@
                             value="10"
                             aria-label="Brush size"
                     /></label>
+                    <label class="size">Strength<input id="strength" type="range" min="10" max="100" value="100"></label><output id="brush-reading"></output>
                 </div>
                 <div class="world-foot">
                     <span id="pointer-tip">Drag to raise mountains · Right-drag to orbit</span>
@@ -104,9 +105,10 @@
                 </section>
                 <section class="panel">
                     <div class="panel-top">
-                        <h2>Weather</h2>
+                        <h2>Atmosphere</h2>
                         <select id="month" aria-label="Simulation month"></select>
                     </div>
+                    <div class="studio-atmos"><label><input type="checkbox" id="studio-wind"> Wind</label><label><input type="checkbox" id="studio-rain"> Rainfall</label><label>Opacity <input id="studio-opacity" type="range" min="10" max="85" value="54"></label></div><small class="studio-wind-key">Downwind · length 0–16 m/s</small><small class="studio-rain-key">Liquid rain · 0–240+ mm/month</small><small id="climate-status" role="status"></small>
                     <div class="year">
                         <button id="year" aria-pressed="false" title="Play months">▷ Year</button
                         ><input
@@ -175,6 +177,6 @@
                 ><span id="boundary-credit"></span>GEBCO · NASA · <a href="./src/terrain-attribution.md" target="_blank" rel="noopener">Mapzen terrain sources</a></span
             >
         </footer>
-        <script type="module" src="./src/sculpt.js?v=detail5"></script>
+        <script type="module" src="./src/sculpt.js?v=bench1"></script>
     </body>
 </html>

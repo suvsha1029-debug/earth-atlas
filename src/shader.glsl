@@ -9,6 +9,7 @@ uniform float overlayKind,hasDetail;
 uniform vec2 detailOrigin;
 out vec4 result;
 #ifdef SCENARIO
+in float rainMM;uniform float rainOpacity;
 in vec2 localUV;
 in vec4 terrainEdit;
 in vec3 ecology;
@@ -164,7 +165,8 @@ void main(){
         color=mix(color,thematic,map.a);
     }
 #ifdef SCENARIO
-    result=vec4(color,1.);
+    float wet=clamp(rainMM/240.,0.,1.);
+    result=vec4(mix(color,mix(vec3(.38,.78,.75),vec3(.38,.46,.87),wet),rainOpacity*sqrt(wet)),1.);
 #else
     result=mix(vec4(color,1),halo,smoothstep(1.-.55*aa,1.+.55*aa,radius));
 #endif

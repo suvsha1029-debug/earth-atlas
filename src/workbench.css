@@ -1,0 +1,66 @@
+/* Shared workbench chrome; geographic palettes retain their data meanings. */
+:root{--base:#140d11;--panel:#21171c;--well:#30242a;--rule:#53434b;--gold:#d0b47b;--ivory:#f1ebdd;--dim:#c1b3b8;--paper:var(--ivory);--orange:var(--gold);--blue:#ebcd93;--line:var(--rule);--slab:var(--panel);--pad:18px;color:var(--ivory)}
+body,main{background:var(--base)}main{background:radial-gradient(ellipse at 58% 46%,#231d26,#120d13 72%)}
+main header{height:58px;background:#171015;border-bottom:1px solid var(--rule);padding:8px var(--pad);z-index:4}
+main header .logo{background:var(--gold);color:#20191b;width:30px;height:30px}
+main header b{font-size:20px;letter-spacing:-.6px}
+main header:after{content:"Terrain & climate";margin-left:8px;border-left:1px solid var(--rule);padding-left:14px;color:var(--dim);font:13px "Segoe UI",sans-serif}
+body #play-card,body.studio-result #play-card,body.atlas-menu #play-card{display:block!important;position:absolute;z-index:4;top:72px;left:var(--pad);bottom:auto;transform:none;margin:0;width:216px;max-height:calc(100dvh - 135px);overflow:auto;overscroll-behavior:contain;padding:0;background:var(--panel);border:1px solid var(--rule);border-top:2px solid var(--gold);box-shadow:none}
+.wb-head,.result-title{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#play-card .wb-head,.instrument .wb-head{padding:10px 13px;border-bottom:1px solid var(--rule)}
+#play-card h1{font-size:17px;letter-spacing:-.3px;line-height:1.25;margin:0}
+#play-card button,#studio-result button,.instrument button{font:500 13px/1.25 "Segoe UI",sans-serif;color:var(--ivory);border:0;border-radius:0;box-shadow:none;background:transparent;text-shadow:none;cursor:pointer}
+#play-card button{width:100%;margin:0;justify-content:flex-start;min-height:32px;padding:7px 12px}
+#play-card .wb-head button,.instrument .wb-head button{width:28px;min-height:26px;justify-content:center;padding:2px;font-size:20px}
+#play-card #tool-modes{display:grid;padding:4px 0}
+#tool-modes svg{width:17px;height:17px;stroke-width:1.55;color:var(--dim);margin-right:3px}
+#play-card [aria-pressed=true],#studio-result [aria-pressed=true],#pin-shelf button[aria-pressed=true]{background:#3b3031;color:var(--gold);box-shadow:inset 3px 0 var(--gold)}
+#tool-modes [aria-pressed=true] svg{color:var(--gold)}
+#play-card button:hover,#studio-result button:hover,.instrument button:hover{background:#392c32;color:#f0d59d}
+#tool-hint{display:block;padding:6px 13px 12px;color:var(--dim);line-height:1.45;font-size:12px}
+#tool-options,#pin-options,#pin-shelf:not(:empty){padding:9px 12px;border-top:1px solid var(--rule)}
+#tool-options button,#play-card #game-start,#play-card #sculpt-home{padding-left:7px;border:0!important;background:var(--well)!important;color:var(--ivory)!important;box-shadow:none;min-height:30px;margin-top:4px}
+#play-card label{font-size:12px;color:var(--dim)}
+#play-card select,#studio-result select,.instrument select{position:static;width:100%;appearance:auto;font-size:13px;background:var(--well);border:1px solid var(--rule);border-radius:1px;padding:6px;color:var(--ivory);min-height:32px}
+#play-card #atlas-tools{border-top:1px solid var(--rule);color:var(--gold);font-size:13px}
+#play-card #atlas-tools-panel,#play-card aside{position:static;width:100%;margin:0;border:0;background:var(--panel);box-shadow:none}
+#play-card #atlas-tools-panel{display:grid;grid-template-columns:1fr 1fr;padding:4px;gap:0}
+#atlas-tools-panel button{height:auto;min-width:0}#play-card aside{padding:6px}#play-card aside section{margin:8px 0}
+#play-card #regionBox{display:block;height:auto;padding:0;border:0}#regionBox svg,.layer .preview,.layer-symbol{display:none}
+#play-card #layers{display:block}#play-card .layer small{display:none}#play-card .layer{display:flex}
+body #studio-result,body #pin-inspector{position:absolute;left:auto;right:var(--pad);top:72px;bottom:auto;width:304px;max-width:34vw;max-height:calc(100dvh - 139px);margin:0;overflow:auto;overscroll-behavior:contain;padding:13px;background:var(--panel);color:var(--ivory);border:1px solid var(--rule);border-top:2px solid var(--gold);box-shadow:none;border-radius:1px;font:13px/1.4 "Segoe UI",sans-serif;z-index:4}
+body.folded-result #studio-result,body.inspect-pin #studio-result{display:none}
+#studio-result .result-title{font-size:17px;letter-spacing:-.3px}#studio-result .result-title strong{margin-right:auto}#studio-result #fold-result{font-size:20px}
+#studio-result button,#studio-result select{border-radius:0}#studio-result #result-month{width:77px}#studio-result .result-row{border-bottom:1px solid #43363b}
+#studio-result .result-row :last-child,#studio-result #result-snow{color:var(--gold)}#studio-result #result-snow{background:#312932}
+#studio-result #resume-studio{background:var(--gold);color:var(--base)}#studio-result small{color:var(--dim)}
+#result-modes{border-block:1px solid var(--rule)}#studio-result #result-modes button[aria-pressed=true]{box-shadow:inset 0 -2px var(--gold)}
+.atmosphere{margin:10px 0;padding:6px 0;border:0;border-block:1px solid var(--rule)}.atmosphere legend{font-weight:650;padding-right:8px}.atmosphere>div:first-of-type,.studio-atmos{display:flex;gap:12px}
+input{accent-color:var(--gold)}.rain-ramp,.studio-rain-key:after{content:"";display:block;height:4px;background:linear-gradient(90deg,#3c7977,#649ba9,#5867bf)}
+.pending :is(#result-rows,#result-snow,.map-key,#result-credit){visibility:hidden}
+#scenario-status,#pin-period{color:var(--gold)!important;font-size:12px;font-variant-numeric:tabular-nums}
+#pin-inspector .wb-head{padding:0 0 7px;font-size:16px}#pin-location{white-space:pre-line;padding:10px 0;font:13px/1.55 Consolas,monospace}
+.instrument table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:12px;margin:10px 0}
+.instrument th,.instrument td{padding:6px 2px;border-bottom:1px solid var(--rule);text-align:right}.instrument th:first-child{text-align:left;font-weight:500}
+.instrument td:last-child{color:var(--gold)}.instrument p{color:var(--dim);font-size:12px}.instrument button{padding:6px}.map-pin{position:absolute;transform:translate(-50%,-100%);z-index:2;background:#372b32;color:var(--ivory);border:1px solid var(--ivory);min-width:22px;height:24px;font:700 12px Consolas,monospace;border-radius:50% 50% 50% 2px}
+.map-pin[aria-pressed=true]{background:var(--gold);color:var(--base)}
+#pin-shelf{display:flex;gap:3px;flex-wrap:wrap}#play-card #pin-shelf button{width:auto;min-height:25px;padding:3px 6px;font-size:12px}
+main .glass,main #zoom,main #key,main #point,main #regionBox,main #effects,#move-pick,#island-location,dialog,#island-lab{background-color:var(--panel);border-color:var(--rule);box-shadow:none;border-radius:1px}
+body #zoom,body:not(.atlas-menu) #zoom{top:auto;left:auto;bottom:10px;right:var(--pad);display:flex}#zoom button{width:34px;height:32px}
+body #move-pick{max-height:40dvh;overflow:auto}
+body #key{right:var(--pad);left:auto;top:70px;bottom:auto;max-height:55vh;overflow:auto}
+#earth:focus-visible{outline-offset:-2px}button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid #edd39c;outline-offset:-2px}
+[hidden],body main [hidden],#play-card [hidden],#studio-result [hidden]{display:none!important}
+@media(max-width:940px),(max-height:570px){
+:root{--pad:9px}main header{height:42px}body #play-card,body.studio-result #play-card,body.atlas-menu #play-card{top:50px;width:164px;max-height:calc(100dvh - 100px)}
+body #studio-result,body #pin-inspector{top:50px;width:244px;max-height:calc(100dvh - 100px);padding:9px}}
+@media(max-width:680px){body #studio-result,body #pin-inspector{top:auto;bottom:53px;width:calc(100% - 18px);max-width:none;max-height:32dvh}
+body #play-card,body.studio-result #play-card,body.atlas-menu #play-card{max-height:38dvh;width:159px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+#selection-ink{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+
+#studio-result button[aria-pressed=true]{background:#403238;color:var(--gold)}
+body.move-picking #studio-result,body.move-picking #pin-inspector{display:none}
+#result-boundary{font-size:11px!important}

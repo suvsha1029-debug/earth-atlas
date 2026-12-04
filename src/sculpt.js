@@ -1,17 +1,9 @@
-import { annualZones } from './sculpt-zones.js?v=detail5';
+import { climateJobs } from './climate-jobs.js?v=bench1';
 import * as T from './vendor/three.module.min.js';
-import {
-    makeField,
-    loadElevation,
-    climate,
-    stroke,
-    restore,
-    copyTerrain,
-    limit,
-} from './sculpt-model.js?v=detail5';
-import { createGlobeLayer } from './sculpt-globe.js?v=detail5';
-import { terrainLighting, makeTerrain, scales, difference } from './sculpt-terrain.js?v=detail5';
-import { createWeather, createSwapFlight } from './sculpt-effects.js?v=detail5';
+import { makeField, loadElevation, stroke, restore, copyTerrain, limit } from './sculpt-model.js?v=bench1';
+import { createGlobeLayer } from './sculpt-globe.js?v=bench1';
+import { terrainLighting, makeTerrain, scales, difference } from './sculpt-terrain.js?v=bench1';
+import { createWeather, createSwapFlight } from './sculpt-effects.js?v=bench1';
 const $ = (id) => document.getElementById(id);
 const brushTools = [
     ['raise', 'Raise', 'Raise mountains', 'M2 21 10 6l4 7 3-4 5 12ZM7 12l3-1 3 2'],
@@ -60,9 +52,9 @@ async function start() {
     renderer.setClearColor(0, 0);
     const scene = new T.Scene(),
         camera = new T.OrthographicCamera(-8, 8, 6, -6, 0.1, 95);
-    scene.fog = new T.Fog('#263a34', 30, 47);
+    scene.fog = new T.Fog('#30282d', 30, 47);
     terrainLighting(scene);
-    const floor = new T.GridHelper(74, 74, '#4c6458', '#43594e');
+    const floor = new T.GridHelper(74, 74, '#6b5b54', '#54434b');
     floor.position.y = -0.55;
     floor.material.transparent = true;
     floor.material.opacity = 0.28;
@@ -70,6 +62,12 @@ async function start() {
     const weather = createWeather(scene),
         flight = createSwapFlight(renderer),
         dem = await loadElevation();
+    const calculate = climateJobs(dem);
+    let generation = 0,
+        pending = Promise.resolve(),
+        busy = false;
+    const atmosphere = { wind: false, rain: false, opacity: 0.54 };
+    window.studioAtmosphere = atmosphere;
     const ray = new T.Raycaster(),
         ndc = new T.Vector2(),
         brushGeom = new T.BufferGeometry();
@@ -98,6 +96,7 @@ async function start() {
         speed = 1,
         simTime = 0,
         flightTime = null;
+    let reviewing = false;
     let pointer = null,
         hover = null,
         lastStroke = null,
@@ -117,7 +116,7 @@ async function start() {
         globe.id = 'preview-globe';
         globe.textContent = 'Show on globe';
         globe.title = 'Apply terrain and weather to the globe';
-        function state(changes = {}) {
+        async function state(changes = {}) {
             if (changes.other) {
                 active = 1 - active;
                 enter();
@@ -131,7 +130,8 @@ async function start() {
                 $('view').value = changes.mode;
                 $('view').onchange();
             }
-            if (dirty) updateField();
+            await pending;
+            if (!wx || !baseWx) throw Error('Climate unavailable');
             const mode = division() === 1 ? 'before' : view === 'delta' ? 'delta' : 'after';
             const items = [];
             if (swapped) {
@@ -140,14 +140,16 @@ async function start() {
                 items.push({
                     field: other,
                     at,
-                    base: climate(other, other.original, other.region.anchor, month, dem, hour),
-                    modified: climate(other, other, at, month, dem, hour),
+                    base: await calculate(other, true, other.region.anchor, month, hour),
+                    modified: await calculate(other, false, at, month, hour),
                 });
             }
             items.push({ field: f, at: locationFor(active), base: baseWx, modified: wx });
             return {
                 items,
                 dem,
+                atmosphere: { ...atmosphere },
+                hour,
                 mode,
                 month,
                 layer,
@@ -164,9 +166,14 @@ async function start() {
         }
         let applied = false;
         globe.onclick = () => {
-            if (flightTime !== null || pointer || !wx) return;
+            if (flightTime !== null || pointer) return;
             applied = true;
-            window.frameElement.publish({ state, createGlobeLayer, annualZones });
+            window.frameElement.publish({
+                state,
+                createGlobeLayer,
+                zones: (field, original, at) => calculate(field, original, at, 0, 0, true),
+                setAtmosphere,
+            });
         };
         back.before(globe);
         back.textContent = 'Back to globe';
@@ -187,6 +194,11 @@ async function start() {
             else window.frameElement.parentElement.close();
         };
         document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') e.preventDefault();
+            if (e.key === 'Escape' && reviewing) {
+                $('cancel-exchange').click();
+                return;
+            }
             if (e.key === 'Escape' && !pointer) back.click();
         });
     }
@@ -311,7 +323,7 @@ async function start() {
         $('redo').disabled = !f.future.length;
     }
     function refreshGoal() {
-        if (!challenge) return;
+        if (!challenge || !wx) return;
         const { key, base } = challenge,
             targets = { forest: 0.06, rain: 0.025, habitat: 0.025 },
             gain = wx.stats[key] - base;
@@ -325,6 +337,7 @@ async function start() {
         return pct === 0 ? 'None' : pct < 0.1 ? 'Yes · <0.1%' : 'Yes · ' + pct.toFixed(1) + '%';
     }
     function readings(i = null) {
+        if (!wx || !baseWx || busy) return;
         $('snow-status').textContent = '❄ Snowfall  ' + snowStatus(baseWx, i) + ' → ' + snowStatus(wx, i);
 
         $('scope').textContent = i === null ? 'Region avg' : 'At cursor';
@@ -387,17 +400,58 @@ async function start() {
         if (diff) el.querySelector('strong').textContent += ' · After − Before';
         el.title = descriptions[layer] + (diff ? ' · Modified minus original' : '');
     }
-    function updateField(baseline = false) {
-        wx = climate(f, f, locationFor(active), month, dem, hour);
-
-        if (baseline) {
-            baseWx = climate(f, f.original, f.region.anchor, month, dem, hour);
-            before.update(f.original, baseWx, layer);
-        }
+    function setAtmosphere(values) {
+        Object.assign(atmosphere, values);
+        $('studio-wind').checked = atmosphere.wind;
+        $('studio-rain').checked = atmosphere.rain;
+        $('studio-opacity').value = atmosphere.opacity * 100;
+        run?.setRain(atmosphere.rain ? atmosphere.opacity : 0);
+        before?.setRain(atmosphere.rain ? atmosphere.opacity : 0);
+    }
+    for (const id of ['studio-wind', 'studio-rain', 'studio-opacity'])
+        $(id).oninput = () =>
+            setAtmosphere({
+                wind: $('studio-wind').checked,
+                rain: $('studio-rain').checked,
+                opacity: +$('studio-opacity').value / 100,
+            });
+    function redrawField() {
+        if (!wx || !baseWx) return;
+        before.update(f.original, baseWx, layer);
         run.update(f, wx, layer, view === 'delta' ? baseWx : null);
-        clock.textContent = String(Math.floor(hour)).padStart(2, '0') + (hour % 1 ? ':30' : ':00');
+        setAtmosphere(atmosphere);
+    }
+    function updateField() {
+        const id = ++generation;
+        busy = true;
         dirty = false;
-        updateStats();
+        $('climate-status').textContent = 'Updating climate…';
+        $('climate-status').dataset.state = 'pending';
+        pending = Promise.all([
+            calculate(f, true, f.region.anchor, month, hour),
+            calculate(f, false, locationFor(active), month, hour),
+        ])
+            .then((pair) => {
+                if (id !== generation) return;
+                [baseWx, wx] = pair;
+                busy = false;
+                redrawField();
+                updateStats();
+                if (!$('challenge-panel').hidden && !challenge) chooseChallenge();
+                clock.textContent = String(Math.floor(hour)).padStart(2, '0') + (hour % 1 ? ':30' : ':00');
+                $('climate-status').dataset.state = 'ready';
+                $('climate-status').textContent =
+                    'Ready · ' + $('month').selectedOptions[0].text + ' · revision ' + (f.version || 0);
+            })
+            .catch(() => {
+                if (id === generation) {
+                    busy = false;
+                    wx = baseWx = null;
+                    $('climate-status').textContent = 'Climate unavailable';
+                    $('climate-status').dataset.state = 'unavailable';
+                }
+            });
+        return pending;
     }
     function updateReadout() {
         const current = codes()[active],
@@ -409,7 +463,7 @@ async function start() {
                 : locationFor(active) === selection?.at
                   ? 'Moved terrain · '
                   : 'Home terrain · ') + formatCoord(locationFor(active));
-        $('swap').lastElementChild.textContent = swapped ? 'Swap back' : 'Swap locations';
+        $('swap').lastElementChild.textContent = swapped ? 'Preview swap back' : 'Preview exchange';
         for (const [i, id] of ['piece-a', 'piece-b'].entries()) {
             $(id).textContent = name(codes()[i]);
             $(id).setAttribute('aria-pressed', i === active);
@@ -430,7 +484,8 @@ async function start() {
             return;
         }
         const key = $('goal').value;
-        challenge = { key, base: wx.stats[key], start: copyTerrain(f) };
+        if (!wx) return;
+        challenge = { key, base: wx.stats[key], reference: { ...f, ...copyTerrain(f) } };
         $('goal-tip').textContent = {
             forest: 'Plant 6 more percentage points of forest cover.',
             rain: 'Lift a ridge or add lakes to raise rain potential by 2.5 points.',
@@ -446,6 +501,8 @@ async function start() {
             alpha.dispose();
         }
         f = field(codes()[active]);
+        wx = baseWx = null;
+        challenge = null;
         alpha = new T.CanvasTexture(f.mask);
         alpha.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
         run = makeTerrain(f, alpha);
@@ -458,6 +515,7 @@ async function start() {
         updateReadout();
         syncHistory();
         chooseChallenge();
+        brushSettings();
         $('home-view').click();
         $('loading').hidden = true;
         $('swap').disabled = false;
@@ -486,12 +544,28 @@ async function start() {
     }
     $('swap').onclick = () => {
         flight.start(flightRegion(codeA), flightRegion(codeB), swapped);
+        reviewing = true;
         flightTime = performance.now();
+        $('exchange-valid').textContent =
+            'Valid placement · ' + formatCoord(locationFor(0)) + ' ⇄ ' + formatCoord(locationFor(1));
+        $('commit-exchange').hidden = $('cancel-exchange').hidden = false;
         $('flight-title').hidden = false;
         $('flight-label').textContent = name(codeA) + ' ⇄ ' + name(codeB);
         document.querySelector('aside').inert = true;
         document.querySelector('.brush-dock').inert = true;
         brush.visible = false;
+    };
+    $('commit-exchange').onclick = () => {
+        reviewing = false;
+        flightTime = performance.now();
+        $('commit-exchange').hidden = $('cancel-exchange').hidden = true;
+    };
+    $('cancel-exchange').onclick = () => {
+        reviewing = false;
+        flightTime = null;
+        $('flight-title').hidden = true;
+        document.querySelector('aside').inert = false;
+        document.querySelector('.brush-dock').inert = false;
     };
     $('piece-a').onclick = () => {
         active = 0;
@@ -508,10 +582,16 @@ async function start() {
         updateField(true);
         preview(hover);
         if (challenge) {
-            challenge.base = climate(f, challenge.start, locationFor(active), month, dem, hour).stats[
-                challenge.key
-            ];
-            refreshGoal();
+            const c = challenge,
+                token = generation;
+            calculate(c.reference, false, locationFor(active), month, hour)
+                .then((value) => {
+                    if (challenge === c && generation === token) {
+                        c.base = value.stats[c.key];
+                        refreshGoal();
+                    }
+                })
+                .catch(() => {});
         }
     }
     $('month').onchange = () => setMonth(+$('month').value);
@@ -531,7 +611,7 @@ async function start() {
             return;
         }
         legend();
-        updateField(true);
+        redrawField();
     };
     function mode(use) {
         $('challenge-panel').hidden = !use;
@@ -550,6 +630,7 @@ async function start() {
         if (!from.length) return;
         putHistory(to, copyTerrain(f));
         restore(f, from.pop());
+        f.version = (f.version || 0) + 1;
         updateField();
         syncHistory();
     }
@@ -558,6 +639,7 @@ async function start() {
     $('reset').onclick = () => {
         putHistory(f.history, copyTerrain(f));
         restore(f, f.original);
+        f.version = (f.version || 0) + 1;
         f.future.length = 0;
         updateField();
         syncHistory();
@@ -595,6 +677,7 @@ async function start() {
             $('view').onchange();
         }
         setOrbit(false);
+        brushSettings();
         for (const btn of $('brushes').children) btn.setAttribute('aria-pressed', btn === b);
         $('pointer-tip').textContent = b.title + ' · Drag on the land';
     };
@@ -653,6 +736,7 @@ async function start() {
     const radius = () => +$('size').value * 0.073;
     function preview(p) {
         hover = p;
+        if (!wx || !baseWx) return;
         readings(p ? Math.round(p.v * f.rows) * (f.cols + 1) + Math.round(p.u * f.cols) : null);
         if (p?.original) {
             brush.visible = false;
@@ -696,7 +780,13 @@ async function start() {
         }
         brushGeom.attributes.position.needsUpdate = true;
     }
-    $('size').oninput = () => preview(hover);
+    function brushSettings() {
+        const km = (radius() / f.depth) * f.region.tall * 111.2;
+        $('brush-reading').textContent =
+            brushType + ' · radius ' + km.toFixed(km < 10 ? 1 : 0) + ' km · ' + $('strength').value + '%';
+        preview(hover);
+    }
+    $('size').oninput = $('strength').oninput = brushSettings;
     function paint(p) {
         if (!p) {
             lastStroke = null;
@@ -718,16 +808,22 @@ async function start() {
                     from.u + (p.u - from.u) * t,
                     from.v + (p.v - from.v) * t,
                     radius(),
-                    lastStroke ? 0.62 : 1,
+                    ((lastStroke ? 0.62 : 1) * +$('strength').value) / 100,
                     +$('level').value,
                 ) || strokeChanged;
         }
         lastStroke = p;
         dirty = strokeChanged;
+        if (dirty) {
+            generation++;
+            busy = true;
+            $('climate-status').textContent = 'Terrain preview · release to apply';
+            $('climate-status').dataset.state = 'pending';
+        }
     }
     canvas.oncontextmenu = (e) => e.preventDefault();
     canvas.onpointerdown = (e) => {
-        if (pointer || flightTime !== null || e.button > 2) return;
+        if (!wx || pointer || flightTime !== null || e.button > 2) return;
         const rotate = orbit || e.button !== 0 || e.shiftKey,
             p = rotate ? null : hit(e);
         if (!rotate && (!p || p.original)) return;
@@ -763,7 +859,13 @@ async function start() {
     };
     function endStroke(e) {
         if (!pointer || e.pointerId !== pointer.id) return;
-        if (!pointer.rotate && strokeChanged) {
+        if (!pointer.rotate && strokeChanged && e.type === 'pointercancel') {
+            restore(f, pointer.snapshot);
+            dirty = false;
+            updateField();
+        } else if (!pointer.rotate && strokeChanged) {
+            f.version = (f.version || 0) + 1;
+            updateField();
             putHistory(f.history, pointer.snapshot);
             f.future.length = 0;
             syncHistory();
@@ -771,6 +873,12 @@ async function start() {
         pointer = null;
         lastStroke = null;
     }
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && pointer) {
+            endStroke({ pointerId: pointer.id, type: 'pointercancel' });
+            preview(null);
+        }
+    });
     canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = endStroke;
     canvas.onpointerleave = () => {
         if (!pointer) preview(null);
@@ -805,6 +913,11 @@ async function start() {
         const dt = Math.min(0.12, Math.max(0, (now - last) / 1000));
         last = now;
         if (flightTime !== null) {
+            if (reviewing) {
+                renderer.setScissorTest(false);
+                flight.draw(1, canvas.clientWidth / canvas.clientHeight);
+                return;
+            }
             const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 350 : 3400,
                 p = (now - flightTime) / duration;
             if (p < 1) {
@@ -827,7 +940,12 @@ async function start() {
             }
         }
         const nextHour = (12 + Math.floor(simTime / 1.5) * 0.5) % 24;
-        if (dirty || nextHour !== hour) {
+        if (!wx || !baseWx) return;
+        if (dirty && pointer) {
+            run.update(f, wx, layer, view === 'delta' ? baseWx : null);
+            dirty = false;
+        }
+        if (!pointer && !busy && nextHour !== hour) {
             const advance = nextHour !== hour;
             hour = nextHour;
             updateField(advance);
@@ -842,7 +960,12 @@ async function start() {
             before.group.visible = true;
             run.group.visible = false;
             brush.visible = false;
-            weather.update(simTime, { ...baseWx, width: f.width, depth: f.depth, sample: before.sample });
+            weather.update(
+                simTime,
+                atmosphere.wind && !busy
+                    ? { ...baseWx, width: f.width, depth: f.depth, sample: before.sample, density: zoom }
+                    : null,
+            );
             if (paired()) renderer.setViewport(0, 0, edge, h);
             renderer.setScissor(0, 0, edge, h);
             renderer.render(scene, camera);
@@ -855,9 +978,9 @@ async function start() {
             brush.visible = !!hover && !hover.original && !orbit;
             weather.update(
                 simTime,
-                view === 'delta'
+                view === 'delta' || !atmosphere.wind || busy
                     ? null
-                    : { width: f.width, depth: f.depth, wind: wx.wind, sample: run.sample },
+                    : { width: f.width, depth: f.depth, wind: wx.wind, sample: run.sample, density: zoom },
             );
             renderer.render(scene, camera);
         }
