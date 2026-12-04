@@ -73,7 +73,7 @@ function choose(name){
     if(name==='terrain')loadTerrain();
     if(name==='infrared')fetchClouds();
     renderLegend(name);
-    $('credit').textContent=g?.credit||({terrain:'SRTM15+ v2.7 · GMT',infrared:'Infrared imagery · EUMETSAT',satellite:'Imagery · NASA Blue Marble'})[name];
+    $('credit').textContent=g?.credit||({terrain:'GEBCO 2025 · GMT',infrared:'Infrared imagery · EUMETSAT',satellite:'Imagery · NASA Blue Marble'})[name];
 }
 const pointers=new Map();let start=null,dragged=false,span=0;
 function distance(){const [a,b]=pointers.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
@@ -84,7 +84,7 @@ canvas.onpointermove=e=>{
     if(Math.hypot(e.clientX-start[0],e.clientY-start[1])>3)dragged=true;
     if(dragged){const scale=height/view().f/rad;fly(goal[0]+(e.clientY-old[1])*scale,goal[1]-(e.clientX-old[0])*scale/Math.max(.3,Math.cos(lat*rad)),goal[2]);$('regions').value='custom'}
 };
-function inspect(x,y){const p=hit(view(),x,y);if(p){pin=angles(p);showPin()}return p}
+function inspect(x,y){const p=hit(view(),x,y);if(p){if(selectingRegion){regionCorner(angles(p));return null}pin=angles(p);showPin()}return p}
 canvas.onpointerup=e=>{if(pointers.size===1&&!dragged)inspect(e.clientX,e.clientY);pointers.delete(e.pointerId)};
 canvas.onlostpointercapture=canvas.onpointercancel=e=>pointers.delete(e.pointerId);
 canvas.ondblclick=e=>{if(inspect(e.clientX,e.clientY)){fly(...pin,height*.58);$('regions').value='custom'}};
@@ -119,7 +119,7 @@ function frame(now){
         v.surface=mode==='terrain'?terrainImage:mode==='infrared'?cloudFrames[frameIndex]?.image:null;
         v.detail=regionalDetail(v);
         draw(v,grids[mode],clouds&&mode==='satellite'?clamp(height,0,1):0,+$('opacity').value/100);
-        syncMarker(v);$('center').textContent=coordinates(lat,lon);$('alt').textContent=Math.round(height*6371).toLocaleString()+' km altitude';
+        renderScenarioGlobe(v);syncMarker(v);$('center').textContent=coordinates(lat,lon);$('alt').textContent=Math.round(height*6371).toLocaleString()+' km altitude';
         dirty=false;wasMoving=moving;lastMinute=Math.floor(Date.now()/60000);
     }
     requestAnimationFrame(frame);
@@ -151,7 +151,7 @@ async function boot(){
         }else b.append(pic);
         b.append(caption);b.dataset.mode=name;b.onclick=()=>choose(name);$('layers').append(b);
     }
-    choose('satellite');$('status').hidden=true;requestAnimationFrame(frame);
+    choose('satellite');$('status').hidden=true;$('terrain-lab').disabled=false;restoreSavedScenario();requestAnimationFrame(frame);
 }
 function reportBootError(err){
     $('status').textContent='The Earth imagery could not be displayed. '+err.message;

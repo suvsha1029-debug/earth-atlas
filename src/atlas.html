@@ -25,6 +25,7 @@
 <header>
 <svg class="logo" viewBox="0 0 40 40"><g transform="rotate(-32 20 20)"><circle cx="20" cy="20" r="15"/><ellipse cx="20" cy="20" rx="15" ry="9.5"/><ellipse cx="20" cy="20" rx="15" ry="4"/></g></svg>
 <b>little climate</b><span class="title">Earth Atlas</span>
+<button id="terrain-lab" class="glass" disabled>Terrain lab</button>
 <button id="weather-open" class="glass"><svg><use href="#cloud"/></svg>Weather</button>
 <button id="help" class="glass" aria-label="Data and guide"><svg><use href="#info"/></svg><span>Data & guide</span></button>
 <button id="full" class="glass round" aria-label="Toggle fullscreen" title="Fullscreen"><svg><use href="#expand"/></svg></button>
@@ -36,6 +37,9 @@
 <div id="layers"></div>
 </section>
 </aside>
+<canvas id="scenario-globe" aria-hidden="true"></canvas>
+<div id="pick-region" class="glass" hidden><span id="pick-tip" role="status"></span><button id="cancel-region">Cancel</button></div>
+<button id="scenario-tag" class="glass" hidden>Edit terrain scenario ↗</button>
 <details id="key" class="glass" hidden><summary>Map legend <svg><use href="#down"/></svg></summary><h2 id="key-title"></h2><p id="key-source"></p><div id="legend"></div><label id="opacity-row">Layer opacity <input type="range" id="opacity" min="15" max="100" value="88"><output id="opacity-value">88%</output></label></details>
 <div id="loop" class="glass" hidden><div class="heading">Infrared imagery</div><div id="loop-time" role="status"></div><div class="loop-controls"><button id="play" disabled>Play loop</button><input id="steps" type="range" aria-label="Infrared observation frame" min="0" max="3" value="3" disabled><button id="refresh-loop" aria-label="Refresh infrared imagery">↻</button></div><small id="loop-credit">EUMETSAT · 3-hour composites</small></div>
 <div id="point" hidden class="glass" aria-live="polite"><button id="clear" aria-label="Clear pin"><svg><use href="#x"/></svg></button><div class="heading">Pinned location</div><strong id="coords"></strong><div id="readings"></div><button id="pin-weather">View weather ↗</button></div>
@@ -53,16 +57,27 @@
 </footer>
 <div id="status" role="status">Preparing Earth imagery…</div>
 </main>
+<dialog id="lab"><button class="close" aria-label="Close terrain lab">×</button><div class="heading">Terraforming study</div><h2>Terrain lab</h2>
+<p id="lab-bounds"></p><div class="lab-layout"><div class="lab-stage"><canvas id="model" tabindex="0" aria-label="Rotatable 3D terrain model. Drag to orbit, or use arrow keys."></canvas><div id="model-caption"></div></div>
+<div class="lab-settings"><button id="draw-region">Select a box on the globe</button>
+<div class="lab-field"><label for="landform">Edit shape</label><select id="landform"><option value="ridge">Ridge</option><option value="dome">Dome</option><option value="plain">Broad plateau</option></select></div>
+<div class="lab-field"><label for="uplift">Raise or lower <output id="move-value">0 m</output></label><input id="uplift" type="range" min="-3000" max="3000" step="50" value="0"></div>
+<div class="lab-field"><label for="model-scale">Vertical exaggeration <output id="scale-value">10×</output></label><input id="model-scale" type="range" min="1" max="36" value="10"></div>
+<div class="lab-compare" aria-label="Preview"><button id="baseline">Original</button><button id="edited">Edited</button></div>
+<div id="lab-stats"></div><p id="lab-climate"></p><button id="apply-model" class="apply">Place on globe</button><button id="restore-model">Restore original terrain</button>
+</div></div><small id="lab-note" role="status">Drag the model to orbit. Terrain scenarios are saved in this browser. Climate and weather describe the original geography.</small></dialog>
 <dialog id="weather"><button class="close" aria-label="Close weather">×</button><div class="heading">Local forecast</div><h2 id="wx-place"></h2><p id="wx-status" role="status"></p><div id="wx-now"></div><div id="wx-days"></div><div class="wx-source"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo</a><button id="wx-refresh">Refresh</button></div></dialog>
 <dialog id="guide"><button class="close" aria-label="Close">×</button>
 <h2>Explore Earth</h2><p>Drag to rotate, scroll or pinch to zoom, and click to read a location. Double-click to zoom in. Click the camera coordinates to enter your own. With the globe focused, use the arrow keys, +, −, Enter and Home. Escape clears a pin.</p>
 <p>Region names are shortcuts to overlapping views. The atlas draws no political boundaries and assigns no territory to a country. The globe uses a spherical Earth. Altitude is an approximate camera height.</p>
 <h3>Imagery & light</h3>@@imagery@@
-<h3>Terrain and weather</h3><p>Terrain colours show elevation and depth. Shading reveals ridges and valleys on the spherical surface. The 3-arc-minute overview comes from SRTM15+ v2.7 (Tozer et al., 2019), distributed by GMT. Pin heights are 0.1° cell averages. <a href="https://www.generic-mapping-tools.org/remote-datasets/earth-relief.html">Terrain source</a>.</p>
+<h3>Terrain and weather</h3><p>Terrain colours show elevation and depth. Shading reveals ridges and valleys on the spherical surface. The 3-arc-minute overview comes from GEBCO Compilation Group (2025), GEBCO 2025 Grid, distributed by GMT. Pin heights are 0.1° cell averages. <a href="https://www.gebco.net/data-products-gridded-bathymetry-data/gebco2025-grid">Terrain source</a>.</p>
 <p>The cloud loop plays successive infrared satellite composites. Lighter areas usually indicate colder surfaces or higher cloud tops. Coverage can be sparse near the poles. The frame time is UTC. <a href="https://view.eumetsat.int/">EUMETView</a>.</p>
 <p>Weather requests a model forecast at your pin, or at the camera centre when there is no pin. Daily totals follow the location’s time zone. Snowfall measures newly fallen snow. <a href="https://open-meteo.com/en/docs">Open-Meteo methodology</a>.</p>
 <p>Light, ocean reflections and atmospheric haze are simulated. Day / night approximates the Sun’s position from your device clock. Clouds fade as you approach the surface. Both effects are available in Satellite view.</p>
 <h3>Climate zones</h3>@@climate@@
+<h3>Terrain scenarios &amp; reuse</h3><p>Terrain lab samples the 0.1° elevation overview along a geographic rectangle. The edit tapers to zero at the edges. The vertical scale enlarges the display only. Real-world climate classes, rainfall, snow and wind remain historical or provider-modelled values when you edit a patch.</p>
+<p>Terrain adapted from GEBCO Compilation Group (2025), <a href="https://doi.org/10.5285/37c52e96-24ea-67ce-e063-7086abc05f29">GEBCO 2025 Grid</a>. GEBCO permits adaptation and commercial reuse with credit. Scenario surfaces are user edits. These data are unsuitable for navigation. <a href="https://www.gebco.net/data-products/gridded-bathymetry/terms-of-use">GEBCO terms</a>.</p>
 <h3>Aridity</h3>@@aridity@@
 <p>Readings describe long-term conditions in the selected grid cell. The layers can have different periods and coastlines. Blank areas have no classification. These overviews cannot resolve local conditions or provide a weather forecast.</p>
 <details><summary>Import a Köppen–Geiger grid</summary><p>Use a global, north-up longitude/latitude Beck GeoTIFF (decoder requires internet), or a JSON object with width, height and data in row order from 180° W, 90° N. Use IDs 1–30, with 0 for missing cells. Reload the page to restore the bundled grid.</p><input id="importGrid" type="file" accept=".tif,.tiff,.json"><p id="importMessage" role="status"></p></details>

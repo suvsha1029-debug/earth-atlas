@@ -121,3 +121,34 @@ section{width:min(480px,96%);margin:0}.layer{flex-direction:column;gap:3px;paddi
 #weather{padding:16px}#wx-now strong{font-size:14px}#wx-days table{font-size:11px}
 }
 @media(max-height:620px) and (min-width:600px){aside section{margin:0}.layer{flex-direction:row}.preview,.layer-symbol{width:25px;height:25px}.layer-symbol{font-size:16px}#loop{left:50%;transform:translateX(-50%);top:58px}}
+#terrain-lab{margin-left:auto;border-radius:22px;height:40px;padding:0 17px;color:#d9f8e7;border-color:#83b6a17a;background:#18352f}
+#weather-open{margin-left:0}
+#scenario-globe{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+header,aside,footer,#loop,#zoom,#point,#marker{z-index:2}
+#pick-region,#scenario-tag{position:absolute;z-index:4;left:50%;top:80px;transform:translateX(-50%);border-radius:12px;padding:10px 15px;font-size:12px}
+#pick-region{display:flex;align-items:center;gap:15px;width:max-content;max-width:90vw}#pick-region button{color:var(--blue)}
+#scenario-tag{color:#e3ffe8;top:auto;bottom:95px;background:#16332c}
+#earth.picking{cursor:crosshair}
+#lab{width:min(990px,95vw);max-width:95vw;padding:22px;background:#101c2a}
+#lab h2{margin-top:5px}#lab-bounds{font-size:12px;color:var(--dim);margin:3px 0 15px;font-variant-numeric:tabular-nums}
+.lab-layout{display:grid;grid-template-columns:minmax(0,1fr) 229px;gap:18px}
+.lab-stage{position:relative;display:grid;min-width:0;overflow:hidden;border-radius:12px;background:radial-gradient(ellipse at 45% 30%,#f1efde,#d9decf 65%,#a6b7ae);border:1px solid #e3e9de66}
+#model{display:block;width:100%;height:clamp(290px,53vh,520px);touch-action:none;cursor:grab}
+#model:active{cursor:grabbing}
+#model-caption{position:absolute;bottom:12px;left:14px;background:#f5f6ebdd;color:#3c5048;font-size:11px;padding:4px 9px;border-radius:4px;pointer-events:none}
+.lab-settings{display:flex;flex-direction:column;gap:12px}
+.lab-settings button{padding:8px 10px;border:1px solid var(--edge);border-radius:8px;font-size:12px}
+.lab-settings select{position:static;appearance:auto;padding:7px 6px;border-radius:6px;background:#152437;border:1px solid var(--edge)}
+.lab-field label{display:flex;justify-content:space-between;font-size:12px;color:#c6d4e1;margin-bottom:4px}
+.lab-field input{width:100%}.lab-field output{font-weight:600;color:#e6f3fa}
+.lab-compare{display:flex}.lab-compare button{flex:1}.lab-compare [aria-pressed=true]{background:#29514c;border-color:#8ab8a8}
+#lab-stats,#lab-climate,#lab-note{font-size:12px;margin:0;color:#bdccd4}
+#apply-model{background:#d3ebd8;color:#10291f;font-weight:600}
+#lab-note{display:block;margin-top:13px}
+@media(max-width:800px){
+#terrain-lab{height:36px;padding:0 10px;font-size:12px}
+#pick-region{top:120px}#scenario-tag{bottom:132px}
+#lab{max-height:92dvh;padding:14px}.lab-layout{grid-template-columns:1fr;gap:10px}#model{height:32vh;min-height:155px}
+.lab-settings{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}.lab-settings>*{min-width:0}
+}
+@media(max-width:455px){header b{font-size:15px}.logo{width:25px}header{gap:4px}#weather-open svg{display:none}#full{width:31px}}

@@ -36,9 +36,9 @@ html=read('atlas.html')
 assets['terrain']=data_url(root/'terrain.jpg')
 assets['heights']=data_url(root/'heights.png')
 entries['assets']=json.dumps(assets,ensure_ascii=False)
-entries['app']=read('atlas.js')+read('import.js')+read('weather.js')+read('cartography.js')+'\nboot().catch(reportBootError);'
+entries['app']=read('atlas.js')+read('import.js')+read('weather.js')+read('cartography.js')+read('mesh.js')+read('lab.js')+'\nboot().catch(reportBootError);'
 page=html.replace('<style>@@css@@</style>','<link rel="stylesheet" href="./src/style.css">')
-scripts=['render.js','atlas.js','import.js','weather.js','cartography.js','pages.js']
+scripts=['render.js','atlas.js','import.js','weather.js','cartography.js','mesh.js','lab.js','pages.js']
 page=page[:page.index('<script>')]+'\n'.join(f'<script defer src="./src/{name}"></script>' for name in scripts)+'\n</body></html>\n'
 for key in ['imagery','climate','aridity']:
     page=page.replace(f'@@{key}@@',entries[key])

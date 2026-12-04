@@ -1,4 +1,4 @@
-"""Render shaded SRTM15+ terrain and a point elevation grid (NumPy, Pillow, rasterio)."""
+"""Render shaded GEBCO 2025 terrain and a point elevation grid (NumPy, Pillow, rasterio)."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import gettempdir
@@ -13,15 +13,14 @@ cache.mkdir(exist_ok=True)
 z = np.zeros((3600, 7200), np.int16)
 def tile(pair):
     row, col = pair
-    name = ["N00", "S90"][row] + ["W180", "W090", "E000", "E090"][col] + ".earth_relief_03m_p.jp2"
+    name = ["N00", "S90"][row] + ["W180", "W090", "E000", "E090"][col] + ".earth_gebco_03m_p.jp2"
     path = cache / name
     if not path.exists():
-        response = requests.get("https://oceania.generic-mapping-tools.org/server/earth/earth_relief/earth_relief_03m_p/" + name, timeout=90)
+        response = requests.get("https://oceania.generic-mapping-tools.org/server/earth/earth_gebco/earth_gebco_03m_p/" + name, timeout=90)
         response.raise_for_status()
         path.write_bytes(response.content)
     with rasterio.open(path) as dataset:
-        # GMT's data-server catalog specifies a 0.5 m scale for the packed grid.
-        z[row*1800:(row+1)*1800, col*1800:(col+1)*1800] = np.rint(dataset.read(1)*0.5)
+        z[row*1800:(row+1)*1800, col*1800:(col+1)*1800] = dataset.read(1)
 with ThreadPoolExecutor(4) as pool:
     list(pool.map(tile, [(r,c) for r in range(2) for c in range(4)]))
 assert -12000 < z.min() < -5000 and 5000 < z.max() < 9000

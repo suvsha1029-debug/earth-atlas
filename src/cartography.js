@@ -57,7 +57,7 @@ function ramp(stops,labels){
 function renderLegend(name){
     const g=grids[name],box=$('legend');box.replaceChildren();
     $('key-title').textContent={climate:'Climate classes',aridity:'Moisture balance',terrain:'Physical relief',infrared:'Infrared brightness'}[name]||'';
-    $('key-source').textContent=g?.credit||(name==='terrain'?(terrainImage?'SRTM15+ · Elevation in metres':'Loading shaded relief…'):'Geostationary satellites · 10.8 μm');
+    $('key-source').textContent=g?.credit||(name==='terrain'?(terrainImage?'GEBCO 2025 · Elevation in metres':'Loading shaded relief…'):'Geostationary satellites · 10.8 μm');
     $('opacity-row').hidden=!g;
     if(name==='climate'){
         let group='';

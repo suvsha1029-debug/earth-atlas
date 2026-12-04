@@ -6,7 +6,15 @@ Explore a NASA satellite globe by region. Switch between the Köppen–Geiger cl
 
 **Weather** retrieves modelled current conditions and a three-day local forecast for the pin or camera centre. **Cloud loop** reads EUMETSAT’s WMS time dimension and plays up to four infrared satellite mosaics at three-hour intervals. Each frame shows its UTC time. The browser contacts the providers directly, so new forecasts and images appear between site deployments. These services require internet access. [Open-Meteo forecast API](https://open-meteo.com/en/docs) · [EUMETView](https://view.eumetsat.int/)
 
-**Terrain** displays shaded, elevation-coloured SRTM15+ v2.7 relief. Pin values average the terrain within a 0.1° cell. The hosted satellite view loads a higher-resolution tile around the regional camera centre on WebGL devices. The tiles come from the 21,600 × 10,800 September 2004 NASA Blue Marble image. [GMT relief data](https://www.generic-mapping-tools.org/remote-datasets/earth-relief.html) · [NASA imagery](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/)
+**Terrain** displays shaded, elevation-coloured GEBCO 2025 relief. Pin values average the terrain within a 0.1° cell. The hosted satellite view loads a higher-resolution tile around the regional camera centre on WebGL devices. The tiles come from the 21,600 × 10,800 September 2004 NASA Blue Marble image. [GMT relief data](https://www.gebco.net/data-products-gridded-bathymetry-data/gebco2025-grid) · [NASA imagery](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/)
+
+## Terrain lab
+
+Open **Terrain lab** for a rotatable Himalayan sample, or choose **Select a box on the globe** and pick opposite corners. Change the ridge, dome or plateau height, compare the original and edited geometry, then place the patch back on the globe. The display exaggeration is independent of the edit in metres. The browser stores one scenario locally. **Restore original terrain** removes it.
+
+The editor samples the GEBCO Compilation Group (2025) grid at 0.1°. GEBCO permits copying, adaptation, publication and commercial use with source acknowledgement. All edited terrain is illustrative. Live weather and long-term climate classes describe the real location. [Dataset DOI](https://doi.org/10.5285/37c52e96-24ea-67ce-e063-7086abc05f29) · [GEBCO reuse terms](https://www.gebco.net/data-products/gridded-bathymetry/terms-of-use)
+
+The weather API’s free service is for non-commercial use and prototyping. The aridity dataset also specifies non-commercial use. Each source retains its own terms. [Open-Meteo plans](https://open-meteo.com/en/pricing) · [Global Aridity Index](https://doi.org/10.6084/m9.figshare.7504448)
 
 ## Publishing
 
