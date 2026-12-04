@@ -105,8 +105,42 @@ export function makeField(region, dem) {
                 0.16 + 0.13 * Math.sin(u * 32 + Math.cos(v * 15) * 2) * Math.cos(v * 22) - z / 15000,
             );
         }
+    // The mesh extends one triangle beyond its clipped coastline. Carry adjacent
+    // edits through that invisible margin so coastal cliffs meet the vector edge.
+    const coastalSample = Int32Array.from(land, (_, i) => i);
+    for (let i = 0; i < count; i++) {
+        if (land[i]) continue;
+        const x = i % (cols + 1),
+            y = Math.floor(i / (cols + 1));
+        let nearest = Infinity;
+        for (let r = Math.max(0, y - 2); r <= Math.min(rows, y + 2); r++) {
+            for (let c = Math.max(0, x - 2); c <= Math.min(cols, x + 2); c++) {
+                const k = r * (cols + 1) + c,
+                    d = (r - y) ** 2 + (c - x) ** 2;
+                if (land[k] && d < nearest) {
+                    coastalSample[i] = k;
+                    nearest = d;
+                }
+            }
+        }
+    }
     const original = { height: height.slice(), forest: forest.slice(), lake: lake.slice() };
-    return { region, mask, rings, width, depth, cols, rows, height, forest, lake, land, inside, original };
+    return {
+        region,
+        mask,
+        rings,
+        width,
+        depth,
+        cols,
+        rows,
+        height,
+        forest,
+        lake,
+        land,
+        inside,
+        original,
+        coastalSample,
+    };
 }
 export function climate(field, terrain, at, month, dem, hour = 12) {
     const { cols, rows, land, region } = field,

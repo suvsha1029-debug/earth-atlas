@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import { createGlobeLayer } from './sculpt-globe.js?v=atlas4';
+import { createGlobeLayer } from './sculpt-globe.js?v=detail5';
 
 // Keep NASA imagery, the analytical sphere projection and the scenario mesh
 // in the same colour pipeline and WebGL context.
@@ -32,6 +32,7 @@ export function createAtlas(canvas, images, source) {
         uniforms[key].value?.dispose();
         const map = new T.Texture(image);
         map.flipY = false;
+        map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
         map.needsUpdate = true;
         if (key !== 'detailMap') map.wrapS = T.RepeatWrapping;
         uniforms[key].value = map;

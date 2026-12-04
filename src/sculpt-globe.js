@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import { makeTerrain, terrainLighting } from './sculpt-terrain.js?v=atlas4';
-import { createWeather } from './sculpt-effects.js?v=atlas4';
+import { makeTerrain, terrainLighting } from './sculpt-terrain.js?v=detail5';
+import { createWeather } from './sculpt-effects.js?v=detail5';
 
 // Work in each piece's east / radial / south frame. Changing the camera frame
 // rigidly moves the footprint while retaining the workshop's local illumination.
@@ -18,8 +18,8 @@ function axes([a, b]) {
 }
 // Give the analytical atlas shader the same source coordinates and edited
 // height samples as the mesh. Untouched land keeps the atlas texture.
-function applyAtlas(top, item, data, original, alpha, atlas, diff, local) {
-    const { field: f, base, at } = item,
+function applyAtlas(top, item, data, original, alpha, atlas, diff) {
+    const { field: f, base } = item,
         { region: r, cols, rows } = f;
     const terrain = original ? f.original : f;
     const edit = new Float32Array(f.land.length * 4),
@@ -67,29 +67,45 @@ function applyAtlas(top, item, data, original, alpha, atlas, diff, local) {
     top.material.dispose();
     top.material = new T.RawShaderMaterial({
         glslVersion: T.GLSL3,
-        defines: local ? { SCENARIO: 1, LOCAL_DATA: 1 } : { SCENARIO: 1 },
+        defines: { SCENARIO: 1 },
         uniforms: {
             ...atlas.uniforms,
+            sourcePhoto: { value: null },
+            hasSourcePhoto: { value: 0 },
             footprint: { value: alpha },
             changes: { value: changed },
-            shifted: { value: !original && at.some((a, k) => a !== r.anchor[k]) },
             classChange: { value: diff },
             bounds: { value: [(r.west + 180) / 360, (90 - r.north) / 180, r.span / 360, r.tall / 180] },
         },
         vertexShader: `precision highp float;
             uniform mat4 modelViewMatrix,projectionMatrix;
-            in vec3 position,growth,color;out vec3 tint;in vec2 uv;in vec4 edit;
+            in vec3 position,growth;in vec2 uv;in vec4 edit;
             out vec2 localUV;out vec4 terrainEdit;out vec3 ecology;
-            void main(){tint=color;localUV=uv;terrainEdit=edit;ecology=growth;
+            void main(){localUV=uv;terrainEdit=edit;ecology=growth;
                 gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
         fragmentShader: atlas.fragmentShader,
         side: T.DoubleSide,
     });
-    top.material.addEventListener('dispose', () => changed.dispose());
+    const material = top.material;
+    let active = true;
+    f.surfaceImages.photo
+        .then((c) => {
+            if (!c || !active) return;
+            const map = new T.CanvasTexture(c);
+            map.anisotropy = 8;
+            material.uniforms.sourcePhoto.value = map;
+            material.uniforms.hasSourcePhoto.value = 1;
+            f.detailRevision = (f.detailRevision || 0) + 1;
+        })
+        .catch(() => {});
+    material.addEventListener('dispose', () => {
+        active = false;
+        changed.dispose();
+        material.uniforms.sourcePhoto.value?.dispose();
+    });
 }
 function createPiece(item, layer, mode, atlas, sea = false) {
-    const local = ['temp', 'vegetation'].includes(layer);
-    const native = atlas && (local || ['satellite', 'terrain', 'climate', 'aridity'].includes(layer));
+    const native = atlas && ['satellite', 'terrain', 'climate', 'aridity'].includes(layer);
     const { field: f, at, base, modified } = item;
     const region = f.region,
         original = mode === 'before',
@@ -98,13 +114,12 @@ function createPiece(item, layer, mode, atlas, sea = false) {
         camera = new T.PerspectiveCamera();
     const rotation = axes(sea || original ? region.anchor : at),
         source = axes(region.anchor);
-    const scale = (region.tall * rad) / f.depth,
-        vertical = Math.min(scale, native ? 0.0027 : 0.019);
+    const scale = (region.tall * rad) / f.depth;
     const vector = new T.Vector3();
     function project(x, y, z) {
         const lat = (region.north - (z / f.depth + 0.5) * region.tall) * rad;
         const lon = (region.west + (x / f.width + 0.5) * region.span) * rad;
-        const radius = sea ? 1 : 1 + Math.max(0, y - (native ? 0.12 : 0)) * vertical;
+        const radius = sea ? 1 : 1 + Math.max(0, y - 0.12) * scale;
         return vector
             .set(Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat))
             .applyMatrix4(source)
@@ -135,7 +150,7 @@ function createPiece(item, layer, mode, atlas, sea = false) {
         top = terrain.top;
         terrain.shadow.visible = false;
         if (native) {
-            applyAtlas(top, item, data, original, alpha, atlas, mode === 'delta', local);
+            applyAtlas(top, item, data, original, alpha, atlas, mode === 'delta');
             terrain.group.children.find((o) => o.geometry === terrain.wall).visible = false;
         }
         bend(terrain.wall);
@@ -148,7 +163,7 @@ function createPiece(item, layer, mode, atlas, sea = false) {
             matrix.decompose(obj.position, obj.quaternion, obj.scale);
             obj.position.copy(project(obj.position.x, obj.position.y, obj.position.z));
             obj.quaternion.setFromUnitVectors(up, vector.normalize());
-            obj.scale.multiplyScalar(vertical);
+            obj.scale.multiplyScalar(scale);
             obj.updateMatrix();
             terrain.trees.setMatrixAt(i, obj.matrix);
         }
@@ -226,7 +241,7 @@ function createPiece(item, layer, mode, atlas, sea = false) {
 }
 export function createGlobeLayer(canvas, atlas) {
     const renderer = atlas?.renderer || new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
-    if (!atlas) renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
+    if (!atlas) renderer.setPixelRatio(Math.min(devicePixelRatio, 2.5));
     renderer.autoClear = false;
     // Depth only: the atlas draws the imagery underneath this transparent layer.
     const globe = new T.Mesh(

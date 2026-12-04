@@ -1,7 +1,8 @@
 import * as T from './vendor/three.module.min.js';
-import { limit } from './sculpt-model.js?v=atlas4';
+import { dressSurface } from './surface-detail.js?v=detail5';
+import { limit } from './sculpt-model.js?v=detail5';
 
-export const relief = (m) => 0.12 + Math.max(0, m) * 0.000235;
+export const reliefFactor = (f) => Math.min(1, 0.035 / ((f.region.tall * Math.PI) / 180 / f.depth));
 const green = new T.Color('#69a858'),
     lush = new T.Color('#156049'),
     sand = new T.Color('#dda55b'),
@@ -29,6 +30,8 @@ export function terrainLighting(scene) {
 export function makeTerrain(f, alpha) {
     const { width, depth, cols, rows, region } = f,
         group = new T.Group();
+    const factor = reliefFactor(f);
+    const relief = (m) => 0.12 + Math.max(0, m) * 0.000235 * factor;
     const shadowCanvas = document.createElement('canvas');
     shadowCanvas.width = shadowCanvas.height = 256;
     const ctx = shadowCanvas.getContext('2d');
@@ -60,6 +63,10 @@ export function makeTerrain(f, alpha) {
             side: T.DoubleSide,
         }),
     );
+    const detail = new T.Float32BufferAttribute(new Float32Array(colors.count * 3), 3);
+    geom.setAttribute('surfaceState', detail);
+    const setDetailLayer = dressSurface(top.material, f);
+    top.material.alphaToCoverage = true;
     top.receiveShadow = true;
     top.castShadow = true;
     group.add(top);
@@ -74,10 +81,13 @@ export function makeTerrain(f, alpha) {
             a = fx - x,
             b = fy - y,
             i = y * (cols + 1) + x;
-        return (
-            (heights[i] * (1 - a) + heights[i + 1] * a) * (1 - b) +
-            (heights[i + cols + 1] * (1 - a) + heights[i + cols + 2] * a) * b
-        );
+        const aHeight = heights[i],
+            bHeight = heights[i + 1],
+            cHeight = heights[i + cols + 1],
+            dHeight = heights[i + cols + 2];
+        // PlaneGeometry splits each rectangle along its northeast/southwest diagonal.
+        if (a + b <= 1) return aHeight + (bHeight - aHeight) * a + (cHeight - aHeight) * b;
+        return dHeight + (cHeight - dHeight) * (1 - a) + (bHeight - dHeight) * (1 - b);
     }
     const edge = [],
         edgeIndices = [],
@@ -116,14 +126,20 @@ export function makeTerrain(f, alpha) {
     const dummy = new T.Object3D(),
         color = new T.Color();
     let terrain, weather;
+    const displayHeight = new Float32Array(f.height.length);
     function update(next, wx, layer, baseline = null) {
         const scale = scales[layer];
         const ramp = scale && (baseline ? difference : scale.slice(5)).map((c) => new T.Color(c));
         terrain = next;
         weather = wx;
+        setDetailLayer(layer);
         let planted = 0;
         for (let i = 0; i < terrain.height.length; i++) {
-            const z = terrain.height[i],
+            const source = f.coastalSample[i];
+            const z = (displayHeight[i] = Math.max(
+                    0,
+                    f.original.height[i] + terrain.height[source] - f.original.height[source],
+                )),
                 rain = wx.rain[i],
                 tree = terrain.forest[i],
                 lake = terrain.lake[i];
@@ -146,6 +162,10 @@ export function makeTerrain(f, alpha) {
                     .lerp(water, limit(lake * 2));
             }
             colors.setXYZ(i, color.r, color.g, color.b);
+            const earthwork = limit(Math.abs(z - f.original.height[i]) / 550);
+            const cover = limit(Math.max(lake * 2, tree - f.original.forest[i], wx.metrics.snow[i] / 18));
+            detail.setXYZ(i, z, (1 - cover) * (1 - earthwork * 0.85), 1 - Math.max(lake, earthwork));
+
             const seed = ((Math.imul(i + 55, 2654435761) >>> 0) % 1000) / 1000;
             if (
                 layer === 'land' &&
@@ -169,9 +189,10 @@ export function makeTerrain(f, alpha) {
         trees.instanceMatrix.needsUpdate = true;
         const positions = wall.attributes.position;
         for (let j = 0; j < edgeUV.length; j += 2)
-            positions.setY(j, relief(sampleHeight(terrain.height, edgeUV[j], edgeUV[j + 1])));
+            positions.setY(j, relief(sampleHeight(displayHeight, edgeUV[j], edgeUV[j + 1])));
         positions.needsUpdate = true;
         wall.computeBoundingSphere();
+        detail.needsUpdate = true;
         colors.needsUpdate = true;
         geom.attributes.position.needsUpdate = true;
         geom.computeVertexNormals();
@@ -184,7 +205,7 @@ export function makeTerrain(f, alpha) {
         if (!f.inside(u, v)) return null;
         const i = lookup(u, v);
         return {
-            y: relief(sampleHeight(terrain.height, u, v)),
+            y: relief(sampleHeight(displayHeight, u, v)),
             temp: weather.temp[i],
             rain: weather.rain[i],
             snowFraction: weather.metrics.snow[i] / (weather.metrics.rain[i] + weather.metrics.snow[i] || 1),

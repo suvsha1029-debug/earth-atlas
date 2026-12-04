@@ -61,7 +61,7 @@ function createGPU(canvas,images){
         }
         if(v.detail && lastDetail!==v.detail){
             gl.activeTexture(gl.TEXTURE5);
-            gl.texImage2D(t,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,v.detail.image);
+            gl.texImage2D(t,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v.detail.image);
             lastDetail=v.detail;
         }
         gl.uniform1f(u.overlayKind,v.surface?1:0);

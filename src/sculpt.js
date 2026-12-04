@@ -1,4 +1,4 @@
-import { annualZones } from './sculpt-zones.js?v=atlas4';
+import { annualZones } from './sculpt-zones.js?v=detail5';
 import * as T from './vendor/three.module.min.js';
 import {
     makeField,
@@ -8,10 +8,10 @@ import {
     restore,
     copyTerrain,
     limit,
-} from './sculpt-model.js?v=atlas4';
-import { createGlobeLayer } from './sculpt-globe.js?v=atlas4';
-import { terrainLighting, makeTerrain, scales, difference } from './sculpt-terrain.js?v=atlas4';
-import { createWeather, createSwapFlight } from './sculpt-effects.js?v=atlas4';
+} from './sculpt-model.js?v=detail5';
+import { createGlobeLayer } from './sculpt-globe.js?v=detail5';
+import { terrainLighting, makeTerrain, scales, difference } from './sculpt-terrain.js?v=detail5';
+import { createWeather, createSwapFlight } from './sculpt-effects.js?v=detail5';
 const $ = (id) => document.getElementById(id);
 const brushTools = [
     ['raise', 'Raise', 'Raise mountains', 'M2 21 10 6l4 7 3-4 5 12ZM7 12l3-1 3 2'],
@@ -56,7 +56,7 @@ async function start() {
             alpha: true,
             powerPreference: 'high-performance',
         });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2.5));
     renderer.setClearColor(0, 0);
     const scene = new T.Scene(),
         camera = new T.OrthographicCamera(-8, 8, 6, -6, 0.1, 95);

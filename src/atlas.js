@@ -164,7 +164,7 @@ async function boot(){
         grids[name]=grid(image.width,image.height,Uint8Array.from({length:rgba.length/4},(_,i)=>rgba[i*4]),classes,name==='climate'?'Beck et al. · 1991–2020':'Global-AI v3.1 · 1970–2000');
     }
     if(assets.detailTiles){
-        const {createAtlas}=await import('./atlas-three.js?v=atlas4');
+        const {createAtlas}=await import('./atlas-three.js?v=detail5');
         draw=createAtlas(canvas,images,shader);
     }else draw=createGPU(canvas,images);
     if(draw)draw.hardware=true;

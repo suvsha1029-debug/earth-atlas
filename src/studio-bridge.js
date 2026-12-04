@@ -53,7 +53,7 @@ const studioBridge = (() => {
             frame.title = 'Three-dimensional terrain editor';
             frame.selection = selection;
             frame.publish = publish;
-            frame.src = './terraform.html?v=atlas4';
+            frame.src = './terraform.html?v=detail5';
             dialog.replaceChildren(frame);
             key = id;
         }
@@ -127,8 +127,6 @@ const studioBridge = (() => {
         dialog.close();
         islandStudy.endPick();
         endSelection();
-        const previous = native,
-            previousLayer = state?.layer;
         choose('satellite');
         pin = null;
         showPin();
@@ -141,17 +139,11 @@ const studioBridge = (() => {
         result.hidden = surface.hidden = false;
         document.body.classList.add('studio-result');
         const current = controller.state();
-        native =
-            previous && previousLayer === current.layer
-                ? previous
-                : current.layer === 'land'
-                  ? 'satellite'
-                  : current.layer === 'height'
-                    ? 'terrain'
-                    : null;
+        // A return from the studio carries the actual preview material.
+        native = null;
         state = current;
         $('scenario-tools').hidden = false;
-        if (native) choose(native, true);
+
         update({}, true);
     }
     function closeTools() {
@@ -297,6 +289,12 @@ const studioBridge = (() => {
         for (const b of $('result-modes').children) b.setAttribute('aria-pressed', b.dataset.result === mode);
 
         copy($('result-credit'), credit);
+        const reliefCredit = document.createElement('a');
+        reliefCredit.href = './src/terrain-attribution.md';
+        reliefCredit.textContent = 'Mapzen terrain sources';
+        reliefCredit.target = '_blank';
+        reliefCredit.rel = 'noopener';
+        $('result-credit').append(' ', reliefCredit);
         $('result-effects').disabled = mode === 'delta';
         readings();
         dirty = true;
@@ -395,7 +393,15 @@ const studioBridge = (() => {
         drawPieces(v);
         return true;
     }
+    let revision = '';
     function animate(now) {
+        if (state && mode !== 'infrared') {
+            const detail = state.items.map((i) => i.field.detailRevision || 0).join(',');
+            if (detail !== revision) {
+                revision = detail;
+                dirty = true;
+            }
+        }
         if (
             state &&
             mode !== 'infrared' &&

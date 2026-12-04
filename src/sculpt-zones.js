@@ -1,4 +1,4 @@
-import { climate, limit } from './sculpt-model.js?v=atlas4';
+import { climate, limit } from './sculpt-model.js?v=detail5';
 
 // Twelve monthly means; precipitation includes the water equivalent of snow.
 export function koppen(t, p) {

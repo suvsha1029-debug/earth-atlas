@@ -1,4 +1,4 @@
-let terrainImage,terrainLoad,heights,heightLoad,detailRequest='';
+let terrainImage,terrainLoad,heights,heightLoad;
 const detailCache=new Map();
 async function imageAt(url) {
     const image=new Image();
@@ -29,18 +29,57 @@ function showHeight(){
         .catch(()=>{}).finally(()=>heightLoad=null);
     heightLoad.then(update);
 }
+// Load a two-by-two sheet so panning across a 30° tile edge keeps both
+// sides at the same resolution. Longitudes wrap across the antimeridian.
+function encodeRegionalCoast(ctx,west,north,size){
+    const path=new Path2D(),pixels=size/60;
+    path.rect(0,0,size,size);
+    for(let x=west;x<west+60;x+=10){
+        const column=wrap(x);
+        for(let y=north-60;y<north;y+=10){
+            for(const ring of shorelines.tiles[column+','+y]||[]){
+                let a=0,b=0;
+                for(let i=0;i<ring.length;i+=2){
+                    a+=ring[i];b+=ring[i+1];
+                    const u=(a/1000+x-column-west)*pixels,v=(north-b/1000)*pixels;
+                    if(i===0)path.moveTo(u,v);else path.lineTo(u,v);
+                }
+                path.closePath();
+            }
+        }
+    }
+    // Store vector sea coverage in alpha while retaining RGB imagery on land and water.
+    ctx.save();ctx.globalCompositeOperation='destination-out';ctx.globalAlpha=.5;
+    ctx.fill(path,'evenodd');ctx.restore();
+}
+let sheet=null,loadingSheet='',retryAfter=0;
 function regionalDetail(v){
     if(!assets.detailTiles||height>.85||mode!=='satellite'||!draw?.hardware)return null;
-    const x=clamp(Math.floor((wrap(lon)+180)/30),0,11),y=clamp(Math.floor((90-lat)/30),0,5),key=x+'-'+y;
-    if(detailCache.has(key))return detailCache.get(key);
-    if(!v.moving&&detailRequest!==key){
-        detailRequest=key;
-        imageAt('./src/detail/'+key+'.jpg').then(image=>{
-            if(detailCache.size>=5)detailCache.delete(detailCache.keys().next().value);
-            detailCache.set(key,{image,origin:[x/12,y/6]});dirty=true;
-        }).catch(()=>{}).finally(()=>{if(detailRequest===key)detailRequest=''});
+    const x=Math.floor((wrap(lon)+180)/30-.5),y=clamp(Math.floor((90-lat)/30-.5),0,4);
+    const key=x+','+y;
+    if(sheet?.key===key)return sheet;
+    if(!v.moving&&loadingSheet!==key&&performance.now()>retryAfter){
+        loadingSheet=key;
+        const jobs=[];
+        for(let row=0;row<2;row++)for(let col=0;col<2;col++){
+            const tile=((x+col+12)%12)+'-'+(y+row);
+            if(!detailCache.has(tile)){
+                const fetchTile=imageAt('./src/detail/'+tile+'.jpg').catch(e=>{detailCache.delete(tile);throw e});
+                detailCache.set(tile,fetchTile);
+            }
+            jobs.push(detailCache.get(tile));
+        }
+        Promise.all(jobs).then(images=>{
+            if(loadingSheet!==key)return;
+            const c=document.createElement('canvas');c.width=c.height=images[0].width*2;
+            const ctx=c.getContext('2d');
+            images.forEach((img,i)=>ctx.drawImage(img,i%2*img.width,(i>>1)*img.height));
+            encodeRegionalCoast(ctx,x*30-180,90-y*30,c.width);
+            sheet={key,image:c,origin:[x/12,y/6]};dirty=true;
+            while(detailCache.size>8)detailCache.delete(detailCache.keys().next().value);
+        }).catch(()=>{retryAfter=performance.now()+5000}).finally(()=>{if(loadingSheet===key)loadingSheet=''});
     }
-    return null;
+    return sheet;
 }
 function legendRow(color,code,description){
     const line=element('div','','legend-entry');
