@@ -222,12 +222,15 @@ const regionTools = (() => {
         return true;
     }
     function onPath(x, y, edge = false) {
-        if (!footprint) return false;
+        if (!edge && !footprint) return false;
         ctx.save();
         ctx.resetTransform();
         ctx.lineWidth = 12;
+        // Only committed edges can cancel a trace. The rubber-band preview
+        // always ends at the pointer and must not intercept double-click to finish.
         const yes = edge
-            ? ctx.isPointInStroke(footprint, x, y)
+            ? points.length > 1 &&
+              ctx.isPointInStroke(pathFor(view(), [points.map((p) => basis(...p).n)]), x, y)
             : ctx.isPointInPath(footprint, x, y, 'evenodd');
         ctx.restore();
         return yes;
