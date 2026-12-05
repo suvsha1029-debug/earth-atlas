@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import { makeTerrain, terrainLighting } from './sculpt-terrain.js?v=bench1';
+import { makeTerrain, terrainLighting } from './sculpt-terrain.js?v=pick1';
 import { createWeather } from './sculpt-effects.js?v=bench1';
 
 // Work in each piece's east / radial / south frame. Changing the camera frame
@@ -214,7 +214,7 @@ function createPiece(item, layer, mode, atlas, sea = false) {
         if (sea) return null;
         const ray = new T.Raycaster();
         ray.setFromCamera(new T.Vector2(x, y), camera);
-        for (const hit of ray.intersectObject(top)) {
+        for (const hit of terrain.pick(ray)) {
             if (hit.point.dot(camera.position) < 0.999) continue;
             const u = hit.uv.x,
                 v = 1 - hit.uv.y;

@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import { dressSurface } from './surface-detail.js?v=bench1';
+import { terrainPicker } from './terrain-picker.js';
 import { limit } from './sculpt-model.js?v=bench1';
 
 export const reliefFactor = (f) => Math.min(1, 0.035 / ((f.region.tall * Math.PI) / 180 / f.depth));
@@ -231,6 +232,7 @@ export function makeTerrain(f, alpha) {
         wall,
         shadow,
         update,
+        pick: terrainPicker(top, cols, rows),
         sample,
         dispose,
         setRain: (value) => {

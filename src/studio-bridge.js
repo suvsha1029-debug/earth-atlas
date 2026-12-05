@@ -56,7 +56,7 @@ const studioBridge = (() => {
             frame.selection = selection;
             frame.countryCatalog = countries;
             frame.publish = publish;
-            frame.src = './terraform.html?v=cursor1';
+            frame.src = './terraform.html?v=kernel1';
             dialog.replaceChildren(frame);
             key = id;
         }

@@ -1,8 +1,8 @@
-import { climateJobs } from './climate-jobs.js?v=bench1';
+import { climateJobs } from './climate-jobs.js?v=kernel1';
 import * as T from './vendor/three.module.min.js';
-import { makeField, loadElevation, stroke, restore, copyTerrain, limit } from './sculpt-model.js?v=source-heights';
-import { createGlobeLayer } from './sculpt-globe.js?v=bench1';
-import { terrainLighting, makeTerrain, scales, difference } from './sculpt-terrain.js?v=bench1';
+import { makeField, loadElevation, stroke, restore, copyTerrain, limit } from './sculpt-model.js?v=kernel1';
+import { createGlobeLayer } from './sculpt-globe.js?v=pick1';
+import { terrainLighting, makeTerrain, scales, difference } from './sculpt-terrain.js?v=pick1';
 import { createWeather, createSwapFlight } from './sculpt-effects.js?v=bench1';
 // The embedded editor shares the catalog already decoded by the globe.
 const countries={...window.frameElement?.countryCatalog};
@@ -68,6 +68,10 @@ async function start() {
     let generation = 0,
         pending = Promise.resolve(),
         busy = false;
+    let needsRender = true, renderedDetail;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    reducedMotion.addEventListener('change', () => { needsRender = true; });
+    canvas.addEventListener('webglcontextrestored', () => { needsRender = true; });
     const atmosphere = { wind: false, rain: false, opacity: 0.54 };
     window.studioAtmosphere = atmosphere;
     const ray = new T.Raycaster(),
@@ -296,6 +300,7 @@ async function start() {
         return countries[codes()[swapped ? 1 - index : index]].anchor;
     }
     function cameraView() {
+        needsRender = true;
         if (!canvas.clientHeight) return;
         const w = canvas.clientWidth,
             h = canvas.clientHeight,
@@ -404,6 +409,7 @@ async function start() {
         el.title = descriptions[layer] + (diff ? ' · Modified minus original' : '');
     }
     function setAtmosphere(values) {
+        needsRender = true;
         Object.assign(atmosphere, values);
         $('studio-wind').checked = atmosphere.wind;
         $('studio-rain').checked = atmosphere.rain;
@@ -425,6 +431,7 @@ async function start() {
         setAtmosphere(atmosphere);
     }
     function updateField() {
+        needsRender = true;
         const id = ++generation;
         busy = true;
         dirty = false;
@@ -661,6 +668,7 @@ async function start() {
         $('speed').textContent = speed + '× speed';
     };
     function setOrbit(on) {
+        needsRender = true;
         orbit = on;
         $('orbit').setAttribute('aria-pressed', on);
         canvas.style.cursor = on ? 'grab' : 'crosshair';
@@ -733,7 +741,7 @@ async function start() {
         const original = sx < division();
         ndc.set((paired() ? (sx * 2) % 1 : sx) * 2 - 1, 1 - (2 * (e.clientY - rect.top)) / rect.height);
         ray.setFromCamera(ndc, camera);
-        for (const h of ray.intersectObject(original ? before.top : run.top)) {
+        for (const h of (original ? before : run).pick(ray)) {
             const u = h.point.x / f.width + 0.5,
                 v = h.point.z / f.depth + 0.5;
             if (f.inside(u, v)) return { u, v, original };
@@ -742,6 +750,7 @@ async function start() {
     }
     const radius = () => +$('size').value * 0.073;
     function preview(p) {
+        needsRender = true;
         hover = p;
         let i = null;
         if (p) {
@@ -927,12 +936,13 @@ async function start() {
         const dt = Math.min(0.12, Math.max(0, (now - last) / 1000));
         last = now;
         if (flightTime !== null) {
+            needsRender = true;
             if (reviewing) {
                 renderer.setScissorTest(false);
                 flight.draw(1, canvas.clientWidth / canvas.clientHeight);
                 return;
             }
-            const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 350 : 3400,
+            const duration = reducedMotion.matches ? 350 : 3400,
                 p = (now - flightTime) / duration;
             if (p < 1) {
                 renderer.setScissorTest(false);
@@ -956,6 +966,7 @@ async function start() {
         const nextHour = (12 + Math.floor(simTime / 1.5) * 0.5) % 24;
         if (!wx || !baseWx) return;
         if (dirty && pointer) {
+            needsRender = true;
             run.update(f, wx, layer, view === 'delta' ? baseWx : null);
             dirty = false;
         }
@@ -965,6 +976,10 @@ async function start() {
             updateField(advance);
             preview(hover);
         }
+        const movingWind = atmosphere.wind && !paused && !busy && view !== 'delta' && !reducedMotion.matches;
+        if (!needsRender && renderedDetail === f.detailRevision && !movingWind) return;
+        needsRender = false;
+        renderedDetail = f.detailRevision;
         const split = division(),
             w = canvas.clientWidth,
             h = canvas.clientHeight,

@@ -158,7 +158,7 @@ function grid(width,height,data,classes,credit){
 }
 async function boot(){
     const imagery=Promise.all(Object.entries(assets.images).map(async([name,url])=>{const img=new Image();img.src=url;await img.decode();images[name]=img}));
-    const [,rendererModule]=await Promise.all([imagery,assets.detailTiles?import('./atlas-three.js?v=bench1'):null]);
+    const [,rendererModule]=await Promise.all([imagery,assets.detailTiles?import('./atlas-three.js?v=pick1'):null]);
     for(const [name,classes] of Object.entries(assets.classes)){
         const image=images[name],rgba=pixels(image);
         grids[name]=grid(image.width,image.height,Uint8Array.from({length:rgba.length/4},(_,i)=>rgba[i*4]),classes,name==='climate'?'Beck et al. · 1991–2020':'Global-AI v3.1 · 1970–2000');

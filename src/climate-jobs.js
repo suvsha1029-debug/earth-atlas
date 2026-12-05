@@ -1,6 +1,6 @@
-import { oceanFraction } from './sculpt-model.js?v=bench1';
+import { oceanFraction } from './sculpt-model.js?v=kernel1';
 export function climateJobs(dem) {
-    const worker = new Worker(new URL('./climate-worker.js?v=bench1', import.meta.url), { type: 'module' });
+    const worker = new Worker(new URL('./climate-worker.js?v=kernel1', import.meta.url), { type: 'module' });
     const requests = new Map(),
         fields = new WeakMap();
     let serial = 0,

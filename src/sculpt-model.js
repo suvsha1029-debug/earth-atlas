@@ -162,7 +162,7 @@ export function oceanFraction(region, at, month, dem) {
         }
     return marine / 45;
 }
-export function climate(field, terrain, at, month, dem, hour = 12) {
+export function climate(field, terrain, at, month, dem, hour = 12, kernel = null) {
     const { cols, rows, land, region } = field,
         { height, forest, lake } = terrain;
     const [lat, lon] = at,
@@ -170,8 +170,6 @@ export function climate(field, terrain, at, month, dem, hour = 12) {
         summer = Math.cos(((month - 6) * Math.PI) / 6) * Math.sign(lat),
         wind = Math.abs(lat) >= 30 + summer * 4 && Math.abs(lat) < 65 + summer * 3 ? 1 : -1;
     const marine = typeof dem === 'number' ? dem : oceanFraction(region, at, month, dem);
-    const temp = new Float32Array(height.length),
-        rain = new Float32Array(height.length);
     const turn = (lat - region.anchor[0]) * rad,
         season = Math.cos(((month - 6) * Math.PI) / 6) * (16 - 8 * marine);
     const phase = Math.cos(((hour - 14) * Math.PI) / 12);
@@ -179,6 +177,13 @@ export function climate(field, terrain, at, month, dem, hour = 12) {
     const tropical = limit((38 - Math.abs(lat)) / 14);
     const wetSeason = 1 + summer * (0.34 * tropical - 0.21 * (1 - tropical));
     const supply = limit((0.32 + 0.58 * marine) * wetSeason, 0.12, 1);
+    const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month];
+    const longitude = Array.from({ length: cols + 1 }, (_, c) =>
+        Math.cos((region.west + (c / cols) * region.span - region.anchor[1]) * rad),
+    );
+    if (kernel) return kernel(field, terrain, longitude, { wind, turn, season, supply, marine, wetSeason, summer, phase, days });
+    const temp = new Float32Array(height.length),
+        rain = new Float32Array(height.length);
     const metrics = {
         height,
         temp,
@@ -190,10 +195,6 @@ export function climate(field, terrain, at, month, dem, hour = 12) {
         flow: new Float32Array(height.length),
     };
     const means = Object.fromEntries(Object.keys(metrics).map((key) => [key, 0]));
-    const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month];
-    const longitude = Array.from({ length: cols + 1 }, (_, c) =>
-        Math.cos((region.west + (c / cols) * region.span - region.anchor[1]) * rad),
-    );
     let snowArea = 0;
     let totalRain = 0,
         habitat = 0,
