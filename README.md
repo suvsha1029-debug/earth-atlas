@@ -16,6 +16,8 @@ The weather is illustrative. Latitude, month, time of day and a sample of the up
 
 ## Workbench comparisons
 
+Hover over the globe or Terrain Studio to inspect the surface without placing a pin. On modeled land, the cursor compares the same terrain cell at its original and current coordinates, with elevation in metres and simulated air temperature for the selected month and time. Exchanging countries carries their source elevations with them. Outside a scenario, the globe shows the geographic point, its GEBCO elevation and the regional monthly temperature average. Negative geographic elevations over ocean indicate the seafloor.
+
 Navigate drags the camera. Select / exchange picks a source country or opens the trace and box tools. The country exchange preview shows the proposed placement before applying it. The solid gold outline follows committed terrain. A dashed line marks a vacated footprint. Terraform opens the sculpting tools. Each completed stroke is one undo step. Escape during a stroke cancels that stroke.
 
 Place pin supports fixed geographic coordinates and attachments to a modeled terrain cell. For a geographic pin, each column samples the land occupying those coordinates in that scenario. An attached pin compares the same cell at its source and destination, using the same spherical rotation as the mesh. Pins last for the current page session. Outside modeled land, the inspector shows available GEBCO and published classification references. A dash marks an unavailable comparison. Vegetation estimates potential suitability on a 0–100 scale.

@@ -1,6 +1,6 @@
 import { climateJobs } from './climate-jobs.js?v=bench1';
 import * as T from './vendor/three.module.min.js';
-import { makeField, loadElevation, stroke, restore, copyTerrain, limit } from './sculpt-model.js?v=bench1';
+import { makeField, loadElevation, stroke, restore, copyTerrain, limit } from './sculpt-model.js?v=source-heights';
 import { createGlobeLayer } from './sculpt-globe.js?v=bench1';
 import { terrainLighting, makeTerrain, scales, difference } from './sculpt-terrain.js?v=bench1';
 import { createWeather, createSwapFlight } from './sculpt-effects.js?v=bench1';
@@ -265,7 +265,8 @@ async function start() {
                             v = Math.floor(i / (data.cols + 1)) / data.rows;
                         const x = Math.min(w - 1, Math.floor(u * w)),
                             y = Math.min(h - 1, Math.floor(v * h));
-                        data.height[i] = limit(data.height[i] + changes[x + w * y], 0, 8800);
+                        const delta = changes[x + w * y];
+                        if (delta) data.height[i] = limit(data.height[i] + delta, Math.min(0, data.original.height[i]), 8800);
                     }
             }
             data.history = [];
@@ -439,6 +440,7 @@ async function start() {
                 busy = false;
                 redrawField();
                 updateStats();
+                if (hover) preview(hover);
                 if (!$('challenge-panel').hidden && !challenge) chooseChallenge();
                 clock.textContent = String(Math.floor(hour)).padStart(2, '0') + (hour % 1 ? ':30' : ':00');
                 $('climate-status').dataset.state = 'ready';
@@ -515,6 +517,7 @@ async function start() {
         before.group.visible = false;
         brush.visible = false;
         hover = null;
+        surfaceProbe.hide();
         updateField(true);
         updateReadout();
         syncHistory();
@@ -546,6 +549,7 @@ async function start() {
         return { ...g.region, rings: g.rings, mask: g.mask };
     }
     $('swap').onclick = () => {
+        preview(null);
         flight.start(flightRegion(codeA), flightRegion(codeB), swapped);
         reviewing = true;
         flightTime = performance.now();
@@ -739,8 +743,15 @@ async function start() {
     const radius = () => +$('size').value * 0.073;
     function preview(p) {
         hover = p;
+        let i = null;
+        if (p) {
+            i = Math.round(p.v * f.rows) * (f.cols + 1) + Math.round(p.u * f.cols);
+            if (!f.land[i]) i = f.coastalSample[i];
+            surfaceProbe.terrain(f, i, locationFor(active), busy ? null : baseWx, busy ? null : wx,
+                $('month').selectedOptions[0].text + (busy ? ' · updating' : ' · simulated'));
+        } else surfaceProbe.hide();
         if (!wx || !baseWx) return;
-        readings(p ? Math.round(p.v * f.rows) * (f.cols + 1) + Math.round(p.u * f.cols) : null);
+        readings(i);
         if (p?.original) {
             brush.visible = false;
             $('pointer-tip').textContent = 'Original · Sculpt the modified view';
@@ -756,7 +767,6 @@ async function start() {
         const x = (p.u - 0.5) * f.width,
             z = (p.v - 0.5) * f.depth,
             y = run.sample(x, z)?.y || 0.12;
-        const i = Math.round(p.v * f.rows) * (f.cols + 1) + Math.round(p.u * f.cols);
         const change = layer === 'land' ? 0 : wx.metrics[layer][i] - baseWx.metrics[layer][i];
         $('pointer-tip').textContent =
             layer !== 'land'
@@ -775,6 +785,7 @@ async function start() {
                   '% ' +
                   (wx.metrics.snow[i] > 0 ? (wx.metrics.rain[i] > 0 ? 'mixed' : 'snow') : 'rain') +
                   ' potential';
+        if (busy) $('pointer-tip').textContent = Math.round(f.height[i]) + ' m · Updating climate…';
         for (let j = 0; j <= 64; j++) {
             const a = (j * Math.PI) / 32,
                 px = x + radius() * Math.cos(a),
@@ -848,6 +859,7 @@ async function start() {
     canvas.onpointermove = (e) => {
         if (flightTime !== null || (pointer && pointer.id !== e.pointerId)) return;
         if (pointer?.rotate) {
+            if (hover) preview(null);
             yaw -= (e.clientX - pointer.x) * 0.009;
             pitch = limit(pitch + (e.clientY - pointer.y) * 0.007, 0.26, 1.49);
             cameraView();
@@ -855,7 +867,6 @@ async function start() {
             pointer.y = e.clientY;
             return;
         }
-        if (orbit) return;
         const p = hit(e);
         if (pointer) paint(p?.original ? null : p);
         preview(p);

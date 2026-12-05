@@ -38,6 +38,7 @@
                     <span class="eyebrow">TERRAIN WORKSHOP</span>
                     <h1 id="world-name">Loading terrain</h1>
                     <div id="location"></div>
+                    <section id="surface-probe" hidden aria-label="Terrain under cursor"></section>
                 </div>
                 <div id="flight-title" hidden>
                     <span class="eyebrow">COUNTRY EXCHANGE</span><strong id="flight-label"></strong><small id="exchange-valid"></small><div><button id="commit-exchange">Apply exchange</button><button id="cancel-exchange">Cancel</button></div>
@@ -173,6 +174,7 @@
             >
         </footer>
         <script data-startup>@@startup@@</script>
+        <script src="@@probe-script@@"></script>
         <script type="module" src="@@studio-script@@"></script>
     </body>
 </html>

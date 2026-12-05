@@ -1,4 +1,9 @@
 /* Inline in each entry document so the mark can paint before application scripts. */
+#surface-probe{pointer-events:none;width:max-content;max-width:96vw;box-sizing:border-box;margin:8px 0;padding:8px 12px;background:#21171c;color:#f2ece3;border:1px solid #5e4f51;border-left:2px solid #cbae79;font:12px/1.45 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main>#surface-probe{position:absolute;z-index:3;bottom:45px;left:50%;transform:translateX(-50%)}
+#surface-probe strong{color:#e6c797}#surface-probe table{width:100%;border-collapse:collapse;margin-top:3px}
+#surface-probe th{text-align:left;font-weight:400;color:#c7bcb6}#surface-probe td{text-align:right;padding-left:14px}
+#surface-probe tr:first-child{font-size:11px;color:#cbbca7}#surface-probe[hidden],#surface-probe td[hidden]{display:none}
 body{-webkit-user-select:none;user-select:none}
 input:not([type]),input:is([type=text],[type=number],[type=search],[type=url],[type=email]),textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text}
 svg.helix{color:inherit;display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:12;overflow:visible}

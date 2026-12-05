@@ -48,7 +48,7 @@ assets['terrain']=data_url(root/'terrain.jpg')
 assets['heights']=data_url(root/'heights.png')
 assets['pinNormals']='data:application/octet-stream;base64,'+b64encode((root/'pin-normals.bin').read_bytes()).decode()
 entries['assets']=json.dumps(assets,ensure_ascii=False)
-modules=['vendor/d3-array.js','vendor/d3-contour.js','atlas.js','import.js','weather.js','cartography.js','shorelines.js','countries.js','region-tools.js','studio-bridge.js','pin-weather.js','workbench.js']
+modules=['vendor/d3-array.js','vendor/d3-contour.js','surface-probe.js','atlas.js','import.js','weather.js','cartography.js','shorelines.js','countries.js','region-tools.js','studio-bridge.js','pin-weather.js','workbench.js']
 def offline_module(name):
     if name.startswith('vendor/'):
         return '/*\n'+read(name.replace('.js','-LICENSE.txt'))+'\n*/\n'+read(name)
@@ -57,7 +57,7 @@ entries['app']='\n'.join(offline_module(name) for name in modules)+'\nboot().cat
 def asset_path(name):
     version=sha256(read(name).encode()).hexdigest()[:10]
     return f'./src/{name}?v={version}'
-(root.parent/'terraform.html').write_text(brand(read('terraform.html')).replace('@@studio-script@@',asset_path('sculpt.js')),encoding='utf-8')
+(root.parent/'terraform.html').write_text(brand(read('terraform.html')).replace('@@probe-script@@',asset_path('surface-probe.js')).replace('@@studio-script@@',asset_path('sculpt.js')),encoding='utf-8')
 styles=['style.css','atlas-panels.css','workbench.css']
 entries['css']='\n'.join(read(name) for name in styles)
 page=html.replace('<style>@@css@@</style>','\n'.join(f'<link rel="stylesheet" href="{asset_path(name)}">' for name in styles))

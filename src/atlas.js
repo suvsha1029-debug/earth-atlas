@@ -1,12 +1,4 @@
-const $=id=>document.getElementById(id), canvas=$('earth'), rad=Math.PI/180;
-const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),wrap=x=>((x+180)%360+360)%360-180;
-const dot=(a,b)=>a.reduce((sum,x,i)=>sum+x*b[i],0);
-const unit=a=>{const len=Math.hypot(...a);return a.map(x=>x/len)};
-function basis(lat,lon){
-    const a=lat*rad,b=lon*rad,c=Math.cos(a),s=Math.sin(a),x=Math.cos(b),y=Math.sin(b);
-    return {n:[c*x,c*y,s],right:[-y,x,0],up:[-s*x,-s*y,c]};
-}
-function angles(p){return [Math.asin(clamp(p[2],-1,1))/rad,Math.atan2(p[1],p[0])/rad]}
+const $=id=>document.getElementById(id), canvas=$('earth');
 function hit(v,x,y){
     const u=(x-v.cx)/v.f,w=(v.cy-y)/v.f,b=-v.d/Math.sqrt(1+u*u+w*w),disc=b*b+1-v.d*v.d;
     if(disc<0)return null;
@@ -14,7 +6,6 @@ function hit(v,x,y){
     return v.n.map((n,i)=>(v.d-t)*n+t*(u*v.right[i]+w*v.up[i]));
 }
 function indexAt(lat,lon,w,h){return clamp(Math.floor((90-lat)*h/180),0,h-1)*w+Math.floor((wrap(lon)+180)*w/360)%w}
-function coordinates(lat,lon){return Math.abs(lat).toFixed(2)+'° '+(lat<0?'S':'N')+' · '+Math.abs(lon).toFixed(2)+'° '+(lon<0?'W':'E')}
 const regions=[['Whole Earth',18,75,2],['South Asia',24,80,.8],['East Asia',36,112,.94],['North Asia',63,100,1.15],['Central Asia',44,67,.85],['Southeast Asia',8,109,1.05],['West Asia',31,48,.86],['Africa',1,20,1.55],['Europe',54,17,1.06],['North America',42,-101,1.3],['South America',-16,-60,1.4],['Oceania',-23,149,1.35],['Antarctica',-84,20,1.1]];
 regions.forEach((r,i)=>$('regions').add(new Option(r[0],i)));
 $('regions').add(new Option('Custom view','custom'));$('regions').lastChild.disabled=true;
@@ -157,6 +148,7 @@ function frame(now){
         startup.finish();dirty=false;wasMoving=moving;lastMinute=Math.floor(Date.now()/60000);
     }
     studioBridge.animate(now);
+    workbench.probe(now);
     requestAnimationFrame(frame);
 }
 function grid(width,height,data,classes,credit){

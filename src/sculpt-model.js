@@ -98,9 +98,9 @@ export function makeField(region, dem) {
             const i = r * (cols + 1) + c,
                 u = c / cols,
                 v = r / rows,
-                z = Math.max(0, dem(north - v * tall, west + u * span));
-            height[i] = z;
+                z = dem(north - v * tall, west + u * span);
             land[i] = +inside(u, v);
+            height[i] = land[i] ? z : Math.max(0, z);
             forest[i] = limit(
                 0.16 + 0.13 * Math.sin(u * 32 + Math.cos(v * 15) * 2) * Math.cos(v * 22) - z / 15000,
             );
@@ -306,6 +306,7 @@ export function stroke(f, tool, u, v, radius, strength, level = 500) {
             const dist = tool === 'valley' ? Math.hypot(dx * 0.74, dz * 1.55) : Math.hypot(dx, dz);
             const w = Math.pow(Math.max(0, 1 - dist * dist), 2) * strength;
             if (!w) continue;
+            const floor = Math.min(0, f.original.height[i]);
             const z = f.height[i],
                 trees = f.forest[i],
                 water = f.lake[i];
@@ -315,11 +316,11 @@ export function stroke(f, tool, u, v, radius, strength, level = 500) {
             } else if (tool === 'lake') {
                 f.lake[i] = limit(water + 0.6 * w);
                 f.forest[i] = limit(trees - 0.4 * w);
-                f.height[i] = Math.max(0, z - 160 * w);
+                f.height[i] = Math.max(floor, z - 160 * w);
             } else {
                 const change = { raise: 430, lower: -360, valley: -730 }[tool];
                 f.height[i] =
-                    tool === 'level' ? z + (level - z) * limit(w * 2) : limit(z + change * w, 0, 8800);
+                    tool === 'level' ? z + (level - z) * limit(w * 2) : limit(z + change * w, floor, 8800);
                 f.lake[i] = limit(water - 0.35 * w);
             }
             changed ||= z !== f.height[i] || trees !== f.forest[i] || water !== f.lake[i];

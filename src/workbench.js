@@ -7,7 +7,7 @@ const workbench = (() => {
         pin: 'Place pin',
     };
     const tips = {
-        navigate: 'Drag to orbit · Scroll to zoom',
+        navigate: 'Hover to inspect · Drag to orbit · Scroll to zoom',
         select: 'Choose a country, trace land or draw a box.',
         terraform: 'Choose terrain to sculpt in the studio.',
         pin: 'Click the surface to place a pin.',
@@ -111,20 +111,7 @@ const workbench = (() => {
         $('tool-hint').textContent = 'No selectable country here';
     }
     const test = document.createElement('canvas').getContext('2d');
-    // Change between the two tangent frames using the same rigid rotation as the mesh.
-    function transport(point, from, to) {
-        const a = basis(...from),
-            b = basis(...to),
-            n = basis(...point).n;
-        const x = dot(n, a.right),
-            y = dot(n, a.up),
-            z = dot(n, a.n);
-        return angles(b.n.map((k, i) => z * k + x * b.right[i] + y * b.up[i]));
-    }
-    const source = (f, i) => [
-        f.region.north - (Math.floor(i / (f.cols + 1)) / f.rows) * f.region.tall,
-        wrap(f.region.west + ((i % (f.cols + 1)) / f.cols) * f.region.span),
-    ];
+    const { transport, source } = surfaceProbe;
     function sample(point, state, after) {
         for (const item of [...(state?.items || [])].reverse()) {
             const f = item.field,
@@ -216,9 +203,72 @@ const workbench = (() => {
     }
     monthSelect.value = new Date().getMonth();
     monthSelect.onchange = () => {
+        probeDirty = true;
         if (studioBridge.applied()) studioBridge.setMonth(+monthSelect.value);
         else refresh();
     };
+    let cursor,
+        probeDirty = false,
+        probeVersion = 0,
+        lastProbe = -Infinity;
+    function hideProbe() {
+        cursor = null;
+        probeVersion++;
+        surfaceProbe.hide();
+    }
+    canvas.addEventListener('pointermove', (event) => {
+        if (event.buttons || event.pointerType === 'touch') return hideProbe();
+        cursor = [event.clientX, event.clientY];
+        probeDirty = true;
+    });
+    for (const event of ['pointerleave', 'pointerdown', 'pointercancel'])
+        canvas.addEventListener(event, hideProbe);
+    window.addEventListener('blur', hideProbe);
+    function probe(now) {
+        if (!cursor || !probeDirty || now - lastProbe < 80) return;
+        probeDirty = false;
+        lastProbe = now;
+        const token = ++probeVersion,
+            [x, y] = cursor;
+        if (document.elementFromPoint(x, y) !== canvas) return hideProbe();
+        const state = mode === 'infrared' ? null : studioBridge.current();
+        const picked = state && studioBridge.attachedHit(x, y);
+        const month = state?.month ?? +monthSelect.value;
+        const period = monthSelect.options[month].text.slice(0, 3);
+        if (picked) {
+            const { item, i } = picked;
+            surfaceProbe.terrain(item.field, i, item.at, item.base, item.modified, period + ' · simulated');
+            return;
+        }
+        const ray = hit(view(), x, y);
+        if (!ray) return surfaceProbe.hide();
+        const point = angles(ray);
+        if (studioBridge.pending() && mode !== 'infrared') {
+            surfaceProbe.show('Updating scenario…', point, null, [null], [null]);
+            return;
+        }
+        if (state && state.mode !== 'before') {
+            const old = sample(point, state, false);
+            if (old && !sample(point, state, true)) {
+                surfaceProbe.show(
+                    'Vacated land · now water · ' + period,
+                    point,
+                    point,
+                    [old.item.field.original.height[old.i], null],
+                    [old.item.base.temp[old.i], null],
+                );
+                return;
+            }
+        }
+        const label = period + ' · 1991–2020 regional average';
+        surfaceProbe.show(label, point, null, [null], [null]);
+        Promise.allSettled([fallbackElevation(point), pinWeather.sample(point, month)]).then(
+            ([height, weather]) => {
+                if (token === probeVersion)
+                    surfaceProbe.show(label, point, null, [height.value], [weather.value?.temperature]);
+            },
+        );
+    }
     function pinCoordinates(point) {
         if (!useDMS) return coordinates(...point);
         return point
@@ -241,6 +291,7 @@ const workbench = (() => {
         refresh();
     };
     function refresh() {
+        probeDirty = true;
         if (!selected) return;
         const token = ++revision,
             p = selected,
@@ -481,6 +532,7 @@ const workbench = (() => {
         ctx.stroke();
     }
     function markers(v) {
+        probeDirty = true;
         sourceOutline(v);
         const state = studioBridge.current();
         for (const p of pins) {
@@ -521,5 +573,5 @@ const workbench = (() => {
         return w < 700 ? w * 0.5 : (w + Math.min(w * 0.23, 232) - (right ? Math.min(334, w * 0.29) : 0)) / 2;
     }
     activate('navigate', false);
-    return { activate, selectCountry, place, dismiss, markers, refresh, center, mode: () => tool };
+    return { activate, selectCountry, place, dismiss, markers, refresh, center, probe, mode: () => tool };
 })();
