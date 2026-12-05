@@ -23,6 +23,8 @@
 <main data-boot-lock inert aria-busy="true">
 <canvas id="stars" aria-hidden="true"></canvas>
 <canvas id="earth" tabindex="0" aria-label="Interactive globe. Arrow keys rotate, plus and minus zoom, Enter uses the active tool at the centre."></canvas>
+<canvas id="admin-lines" hidden aria-hidden="true"></canvas>
+<a id="admin-credit" hidden href="https://github.com/suvsha1029-debug/earth-atlas/blob/main/src/admin-sources.md" target="_blank" rel="noopener">Boundaries · Survey of India · Natural Earth · US Census · geoBoundaries / © OSM contributors · © EuroGeographics for the administrative boundaries</a>
 <span id="marker" hidden></span>
 <section id="surface-probe" hidden aria-label="Terrain under cursor"></section>
 <header>
@@ -78,6 +80,10 @@
 <section>
 <div class="heading"><svg><use href="#stack"/></svg> Map layers</div>
 <div id="layers"></div>
+<div id="admin-controls"><label><input type="checkbox" id="admin-toggle" checked> Administrative boundaries</label>
+<small id="admin-status">Zoom in for boundaries</small>
+<div class="admin-key" aria-label="Boundary legend"><span>Country</span><span>State / province</span><span>Local / statistical</span></div>
+<select id="admin-explore" aria-label="Explore example boundaries"><option value="">Explore boundaries…</option><option value="28.61,77.21">India · Delhi districts</option><option value="38.9,-77.1">USA · Washington area counties</option><option value="48.9,2.35">Europe · Paris statistical regions</option><option value="43.25,76.9">Central Asia · Almaty districts</option><option value="23.8,90.4">South Asia · Dhaka districts</option></select></div>
 <div id="scenario-tools" hidden><strong>Edited region · simulated</strong><button data-local="temp">Temperature</button><button data-local="vegetation">Vegetation</button></div>
 </section>
 </aside>

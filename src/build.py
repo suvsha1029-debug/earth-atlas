@@ -58,8 +58,10 @@ def binary_url(path):
     return 'data:application/octet-stream;base64,'+b64encode(path.read_bytes()).decode()
 assets['placeBundle']={'worker':read('place-worker.js'),'wasm':binary_url(root/'place-lookup.wasm'),
     'tiles':[binary_url(root/'places'/f'{i}.gz') for i in range(72)]}
+assets['adminBundle']={'manifest':json.loads(read('admin/manifest.json')),'worker':read('admin-tile-worker.js'),'wasm':binary_url(root/'admin-project.wasm'),
+    'tiles':{p.stem:binary_url(p) for p in (root/'admin').glob('*.gz')}}
 entries['assets']=json.dumps(assets,ensure_ascii=False)
-modules=['vendor/d3-array.js','vendor/d3-contour.js','surface-probe.js','atlas.js','import.js','weather.js','cartography.js','shorelines.js','countries.js','region-tools.js','studio-bridge.js','pin-weather.js','workbench.js']
+modules=['vendor/d3-array.js','vendor/d3-contour.js','surface-probe.js','atlas.js','import.js','weather.js','cartography.js','shorelines.js','countries.js','region-tools.js','studio-bridge.js','pin-weather.js','workbench.js','admin-layer.js']
 def offline_module(name):
     if name.startswith('vendor/'):
         return '/*\n'+read(name.replace('.js','-LICENSE.txt'))+'\n*/\n'+read(name)

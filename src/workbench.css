@@ -84,3 +84,11 @@ body.move-picking #studio-result,body.move-picking #pin-inspector{display:none}
 
 #pin-inspector #coord-format{float:right;margin:5px 0 0 4px;font:11px Consolas,monospace;border-bottom:1px solid var(--rule);color:var(--dim)}
 #pin-inspector #coord-format[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+#admin-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#admin-controls{margin-top:10px;padding-top:9px;border-top:1px solid #78928a66;display:grid;gap:5px}
+#admin-controls label{display:flex;align-items:center;gap:7px;font-size:13px}
+#admin-controls small{color:#c6d8cc;font-size:11px}
+#admin-controls select{width:100%;max-width:100%}
+#admin-credit{position:absolute;bottom:3px;right:8px;z-index:2;max-width:70vw;padding:2px 6px;background:#102023db;color:#e6eee6;font:9px/1.4 system-ui}
+#admin-lines[hidden],#admin-credit[hidden]{display:none!important}
+.admin-key{display:flex;flex-wrap:wrap;gap:2px 8px;font:10px/1.5 system-ui;color:#dae6e4}.admin-key span::before{content:"";display:inline-block;width:12px;margin-right:4px;vertical-align:middle;border-top:2px solid #fff3cd}.admin-key span:nth-child(2)::before{border-color:#f6e8a6}.admin-key span:last-child::before{border-color:#b8edf2;border-width:1px}

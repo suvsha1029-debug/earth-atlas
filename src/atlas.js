@@ -22,7 +22,7 @@ function view(w=canvas.clientWidth,h=canvas.clientHeight,thumbnail=false){
     const radius=thumbnail?w*.465:Math.min((small?w*.47:(w-245)*.46),h*(small?.36:.405));
     return {...v,d,w,h,cx:thumbnail?w*.5:workbench.center(w),cy:h*(thumbnail?.5:small?.47:.5),f:radius*Math.sqrt(8),light,night,ratio:thumbnail?1:Math.min(devicePixelRatio||1,2.5)};
 }
-function fly(a,b,h){const close=document.body.classList.contains('playing-world')||document.body.classList.contains('move-picking');goal=[clamp(a,-89.99,89.99),wrap(b),clamp(h,studioBridge.minimumZoom()??(close?.009:.19),3.6)];setRotate(false);dirty=true}
+function fly(a,b,h){goal=[clamp(a,-89.99,89.99),wrap(b),clamp(h,studioBridge.minimumZoom()??.004,3.6)];setRotate(false);dirty=true}
 function zoom(f){fly(goal[0],goal[1],goal[2]*f)}
 function setRotate(v){rotate=v;$('rotate').setAttribute('aria-pressed',v);if(v)$('regions').value='custom'}
 function goRegion(i){pin=null;showPin();$('regions').value=i;fly(...regions[i].slice(1))}
@@ -144,6 +144,7 @@ function frame(now){
         v.response=mode!=='infrared'&&!studioBridge.pending()&&scenario?.layer===$('result-layer').value?scenario.overlay:null;
         v.detail=regionalDetail(v);
         draw(v,grids[mode],clouds&&mode==='satellite'?clamp(height,0,1):0,+$('opacity').value/100);
+        adminLayer.paint(v);
         if(regionTools.paint(v)||studioBridge.paint(v))overlayPainted=true;
         else if(overlayPainted){setupSurface(ink);overlayPainted=false}
         syncMarker(v);workbench.markers(v);$('center').textContent=coordinates(lat,lon);$('alt').textContent=Math.round(height*6371).toLocaleString()+' km altitude';

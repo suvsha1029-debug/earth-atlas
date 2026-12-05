@@ -1,0 +1,101 @@
+{
+  "KAZ": {
+    "boundarySource": "OpenStreetMap, Wambacher",
+    "boundaryYearRepresented": "2017",
+    "boundaryLicense": "Open Data Commons Open Database License 1.0",
+    "licenseSource": "https://www.openstreetmap.org/copyright",
+    "boundaryID": "KAZ-ADM2-9891525",
+    "simplifiedGeometryGeoJSON": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/KAZ/ADM2/geoBoundaries-KAZ-ADM2_simplified.geojson",
+    "admUnitCount": "174"
+  },
+  "KGZ": {
+    "boundarySource": "geoBoundaries, Wikipedia, Districts of Kyrgyzstan",
+    "boundaryYearRepresented": "2010",
+    "boundaryLicense": "Creative Commons Attribution-ShareAlike 3.0 Unported",
+    "licenseSource": "https://creativecommons.org/licenses/by-sa/3.0/legalcode",
+    "boundaryID": "KGZ-ADM2-92254566",
+    "simplifiedGeometryGeoJSON": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/KGZ/ADM2/geoBoundaries-KGZ-ADM2_simplified.geojson",
+    "admUnitCount": "41"
+  },
+  "UZB": {
+    "boundarySource": "OCHA ROCCA",
+    "boundaryYearRepresented": "2020",
+    "boundaryLicense": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "licenseSource": "https://data.humdata.org/dataset/ubbekistan-update",
+    "boundaryID": "UZB-ADM2-79887680",
+    "simplifiedGeometryGeoJSON": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/UZB/ADM2/geoBoundaries-UZB-ADM2_simplified.geojson",
+    "admUnitCount": "199"
+  },
+  "TJK": {
+    "boundarySource": "OpenStreetMap, Wambacher",
+    "boundaryYearRepresented": "2017",
+    "boundaryLicense": "Open Data Commons Open Database License 1.0",
+    "licenseSource": "https://www.openstreetmap.org/copyright",
+    "boundaryID": "TJK-ADM2-16282066",
+    "simplifiedGeometryGeoJSON": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/TJK/ADM2/geoBoundaries-TJK-ADM2_simplified.geojson",
+    "admUnitCount": "58"
+  },
+  "TKM": {
+    "boundarySource": "CIESIN",
+    "boundaryYearRepresented": "2009",
+    "boundaryLicense": "Creative Commons Attribution-ShareAlike 3.0 Unported",
+    "licenseSource": "https://sedac.ciesin.columbia.edu/data/set/grump-v1-population-density/maps/7",
+    "boundaryID": "TKM-ADM2-10190150",
+    "simplifiedGeometryGeoJSON": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/TKM/ADM2/geoBoundaries-TKM-ADM2_simplified.geojson",
+    "admUnitCount": "66"
+  },
+  "NPL": {
+    "boundarySource": "Wikimedia Commons",
+    "boundaryYearRepresented": "2006",
+    "boundaryLicense": "Public Domain",
+    "licenseSource": "https://commons.wikimedia.org/wiki/File:Nepal_districts.png",
+    "boundaryID": "NPL-ADM2-51301551",
+    "simplifiedGeometryGeoJSON": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/NPL/ADM2/geoBoundaries-NPL-ADM2_simplified.geojson",
+    "admUnitCount": "75"
+  },
+  "BGD": {
+    "boundarySource": "Bangladesh Bureau of Statistics (BBS), OCHA ROAP",
+    "boundaryYearRepresented": "2020",
+    "boundaryLicense": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "licenseSource": "https://data.humdata.org/dataset/administrative-boundaries-of-bangladesh-as-of-2015",
+    "boundaryID": "BGD-ADM2-16705992",
+    "simplifiedGeometryGeoJSON": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BGD/ADM2/geoBoundaries-BGD-ADM2_simplified.geojson",
+    "admUnitCount": "64"
+  },
+  "BTN": {
+    "boundarySource": "OCHA ROAP",
+    "boundaryYearRepresented": "2020",
+    "boundaryLicense": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
+    "licenseSource": "https://data.humdata.org/dataset/bhutan-administrative-boundaries-levels-0-2",
+    "boundaryID": "BTN-ADM2-84629894",
+    "simplifiedGeometryGeoJSON": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BTN/ADM2/geoBoundaries-BTN-ADM2_simplified.geojson",
+    "admUnitCount": "205"
+  },
+  "LKA": {
+    "boundarySource": "OpenStreetMap, Wambacher",
+    "boundaryYearRepresented": "2017",
+    "boundaryLicense": "Open Data Commons Open Database License 1.0",
+    "licenseSource": "https://www.openstreetmap.org/copyright",
+    "boundaryID": "LKA-ADM2-46371173",
+    "simplifiedGeometryGeoJSON": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/LKA/ADM2/geoBoundaries-LKA-ADM2_simplified.geojson",
+    "admUnitCount": "25"
+  },
+  "PAK": {
+    "boundarySource": "Wikipedia",
+    "boundaryYearRepresented": "2019",
+    "boundaryLicense": "Public Domain",
+    "licenseSource": "https://creativecommons.org/share-your-work/public-domain/",
+    "boundaryID": "PAK-ADM2-23200576",
+    "simplifiedGeometryGeoJSON": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/PAK/ADM2/geoBoundaries-PAK-ADM2_simplified.geojson",
+    "admUnitCount": "126"
+  },
+  "AFG": {
+    "boundarySource": "Afghanistan Information Management Services, Esri Disaster Response Program",
+    "boundaryYearRepresented": "2014",
+    "boundaryLicense": "Public Domain",
+    "licenseSource": "https://hub.arcgis.com/datasets/2b63527870ef416bacf83bcaf388685f_0?geometry=53.805%2C30.812%2C81.556%2C37.181",
+    "boundaryID": "AFG-ADM2-17698898",
+    "simplifiedGeometryGeoJSON": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/AFG/ADM2/geoBoundaries-AFG-ADM2_simplified.geojson",
+    "admUnitCount": "398"
+  }
+}
