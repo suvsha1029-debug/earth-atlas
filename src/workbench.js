@@ -261,6 +261,11 @@ const workbench = (() => {
                 return;
             }
         }
+        const nearby=state?.nearby(point);
+        if(nearby){
+            surfaceProbe.show(period+' · nearby · simulated',point,point,nearby.map(m=>m.height),nearby.map(m=>m.temp),false,nearby);
+            return;
+        }
         const label = period + ' · 1991–2020 regional average';
         surfaceProbe.show(label, point, null, [null], [null]);
         Promise.allSettled([fallbackElevation(point), pinWeather.sample(point, month)]).then(
@@ -338,6 +343,16 @@ const workbench = (() => {
             const g = grids[name];
             return g?.classes[g.data[indexAt(...point, g.width, g.height)]]?.[0];
         };
+        const nearby = reference && state?.nearby(original);
+        if (nearby) {
+            $('pin-columns').hidden=false;
+            for(const [key,label] of Object.entries({height:'Elevation · m',mean:'Month mean · °C',temp:'Air · °C',amplitude:'Daily range · °C',rain:'Rain · mm',snow:'Snow water · mm',flow:'Wind · m/s'})){
+                const [a,b]=nearby.map(m=>m[key]);
+                add(label,a.toFixed(1),b.toFixed(1),(b-a).toFixed(1));
+            }
+            $('pin-summary').textContent='Nearby terrain effect · 300 km range';
+            return;
+        }
         if (reference) {
             $('pin-period').textContent = 'Typical month · 1991–2020';
             const air = add('Air temperature', '…'),
@@ -346,8 +361,8 @@ const workbench = (() => {
             const height = add('Elevation', '—');
             add('Climate', mapped(original, 'climate') || '—');
             add('Moisture', mapped(original, 'aridity') || '—');
-            const credit = element('a', 'NOAA PSL');
-            credit.href = 'https://psl.noaa.gov/data/gridded/data.ncep.reanalysis.derived.html';
+            const credit = element('a', 'NOAA PSL · NCEP + GPCP');
+            credit.href = 'https://github.com/suvsha1029-debug/earth-atlas/blob/main/src/monthly-model.md';
             credit.target = '_blank';
             credit.rel = 'noopener';
             $('pin-summary').append(
@@ -381,6 +396,7 @@ const workbench = (() => {
         for (const [key, label, places] of [
             ['height', 'Elevation · m', 0],
             ['temp', 'Air · °C', 1],
+            ['mean','Month mean · °C',1], ['amplitude','Daily range · °C',1],
             ['rain', 'Rain · mm/mo', 1],
             ['flow', 'Wind · m/s', 1],
             ['vegetation', 'Growth · /100', 0],
@@ -404,30 +420,9 @@ const workbench = (() => {
                     })
                     .catch(() => {});
         }
-        const directions = sides.map((d, k) => {
-            if (!d) return '—';
-            const item = d.item,
-                at = k ? item.at : item.field.region.anchor,
-                r = item.field.region.anchor,
-                q = source(item.field, d.i),
-                sign = item[k ? 'modified' : 'base'].wind;
-            const a = transport(q, r, at),
-                b = transport([q[0], q[1] + sign * 0.001], r, at);
-            const lat = a[0] * rad,
-                l = b[0] * rad,
-                dl = wrap(b[1] - a[1]) * rad;
-            return (
-                (Math.round(
-                    Math.atan2(
-                        Math.sin(dl) * Math.cos(l),
-                        Math.cos(lat) * Math.sin(l) - Math.sin(lat) * Math.cos(l) * Math.cos(dl),
-                    ) /
-                        rad +
-                        360,
-                ) %
-                    360) +
-                '°'
-            );
+        const directions = sides.map((d,k)=>{
+            const angle=d?.item[k?'modified':'base'].bearing[d.i];
+            return Number.isFinite(angle)?(Math.round(angle)%360)+'°':'—';
         });
         add('Downwind', ...directions, both ? (directions[0] === directions[1] ? 'Same' : 'Turned') : '—');
         const zoneRows = ['climate', 'aridity'].map((k) =>

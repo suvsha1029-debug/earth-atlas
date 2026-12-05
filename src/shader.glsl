@@ -4,6 +4,8 @@ uniform vec3 n,right,up,light;
 uniform vec2 center;
 uniform float d,f,cloudOpacity,opacity,night;
 uniform sampler2D earth,clouds,zone,palette;
+uniform sampler2D responseGrid;
+uniform int responseBand;
 uniform sampler2D surfaceMap,detailMap;
 uniform float overlayKind,hasDetail;
 uniform vec2 detailOrigin;
@@ -168,6 +170,11 @@ void main(){
     float wet=clamp(rainMM/240.,0.,1.);
     result=vec4(mix(color,mix(vec3(.38,.78,.75),vec3(.38,.46,.87),wet),rainOpacity*sqrt(wet)),1.);
 #else
+    if(responseBand>0){
+        float change=(texture(responseGrid,uv)[responseBand-1]*255.-128.)/127.;
+        vec3 tint=mix(vec3(.906,.902,.839),change<0.?vec3(.208,.537,.835):vec3(.902,.412,.251),abs(change));
+        color=mix(color,tint,smoothstep(.015,.18,abs(change))*.86);
+    }
     result=mix(vec4(color,1),halo,smoothstep(1.-.55*aa,1.+.55*aa,radius));
 #endif
 }

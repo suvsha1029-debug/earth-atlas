@@ -1,9 +1,10 @@
-import { climateJobs } from './climate-jobs.js?v=kernel1';
+import { climateJobs } from './climate-jobs.js?v=monthly1';
+import { loadNormals, patchFor, point, cellPosition } from './monthly-response.js';
 import * as T from './vendor/three.module.min.js';
 import { makeField, loadElevation, stroke, restore, copyTerrain, limit } from './sculpt-model.js?v=kernel1';
-import { createGlobeLayer } from './sculpt-globe.js?v=pick1';
-import { terrainLighting, makeTerrain, scales, difference } from './sculpt-terrain.js?v=pick1';
-import { createWeather, createSwapFlight } from './sculpt-effects.js?v=bench1';
+import { createGlobeLayer } from './sculpt-globe.js?v=monthly1';
+import { terrainLighting, makeTerrain, scales, difference } from './sculpt-terrain.js?v=monthly1';
+import { createWeather, createSwapFlight } from './sculpt-effects.js?v=monthly1';
 // The embedded editor shares the catalog already decoded by the globe.
 const countries={...window.frameElement?.countryCatalog};
 const $ = (id) => document.getElementById(id);
@@ -63,8 +64,9 @@ async function start() {
     scene.add(floor);
     const weather = createWeather(scene),
         flight = createSwapFlight(renderer),
-        dem = await loadElevation();
-    const calculate = climateJobs(dem);
+        [dem, normals] = await Promise.all([loadElevation(),loadNormals()]);
+    const calculate = climateJobs(normals);
+    let worldKey, patches=[];
     let generation = 0,
         pending = Promise.resolve(),
         busy = false;
@@ -123,9 +125,9 @@ async function start() {
         globe.textContent = 'Show on globe';
         globe.title = 'Apply terrain and weather to the globe';
         async function state(changes = {}) {
-            if (changes.other) {
-                active = 1 - active;
-                enter();
+            if (changes.country) {
+                if (swapped) { active=codes().indexOf(changes.country); enter(); }
+                else chooseCountry(changes.country);
             }
             if (changes.month !== undefined) setMonth(changes.month);
             if (changes.layer) {
@@ -139,20 +141,27 @@ async function start() {
             await pending;
             if (!wx || !baseWx) throw Error('Climate unavailable');
             const mode = division() === 1 ? 'before' : view === 'delta' ? 'delta' : 'after';
-            const items = [];
-            if (swapped) {
-                const other = field(codes()[1 - active]),
-                    at = locationFor(1 - active);
-                items.push({
-                    field: other,
-                    at,
-                    base: await calculate(other, true, other.region.anchor, month, hour),
-                    modified: await calculate(other, false, at, month, hour),
-                });
-            }
-            items.push({ field: f, at: locationFor(active), base: baseWx, modified: wx });
+            const current = { code:codes()[active], field:f, at:locationFor(active), base:baseWx, modified:wx };
+            const items = await Promise.all(worldFields().filter(d=>d.field!==f).map(async d=>{
+                const [base,modified]=await Promise.all([
+                    calculate(d.field,true,d.field.region.anchor,month,hour),
+                    calculate(d.field,false,d.at,month,hour)
+                ]);
+                return {...d,base,modified};
+            }));
+            items.push(current);
+            const world=patches, when=month, clockHour=hour;
             return {
                 items,
+                overlay: mode==='delta' && world.length ? await calculate.overlay(when,dem,scales,layer) : null,
+                delhi: current.code==='IND' ? delhi(current.field,current.base,current.modified,current.at) : null,
+                nearby(position){
+                    if(!world.length)return null;
+                    const z=Math.max(0,dem(...position));
+                    const after=point(normals,position,z,when,clockHour,world);
+                    if(Math.abs(after.exposure)<1e-6)return null;
+                    return [point(normals,position,z,when,clockHour),after];
+                },
                 dem,
                 atmosphere: { ...atmosphere },
                 hour,
@@ -216,6 +225,7 @@ async function start() {
     const division = () =>
         paired() ? 0.5 : view === 'before' ? 1 : view === 'wipe' ? +$('compare').value / 100 : 0;
     const descriptions = {
+        mean: 'Monthly mean air temperature · drives the rain and snow split',
         amplitude: 'Daily maximum minus minimum',
         snow: 'Monthly snowfall as melted water',
         flow: 'Arrow points downwind · longer means faster',
@@ -299,6 +309,29 @@ async function start() {
             return selection.at;
         return countries[codes()[swapped ? 1 - index : index]].anchor;
     }
+    function worldFields(){
+        if(swapped)return codes().map((code,i)=>({code,field:field(code),at:locationFor(i)}));
+        return [...models].filter(([code,data])=>data===f || data.edited)
+            .map(([code,data])=>({code,field:data,at:data===f?locationFor(active):data.region.anchor}));
+    }
+    function syncWorld(){
+        const fields=worldFields();
+        const key=JSON.stringify(fields.map(d=>[d.code,d.field.version,d.at]));
+        if(worldKey===key)return;
+        patches=fields.map(d=>patchFor(d.field,d.at,dem)).filter(Boolean);
+        calculate.world(patches);
+        worldKey=key;
+        $('world-count').textContent=swapped?'Exchange · 2 pieces':fields.length+' linked · switch country to sculpt';
+    }
+    function delhi(field,base,modified,at){
+        const r=field.region;
+        const col=Math.round((77.21-r.west)*field.cols/r.span);
+        const row=Math.round((r.north-28.61)*field.rows/r.tall);
+        const i=row*(field.cols+1)+col;
+        const pair=(k,places)=>[base,modified].map(x=>x.metrics[k][i].toFixed(places)).join(' → ');
+        const text='Delhi · Before → After\n'+$('month').selectedOptions[0].text+' mean '+pair('mean',1)+' °C\nRain '+pair('rain',1)+' mm\nSnow water '+pair('snow',1)+' mm';
+        return {text,i,at:cellPosition(field,i,at)};
+    }
     function cameraView() {
         needsRender = true;
         if (!canvas.clientHeight) return;
@@ -358,7 +391,7 @@ async function start() {
             ]) {
                 const value = i === null ? data.means[key] : data.metrics[key][i];
                 cell.textContent =
-                    (key === 'flow' ? (data.wind > 0 ? '→' : '←') : '') +
+                    (key === 'flow' ? surfaceProbe.windArrow(data,i) : '') +
                     (key === 'snow' && value > 0 && value < 0.05
                         ? '<0.1'
                         : value.toFixed(key === 'height' ? 0 : 1));
@@ -368,8 +401,9 @@ async function start() {
     }
     function updateStats() {
         readings();
-        $('airflow').textContent =
-            'Upwind ocean  ' + Math.round(baseWx.marine * 100) + '% → ' + Math.round(wx.marine * 100) + '%';
+        $('delhi-studio').hidden=codes()[active]!=='IND';
+        if (!$('delhi-studio').hidden) $('delhi-studio').textContent=delhi(f,baseWx,wx,locationFor(active)).text;
+        $('airflow').textContent='NOAA monthly winds · regional effects ≤300 km';
         refreshGoal();
     }
     function legend() {
@@ -431,6 +465,12 @@ async function start() {
         setAtmosphere(atmosphere);
     }
     function updateField() {
+        if(f.checkedVersion!==f.version || f.edited===undefined){
+            f.edited=['height','forest','lake'].some(key=>f[key].some((v,i)=>v!==f.original[key][i]));
+            f.checkedVersion=f.version;
+        }
+        syncWorld();
+        $('delhi-studio').hidden=true;
         needsRender = true;
         const id = ++generation;
         busy = true;
@@ -547,10 +587,46 @@ async function start() {
         swapped = false;
         active = 0;
         exchangePanel(!$('swap').hidden);
-        for (const key of models.keys()) if (!codes().includes(key)) models.delete(key);
+        for (const [key,data] of models)
+            if (!codes().includes(key) && !data.edited && !data.future.length && !data.history.length) models.delete(key);
         enter();
     }
     $('country-a').onchange = $('country-b').onchange = setPair;
+    function chooseCountry(code){
+        $('country-a').value=code;
+        setPair();
+    }
+    if(window.frameElement)window.frameElement.chooseCountry=chooseCountry;
+    $('june-example').onclick=()=>{
+        for(const code of ['IND','HUN','RUS']){
+            const g=field(code);
+            putHistory(g.history,copyTerrain(g));
+            g.future.length=0;
+            for(let i=0;i<g.land.length;i++){
+                if(!g.land[i])continue;
+                const [lat,lon]=cellPosition(g,i,g.region.anchor), z=g.original.height[i];
+                const bump=(x,y)=>Math.max(0,1-x*x-y*y)**2;
+                let target=z;
+                if(code==='IND'){
+                    const northern=lat>29 || (lon>86 && lat>26.5);
+                    if(northern)target=Math.min(z,500);
+                    else target=z+3500*bump((lon-77.7)/1.25,(lat-12)/4);
+                }
+                if(code==='HUN')target=z+3200*bump((lon-19.3)/1.25,(lat-47.2)/.85);
+                if(code==='RUS' && Math.abs(lon-60)<6 && lat>50 && lat<68)target=200;
+                if(target!==z)g.height[i]=target;
+            }
+            g.version=(g.version||0)+1;
+            g.edited=true;
+        }
+        if(!paused)$('pause').click();
+        month=5;
+        $('month').value=$('timeline').value=month;
+        $('view').value=view='delta';
+        $('layer').value=layer='rain';
+        chooseCountry('IND');
+        $('view').onchange();
+    };
     function flightRegion(code) {
         const g = field(code);
         return { ...g.region, rings: g.rings, mask: g.mask };
@@ -790,10 +866,7 @@ async function start() {
                   ' m  ·  ' +
                   wx.temp[i].toFixed(1) +
                   ' °C  ·  ' +
-                  Math.round(wx.rain[i] * 100) +
-                  '% ' +
-                  (wx.metrics.snow[i] > 0 ? (wx.metrics.rain[i] > 0 ? 'mixed' : 'snow') : 'rain') +
-                  ' potential';
+                  Math.round(wx.metrics.rain[i]) + ' mm rain · ' + Math.round(wx.metrics.snow[i]) + ' mm snow water';
         if (busy) $('pointer-tip').textContent = Math.round(f.height[i]) + ' m · Updating climate…';
         for (let j = 0; j <= 64; j++) {
             const a = (j * Math.PI) / 32,

@@ -14,6 +14,7 @@ const green = new T.Color('#69a858'),
 export const scales = {
     height: ['Elevation', 'm', 0, 5000, 1500, '#498856', '#bb8655', '#f6f9ff'],
     temp: ['Air temp', '°C', -25, 35, 10, '#4489d6', '#f6edac', '#df6847'],
+    mean: ['Month mean', '°C', -25, 35, 10, '#4489d6', '#f6edac', '#df6847'],
     rain: ['Rain', 'mm/mo', 0, 240, 80, '#d9a761', '#67bbbd', '#294ebb'],
     amplitude: ['Daily range', '°C', 0, 18, 5, '#85d4de', '#eac866', '#dc654f'],
     snow: ['Snow water', 'mm/mo', 0, 180, 60, '#756c88', '#73bad4', '#ffffff'],
@@ -215,6 +216,7 @@ export function makeTerrain(f, alpha) {
             rain: weather.rain[i],
             snowFraction: weather.metrics.snow[i] / (weather.metrics.rain[i] + weather.metrics.snow[i] || 1),
             speed: weather.metrics.flow[i],
+            angle: Number.isFinite(weather.bearing[i]) ? weather.localAngle[i] : null,
         };
     }
     function dispose() {

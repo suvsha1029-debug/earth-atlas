@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import { makeTerrain, terrainLighting } from './sculpt-terrain.js?v=pick1';
-import { createWeather } from './sculpt-effects.js?v=bench1';
+import { makeTerrain, terrainLighting } from './sculpt-terrain.js?v=monthly1';
+import { createWeather } from './sculpt-effects.js?v=monthly1';
 
 // Work in each piece's east / radial / south frame. Changing the camera frame
 // rigidly moves the footprint while retaining the workshop's local illumination.

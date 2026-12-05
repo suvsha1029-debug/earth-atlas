@@ -40,6 +40,13 @@ header .brand-symbol svg path,header .brand .brand-symbol svg path{fill:none}
 @media(prefers-color-scheme:light){#status.boot-screen,#loading.boot-screen{background:#f2eee6;color:#6f5025}.boot-symbol .helix-strands{stroke:#342733}}
 @media(prefers-contrast:more){.boot-symbol .helix{stroke-width:7}.boot-symbol .helix-rails{stroke-width:4;opacity:.8}.helix-frame{opacity:1}}
 @media(forced-colors:active){#status.boot-screen,#loading.boot-screen{background:Canvas;color:CanvasText}.boot-symbol .helix-strands{stroke:CanvasText}}
+
+#june-example, #result-country {width:100%;margin:6px 0;font-weight:700}
+#june-example {color:#ffc382;border-color:#aa7643}
+.model-scope, #world-count {display:block;margin:5px 0;color:#bad0d1;font-size:11px;line-height:1.5}
+.model-scope a {color:#9fdcf5}
+#delhi-studio:not([hidden]), #delhi-result:not([hidden]) {display:block;width:100%;margin:6px 0;padding:8px;text-align:left;white-space:pre-line;background:#20333f;color:#e1f3ff;border-left:3px solid #ffad64;font:600 12px/1.55 system-ui;font-variant-numeric:tabular-nums;height:auto}
+#result-country[hidden],#delhi-result[hidden],#delhi-studio[hidden],.pending #delhi-result {display:none!important}
 </style>
 </head>
 <body>
@@ -99,10 +106,13 @@ header .brand-symbol svg path,header .brand .brand-symbol svg path{fill:none}
 <small id="pin-period"></small><table><thead><tr id="pin-columns"><th>Metric</th><th>Before</th><th>After</th><th>Change</th></tr></thead><tbody id="pin-values"></tbody></table><p id="pin-summary"></p><button id="remove-location">Remove pin</button></section>
 <section id="studio-result" aria-label="Terraforming results" hidden>
 <div class="result-title"><strong id="result-name"></strong><button id="result-other" hidden title="View other country">Other</button><button id="fold-result" title="Collapse inspector" aria-label="Collapse inspector">−</button><button id="clear-studio" title="Hide edits on globe" aria-label="Hide edits">×</button></div>
+<button id="linked-world" hidden title="Zoom out to linked edits">◎ World view</button>
+<select id="result-country" aria-label="Focus linked country" hidden></select>
 <small id="result-place"></small><small id="result-boundary"></small>
 <div class="result-selects"><select id="result-layer" aria-label="Globe layer"></select><select id="result-month" aria-label="Simulation month"></select></div>
 <div id="result-modes"><button data-result="before">Before</button><button data-result="after">After</button><button data-result="delta">Change</button></div>
 <div class="map-key"></div><fieldset class="atmosphere"><legend>Atmosphere</legend><div><label><input type="checkbox" id="wind-toggle"> Wind</label><label><input type="checkbox" id="rain-toggle"> Rainfall</label></div><small id="wind-legend" hidden>Arrows point downwind · length 0–16 m/s</small><div id="rain-legend" hidden><label>Opacity <input id="rain-opacity" type="range" min="10" max="85" value="54"></label><small>Liquid rain · 0–240+ mm/month</small><i class="rain-ramp"></i></div></fieldset><small id="scenario-status" role="status"></small>
+<small class="model-scope">Regional simulation · 300 km · fixed wind direction · <a target="_blank" rel="noopener" href="https://github.com/suvsha1029-debug/earth-atlas/blob/main/src/monthly-model.md">Model</a></small><button id="delhi-result" title="Focus Delhi cell" hidden></button>
 <div id="result-scope"><span>Region average</span><button id="result-all" hidden>Region</button></div>
 <div class="result-row"><span></span><span>Before</span><span>After</span></div>
 <div id="result-rows"></div>
@@ -205,7 +215,7 @@ header .brand-symbol svg path,header .brand .brand-symbol svg path{fill:none}
 <h3>Climate zones</h3><p>The 1991–2020 Köppen–Geiger map groups temperature and precipitation patterns into 30 land climate classes. The atlas preserves the class IDs and colours of the published 0.1° grid and shortens the labels. <a href="https://doi.org/10.1038/s41597-023-02549-6" target="_blank" rel="noopener noreferrer">Beck et al. (2023)</a> · <a href="https://www.gloh2o.org/koppen/" target="_blank" rel="noopener noreferrer">GloH2O</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.</p>
 <h3>Terrain data</h3><p>Terrain adapted from GEBCO Compilation Group (2025), <a href="https://doi.org/10.5285/37c52e96-24ea-67ce-e063-7086abc05f29">GEBCO 2025 Grid</a>. GEBCO permits adaptation and commercial reuse with credit. Scenario surfaces are user edits. These data are unsuitable for navigation. <a href="https://www.gebco.net/data-products/gridded-bathymetry/terms-of-use">GEBCO terms</a>.</p>
 <h3>Simulated atlas layers</h3>
-<p>Inside edited land, Satellite and Terrain combine atlas imagery and elevations with simulated changes. Air temperature falls by 6.2 °C per kilometre of elevation in the model. Wind, slopes, lakes and forests redistribute moisture. Vegetation is a monthly growth score from 0 to 100. Forest is planted or illustrative tree cover.</p>
+<p>Inside edited land, Satellite and Terrain combine atlas imagery and elevations with simulated changes. Air temperature falls by 6.5 °C per kilometre of elevation in the model. Monthly winds and edited slopes change precipitation up to 300 km away. Trees and lakes modify local temperature. Vegetation is a monthly growth score from 0 to 100. Forest is planted or illustrative tree cover.</p>
 <p>Climate and aridity compare two simulated years. Where a modeled class changes, the scenario can replace the published class. Elsewhere the map keeps the reference class. Aridity uses annual precipitation divided by estimated evaporative demand. <a href="https://www.fao.org/4/x0490e/x0490e07.htm">FAO-56 Hargreaves method</a>.</p>
 <h3>Aridity</h3><p>Annual precipitation divided by annual reference evapotranspiration, averaged over 1970–2000. The atlas samples the published index at 0.1° intervals. <a href="https://doi.org/10.6084/m9.figshare.7504448" target="_blank" rel="noopener noreferrer">Global Aridity Index v3.1</a> · <a href="https://doi.org/10.1038/s41597-022-01493-1" target="_blank" rel="noopener noreferrer">Zomer, Xu and Trabucco (2022)</a>.</p><p>The index thresholds used here are below 0.05 for hyper-arid, 0.05 to below 0.20 for arid, 0.20 to below 0.50 for semi-arid, 0.50 to below 0.65 for dry subhumid, and 0.65 or above for humid. Zero and missing source values are left unclassified, including open water. The dataset provider specifies non-commercial use.</p>
 <p>Readings describe long-term conditions in the selected grid cell. The layers can have different periods and coastlines. Blank areas have no classification. These overviews cannot resolve local conditions or provide a weather forecast.</p>
@@ -218,16 +228,16 @@ header .brand-symbol svg path,header .brand .brand-symbol svg path{fill:none}
 <script defer src="./src/render.js?v=5156fd0fde"></script>
 <script defer src="./src/vendor/d3-array.js?v=80aa70d0cd"></script>
 <script defer src="./src/vendor/d3-contour.js?v=78e1d80350"></script>
-<script defer src="./src/surface-probe.js?v=5569fbb3a6"></script>
-<script defer src="./src/atlas.js?v=005028b067"></script>
+<script defer src="./src/surface-probe.js?v=a3faf4bf72"></script>
+<script defer src="./src/atlas.js?v=d1540c49bd"></script>
 <script defer src="./src/import.js?v=53d20a8e03"></script>
 <script defer src="./src/weather.js?v=94c8542654"></script>
 <script defer src="./src/cartography.js?v=468e9fb4ce"></script>
 <script defer src="./src/shorelines.js?v=4aa47d6435"></script>
 <script defer src="./src/countries.js?v=0b208774df"></script>
 <script defer src="./src/region-tools.js?v=a53dcf5b9b"></script>
-<script defer src="./src/studio-bridge.js?v=9e77d7d7b7"></script>
-<script defer src="./src/pin-weather.js?v=670ac4926f"></script>
-<script defer src="./src/workbench.js?v=404523522e"></script>
-<script defer src="./src/pages.js?v=d78047c76c"></script>
+<script defer src="./src/studio-bridge.js?v=461a200cf3"></script>
+<script defer src="./src/pin-weather.js?v=efa8ce8dd2"></script>
+<script defer src="./src/workbench.js?v=19605ebc79"></script>
+<script defer src="./src/pages.js?v=13bd0f3771"></script>
 </body></html>

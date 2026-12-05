@@ -111,7 +111,7 @@ const surfaceProbe = (() => {
                 retryAfter = performance.now() + 5000;
             });
     }
-    const rows = ['Location', 'Latitude', 'Longitude', 'Elevation', 'Air temp.'].map((label) => {
+    const rows = ['Location', 'Latitude', 'Longitude', 'Elevation', 'Air temp.', 'Month mean', 'Rain', 'Snow water'].map((label) => {
         const row = table.insertRow();
         const head = document.createElement('th');
         head.scope = 'row';
@@ -121,7 +121,7 @@ const surfaceProbe = (() => {
         row.insertCell();
         return row;
     });
-    function show(label, from, to, elevations, temperatures, vacated = false) {
+    function show(label, from, to, elevations, temperatures, vacated = false, months = null) {
         showPlaces(from, to, vacated);
         const coord = (v, a, b) => Math.abs(v).toFixed(2) + '° ' + (v < 0 ? a : b);
         const number = (v, places, unit) => (Number.isFinite(v) ? v.toFixed(places) + unit : '—');
@@ -132,8 +132,14 @@ const surfaceProbe = (() => {
             elevations.map((v) => number(v, 0, ' m')),
             temperatures.map((v) => number(v, 1, ' °C')),
         ];
+        if(months){
+            for(const k of ['mean','rain','snow'])
+                values.push(months.map(m=>number(m[k],1,k==='mean'?' °C':' mm')));
+        }
         if (title.textContent !== label) title.textContent = label;
         for (let i = 0; i < rows.length; i++) {
+            rows[i].hidden=!values[i];
+            if(!values[i])continue;
             const cells = rows[i].cells;
             cells[2].hidden = !to;
             for (const [j, text] of values[i].entries()) {
@@ -150,9 +156,14 @@ const surfaceProbe = (() => {
             transport(original, f.region.anchor, at),
             [f.original.height[i], f.height[i]],
             [base?.temp[i], modified?.temp[i]],
+            false,base&&modified?[base,modified].map(w=>({mean:w.metrics.mean[i],rain:w.metrics.rain[i],snow:w.metrics.snow[i]})):null,
         );
     }
     return {
+        windArrow(wx,i){
+            const angle=i===null?wx.meanBearing:wx.bearing[i];
+            return Number.isFinite(angle)?'↑↗→↘↓↙←↖'[Math.round(angle/45)%8]:'';
+        },
         source,
         transport,
         lookupPlaces,

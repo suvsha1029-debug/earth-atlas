@@ -30,3 +30,10 @@ header .brand-symbol svg path,header .brand .brand-symbol svg path{fill:none}
 @media(prefers-color-scheme:light){#status.boot-screen,#loading.boot-screen{background:#f2eee6;color:#6f5025}.boot-symbol .helix-strands{stroke:#342733}}
 @media(prefers-contrast:more){.boot-symbol .helix{stroke-width:7}.boot-symbol .helix-rails{stroke-width:4;opacity:.8}.helix-frame{opacity:1}}
 @media(forced-colors:active){#status.boot-screen,#loading.boot-screen{background:Canvas;color:CanvasText}.boot-symbol .helix-strands{stroke:CanvasText}}
+
+#june-example, #result-country {width:100%;margin:6px 0;font-weight:700}
+#june-example {color:#ffc382;border-color:#aa7643}
+.model-scope, #world-count {display:block;margin:5px 0;color:#bad0d1;font-size:11px;line-height:1.5}
+.model-scope a {color:#9fdcf5}
+#delhi-studio:not([hidden]), #delhi-result:not([hidden]) {display:block;width:100%;margin:6px 0;padding:8px;text-align:left;white-space:pre-line;background:#20333f;color:#e1f3ff;border-left:3px solid #ffad64;font:600 12px/1.55 system-ui;font-variant-numeric:tabular-nums;height:auto}
+#result-country[hidden],#delhi-result[hidden],#delhi-studio[hidden],.pending #delhi-result {display:none!important}

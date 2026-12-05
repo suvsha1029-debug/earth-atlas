@@ -44,6 +44,13 @@ header .brand-symbol svg path,header .brand .brand-symbol svg path{fill:none}
 @media(prefers-color-scheme:light){#status.boot-screen,#loading.boot-screen{background:#f2eee6;color:#6f5025}.boot-symbol .helix-strands{stroke:#342733}}
 @media(prefers-contrast:more){.boot-symbol .helix{stroke-width:7}.boot-symbol .helix-rails{stroke-width:4;opacity:.8}.helix-frame{opacity:1}}
 @media(forced-colors:active){#status.boot-screen,#loading.boot-screen{background:Canvas;color:CanvasText}.boot-symbol .helix-strands{stroke:CanvasText}}
+
+#june-example, #result-country {width:100%;margin:6px 0;font-weight:700}
+#june-example {color:#ffc382;border-color:#aa7643}
+.model-scope, #world-count {display:block;margin:5px 0;color:#bad0d1;font-size:11px;line-height:1.5}
+.model-scope a {color:#9fdcf5}
+#delhi-studio:not([hidden]), #delhi-result:not([hidden]) {display:block;width:100%;margin:6px 0;padding:8px;text-align:left;white-space:pre-line;background:#20333f;color:#e1f3ff;border-left:3px solid #ffad64;font:600 12px/1.55 system-ui;font-variant-numeric:tabular-nums;height:auto}
+#result-country[hidden],#delhi-result[hidden],#delhi-studio[hidden],.pending #delhi-result {display:none!important}
 </style>
     </head>
     <body>
@@ -140,6 +147,8 @@ header .brand-symbol svg path,header .brand .brand-symbol svg path{fill:none}
                             ><select id="country-b" aria-label="Second country"></select
                         ></label>
                     </div>
+                    <small id="world-count"></small>
+                    <button id="june-example" title="Edit India, Hungary &amp; Russia together · undo per country">Try June · India + Hungary + Russia</button>
                     <button class="primary" id="swap" disabled>
                         <b aria-hidden="true">⇄</b> <span>Swap locations</span>
                     </button>
@@ -152,6 +161,7 @@ header .brand-symbol svg path,header .brand .brand-symbol svg path{fill:none}
                         <h2>Atmosphere</h2>
                         <select id="month" aria-label="Simulation month"></select>
                     </div>
+                    <small class="model-scope">Regional simulation · 300 km · fixed wind direction · <a target="_blank" rel="noopener" href="https://github.com/suvsha1029-debug/earth-atlas/blob/main/src/monthly-model.md">Model</a></small><small id="delhi-studio" hidden></small>
                     <div class="studio-atmos"><label><input type="checkbox" id="studio-wind"> Wind</label><label><input type="checkbox" id="studio-rain"> Rainfall</label><label>Opacity <input id="studio-opacity" type="range" min="10" max="85" value="54"></label></div><small class="studio-wind-key">Downwind · length 0–16 m/s</small><small class="studio-rain-key">Liquid rain · 0–240+ mm/month</small><small id="climate-status" role="status"></small>
                     <div class="year">
                         <button id="year" aria-pressed="false" title="Play months">▷ Year</button
@@ -267,7 +277,7 @@ header .brand-symbol svg path,header .brand .brand-symbol svg path{fill:none}
     return { begin, finish, fail };
 })();
 </script>
-        <script src="./src/surface-probe.js?v=5569fbb3a6"></script>
-        <script type="module" src="./src/sculpt.js?v=7457663292"></script>
+        <script src="./src/surface-probe.js?v=a3faf4bf72"></script>
+        <script type="module" src="./src/sculpt.js?v=349e0330f5"></script>
     </body>
 </html>

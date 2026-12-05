@@ -37,8 +37,8 @@ function evap(latitude, m, t, range) {
             Math.cos(latitude) * Math.cos(decl) * Math.sin(sunset));
     return days[m] * 0.0023 * Math.max(t + 17.8, 0) * Math.sqrt(range) * radiation * 0.408;
 }
-export function annualZones(f, terrain, at, dem, kernel = null) {
-    const months = days.map(
+export function annualZones(f, terrain, at, dem, kernel = null, series = null) {
+    const months = series || days.map(
         (_, m) => climate(f, terrain, at, m, Array.isArray(dem) ? dem[m] : dem, 8, kernel).metrics,
     );
     const out = { climate: [], aridity: [] },

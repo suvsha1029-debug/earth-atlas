@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import { createGlobeLayer } from './sculpt-globe.js?v=pick1';
+import { createGlobeLayer } from './sculpt-globe.js?v=monthly1';
 
 // Keep NASA imagery, the analytical sphere projection and the scenario mesh
 // in the same colour pipeline and WebGL context.
@@ -10,7 +10,7 @@ export function createAtlas(canvas, images, source) {
     renderer.autoClear = false;
     const fragmentShader = source.replace(/^#version[^\n]+/, '');
     const uniforms = {};
-    for (const key of 'earth clouds zone palette surfaceMap detailMap n right up light center d f cloudOpacity opacity night overlayKind hasDetail detailOrigin'.split(
+    for (const key of 'responseGrid responseBand earth clouds zone palette surfaceMap detailMap n right up light center d f cloudOpacity opacity night overlayKind hasDetail detailOrigin'.split(
         ' ',
     ))
         uniforms[key] = { value: null };
@@ -48,6 +48,16 @@ export function createAtlas(canvas, images, source) {
         const w = Math.round(v.w * v.ratio),
             h = Math.round(v.h * v.ratio);
         if (w !== canvas.width || h !== canvas.height) renderer.setSize(w, h, false);
+        const response=v.response;
+        uniforms.responseBand.value=response?1+response.band:0;
+        if(response && uniforms.responseGrid.value?.image.data!==response.pixels){
+            uniforms.responseGrid.value?.dispose();
+            const map=new T.DataTexture(response.pixels,720,360);
+            map.wrapS=T.RepeatWrapping;
+            map.magFilter=map.minFilter=T.LinearFilter;
+            map.needsUpdate=true;
+            uniforms.responseGrid.value=map;
+        }
         texture('surfaceMap', v.surface);
         texture('detailMap', v.detail?.image);
         if (grid && grid !== current) {

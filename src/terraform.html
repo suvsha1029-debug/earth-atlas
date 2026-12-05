@@ -92,6 +92,8 @@
                             ><select id="country-b" aria-label="Second country"></select
                         ></label>
                     </div>
+                    <small id="world-count"></small>
+                    <button id="june-example" title="Edit India, Hungary &amp; Russia together · undo per country">Try June · India + Hungary + Russia</button>
                     <button class="primary" id="swap" disabled>
                         <b aria-hidden="true">⇄</b> <span>Swap locations</span>
                     </button>
@@ -104,6 +106,7 @@
                         <h2>Atmosphere</h2>
                         <select id="month" aria-label="Simulation month"></select>
                     </div>
+                    <small class="model-scope">Regional simulation · 300 km · fixed wind direction · <a target="_blank" rel="noopener" href="https://github.com/suvsha1029-debug/earth-atlas/blob/main/src/monthly-model.md">Model</a></small><small id="delhi-studio" hidden></small>
                     <div class="studio-atmos"><label><input type="checkbox" id="studio-wind"> Wind</label><label><input type="checkbox" id="studio-rain"> Rainfall</label><label>Opacity <input id="studio-opacity" type="range" min="10" max="85" value="54"></label></div><small class="studio-wind-key">Downwind · length 0–16 m/s</small><small class="studio-rain-key">Liquid rain · 0–240+ mm/month</small><small id="climate-status" role="status"></small>
                     <div class="year">
                         <button id="year" aria-pressed="false" title="Play months">▷ Year</button

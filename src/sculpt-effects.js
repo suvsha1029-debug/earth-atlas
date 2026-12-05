@@ -52,30 +52,24 @@ export function createWeather(scene) {
     function update(time, field) {
         group.visible = !!field;
         if (!field) return;
-        const { width, depth, wind, sample } = field;
+        const { width, depth, sample } = field;
         const divisions = Math.round(clamp(9 * Math.sqrt(field.density || 1), 7, 16));
         const dx = width / divisions,
             dz = depth / divisions;
         let count = 0;
         for (let r = 0; r < divisions; r++)
             for (let c = 0; c < divisions; c++) {
-                const drift = motion.matches ? 0 : wind * (wrap(time * 0.16 + r * 0.21, 1) - 0.5) * 0.48;
-                const x = (c + 0.5 + drift - divisions / 2) * dx,
+                const drift = motion.matches ? 0 : (wrap(time * 0.16 + r * 0.21, 1) - 0.5) * 0.48;
+                const x = (c + 0.5 - divisions / 2) * dx,
                     z = (r + 0.5 - divisions / 2) * dz;
                 const cell = sample(x, z);
-                if (!cell) continue;
-                const y = cell.y + 0.065,
-                    len = (wind * dx * 0.72 * cell.speed) / 16;
-                const tip = x + len / 2,
-                    tail = x - len / 2,
-                    head = len * 0.3;
-                for (const [a, b, h, k] of [
-                    [tail, z, tip, z],
-                    [tip - head, z - Math.abs(head) * 0.48, tip, z],
-                    [tip - head, z + Math.abs(head) * 0.48, tip, z],
-                ]) {
-                    arrows.positions.setXYZ(count++, a, y, b);
-                    arrows.positions.setXYZ(count++, h, y, k);
+                if (!cell || cell.angle===null) continue;
+                const ux=Math.sin(cell.angle),uz=-Math.cos(cell.angle);
+                const spacing=Math.min(dx,dz),len=spacing*.86*Math.min(1,Math.sqrt(cell.speed/16));
+                for(const [along,across] of [[-.5,0],[.5,0],[.2,-.14],[.5,0],[.2,.14],[.5,0]]){
+                    const distance=drift*spacing+along*len;
+                    const px=x+ux*distance-uz*across*len,pz=z+uz*distance+ux*across*len;
+                    arrows.positions.setXYZ(count++,px,(sample(px,pz)?.y??cell.y)+.065,pz);
                 }
             }
         arrows.finish(count / 2);

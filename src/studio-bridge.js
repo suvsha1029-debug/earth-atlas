@@ -42,6 +42,10 @@ const studioBridge = (() => {
         fly(...c.anchor, clamp(Math.max(c.span, c.tall) / 31, 0.07, 1.35));
     };
     function show(selection, id) {
+        if(frame?.chooseCountry && countries[id] && countries[key] && id!==key){
+            frame.chooseCountry(id);
+            key=id;
+        }
         if (!frame || id !== key) {
             clear();
             if (globe) {
@@ -57,7 +61,7 @@ const studioBridge = (() => {
             frame.countryCatalog = countries;
             frame.placeLookup = surfaceProbe.lookupPlaces;
             frame.publish = publish;
-            frame.src = './terraform.html?v=places1';
+            frame.src = './terraform.html?v=monthly1';
             dialog.replaceChildren(frame);
             key = id;
         }
@@ -363,7 +367,15 @@ const studioBridge = (() => {
         $('result-boundary').textContent = item.at.some((a, i) => a !== region.anchor[i])
             ? 'Solid gold · placed land　 Dashed · former coast'
             : 'Solid outline · ' + (state.mode === 'before' ? 'original land' : 'applied terrain');
-        $('result-other').hidden = state.items.length < 2;
+        $('result-other').hidden = state.items.length !== 2;
+        $('linked-world').hidden=state.items.length<2;
+        $('result-country').hidden=state.items.length<3;
+        if(state.items.length>=3){
+            $('result-country').replaceChildren(...state.items.map(d=>new Option(d.field.region.name,d.code)));
+            $('result-country').value=item.code;
+        }
+        $('delhi-result').hidden=!state.delhi;
+        if(state.delhi)$('delhi-result').textContent=state.delhi.text;
         const at = state.mode === 'before' ? region.anchor : item.at;
         const moved = at.some((v, i) => v !== region.anchor[i]);
         $('result-place').textContent = (moved ? 'Moved · ' : 'Home · ') + coordinates(...at);
@@ -372,7 +384,7 @@ const studioBridge = (() => {
             selected === null ? 'Region · tap land to inspect' : 'Selected point';
         const rows = $('result-rows');
         rows.replaceChildren();
-        const keys = new Set(['height', 'temp', 'rain', 'snow', 'vegetation']);
+        const keys = new Set(['height', 'temp','mean', 'rain', 'snow', 'flow','vegetation']);
         if (!native && state.layer !== 'land') keys.add(state.layer);
         for (const key of keys) {
             const [label, unit] = state.scales[key];
@@ -387,7 +399,7 @@ const studioBridge = (() => {
             for (const wx of pair) {
                 const value = selected === null ? wx.means[key] : wx.metrics[key][selected];
                 const number = value > 0 && value < 0.05 ? '<0.1' : value.toFixed(key === 'height' ? 0 : 1);
-                row.append(element('b', (key === 'flow' ? (wx.wind > 0 ? '→' : '←') : '') + number));
+                row.append(element('b', (key === 'flow' ? surfaceProbe.windArrow(wx,selected) : '') + number));
             }
             row.onclick = () => update({ layer: key });
             rows.append(row);
@@ -401,7 +413,25 @@ const studioBridge = (() => {
             'Monthly simulation · Snow in mm of water' +
             (selected === null ? ' · % of land receiving snowfall' : '');
     }
-    $('result-other').onclick = () => update({ other: true }, true);
+    $('result-other').onclick = () => update({country:state.items[1-active].code},true);
+    $('linked-world').onclick=()=>{
+        let x=0,y=0,z=0;
+        for(const item of state.items){
+            const [a,b]=(state.mode==='before'?item.field.region.anchor:item.at).map(v=>v*Math.PI/180);
+            x+=Math.cos(a)*Math.cos(b);
+            y+=Math.cos(a)*Math.sin(b);
+            z+=Math.sin(a);
+        }
+        fly(Math.atan2(z,Math.hypot(x,y))*180/Math.PI,Math.atan2(y,x)*180/Math.PI,2.4);
+    };
+    $('result-country').onchange=e=>update({country:e.target.value},true);
+    $('delhi-result').onclick=()=>{
+        if(calculating || !state?.delhi)return;
+        selected=state.delhi.i;
+        const at=state.mode==='before'?surfaceProbe.source(state.items[active].field,selected):state.delhi.at;
+        fly(at[0],at[1],.23);
+        readings();
+    };
     $('result-layer').onchange = (e) => update({ layer: e.target.value });
     $('result-month').onchange = (e) => update({ month: +e.target.value });
     $('result-snow').onclick = () => update({ layer: 'snow' });
@@ -437,7 +467,7 @@ const studioBridge = (() => {
         if (!state || calculating || mode === 'infrared') return false;
         const hit = globe.pick((2 * x) / canvas.clientWidth - 1, 1 - (2 * y) / canvas.clientHeight);
         if (!hit) return false;
-        if (state.items.indexOf(hit.item) !== active) await update({ other: true }, true);
+        if (state.items.indexOf(hit.item) !== active) await update({ country:hit.item.code }, true);
         if (calculating || state?.items[active]?.field !== hit.item.field) return false;
         closeTools();
         selected = hit.i;

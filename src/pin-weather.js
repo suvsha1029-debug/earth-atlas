@@ -6,7 +6,7 @@ const pinWeather = (() => {
     const monthDays = [31, 28 + 8 / 30, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
     let loading;
     async function load() {
-        const response = await fetch(assets.pinNormals || './src/pin-normals.bin');
+        const response = await fetch(assets.pinNormals || './src/pin-normals.bin?v=gpcp1');
         if (!response.ok) throw new Error('Monthly weather data unavailable');
         const buffer = await response.arrayBuffer();
         if (buffer.byteLength !== rows * 4 + 3 * 12 * cells * 2) throw new Error('Invalid monthly grid');

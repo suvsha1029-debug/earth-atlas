@@ -140,6 +140,8 @@ function frame(now){
         lat+=delta[0]*t;lon=wrap(lon+delta[1]*t);height+=delta[2]*t;
         const v=view();v.moving=moving;
         v.surface=mode==='terrain'?terrainImage:mode==='infrared'?cloudFrames[frameIndex]?.image:null;
+        const scenario=studioBridge.current();
+        v.response=mode!=='infrared'&&!studioBridge.pending()&&scenario?.layer===$('result-layer').value?scenario.overlay:null;
         v.detail=regionalDetail(v);
         draw(v,grids[mode],clouds&&mode==='satellite'?clamp(height,0,1):0,+$('opacity').value/100);
         if(regionTools.paint(v)||studioBridge.paint(v))overlayPainted=true;
@@ -158,7 +160,7 @@ function grid(width,height,data,classes,credit){
 }
 async function boot(){
     const imagery=Promise.all(Object.entries(assets.images).map(async([name,url])=>{const img=new Image();img.src=url;await img.decode();images[name]=img}));
-    const [,rendererModule]=await Promise.all([imagery,assets.detailTiles?import('./atlas-three.js?v=pick1'):null]);
+    const [,rendererModule]=await Promise.all([imagery,assets.detailTiles?import('./atlas-three.js?v=monthly1'):null]);
     for(const [name,classes] of Object.entries(assets.classes)){
         const image=images[name],rgba=pixels(image);
         grids[name]=grid(image.width,image.height,Uint8Array.from({length:rgba.length/4},(_,i)=>rgba[i*4]),classes,name==='climate'?'Beck et al. · 1991–2020':'Global-AI v3.1 · 1970–2000');
