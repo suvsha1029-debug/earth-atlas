@@ -256,6 +256,7 @@ const workbench = (() => {
                     point,
                     [old.item.field.original.height[old.i], null],
                     [old.item.base.temp[old.i], null],
+                    true,
                 );
                 return;
             }

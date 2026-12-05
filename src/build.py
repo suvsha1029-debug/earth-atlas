@@ -47,6 +47,10 @@ html=brand(read('atlas.html'))
 assets['terrain']=data_url(root/'terrain.jpg')
 assets['heights']=data_url(root/'heights.png')
 assets['pinNormals']='data:application/octet-stream;base64,'+b64encode((root/'pin-normals.bin').read_bytes()).decode()
+def binary_url(path):
+    return 'data:application/octet-stream;base64,'+b64encode(path.read_bytes()).decode()
+assets['placeBundle']={'worker':read('place-worker.js'),'wasm':binary_url(root/'place-lookup.wasm'),
+    'tiles':[binary_url(root/'places'/f'{i}.gz') for i in range(72)]}
 entries['assets']=json.dumps(assets,ensure_ascii=False)
 modules=['vendor/d3-array.js','vendor/d3-contour.js','surface-probe.js','atlas.js','import.js','weather.js','cartography.js','shorelines.js','countries.js','region-tools.js','studio-bridge.js','pin-weather.js','workbench.js']
 def offline_module(name):

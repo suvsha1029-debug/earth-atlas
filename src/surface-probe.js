@@ -49,7 +49,68 @@ const surfaceProbe = (() => {
     const box = document.getElementById('surface-probe');
     const title = document.createElement('strong'),
         table = document.createElement('table');
-    box.append(title, table);
+    const places = document.createElement('div');
+    places.className = 'probe-places';
+    box.append(title, places, table);
+    let worker,
+        nextRequest = 0,
+        shownPoint = '',
+        retryAfter = 0,
+        workerUrl;
+    const requests = new Map();
+    async function lookupPlaces(points) {
+        if (window.frameElement?.placeLookup) return window.frameElement.placeLookup(points);
+        if (!worker) {
+            const bundled = typeof assets !== 'undefined' && assets.placeBundle;
+            if (bundled)
+                workerUrl = URL.createObjectURL(new Blob([bundled.worker], { type: 'text/javascript' }));
+            worker = new Worker(workerUrl || './src/place-worker.js?v=1');
+            worker.onmessage = ({ data }) => {
+                const job = requests.get(data.id);
+                if (!job) return;
+                requests.delete(data.id);
+                if (data.error) job.reject(Error('Place names unavailable'));
+                else job.resolve(data.names);
+            };
+            worker.onerror = () => {
+                worker.terminate();
+                worker = null;
+                if (workerUrl) URL.revokeObjectURL(workerUrl);
+                workerUrl = null;
+                for (const job of requests.values()) job.reject(Error('Place names unavailable'));
+                requests.clear();
+            };
+            if (bundled) worker.postMessage({ offline: { wasm: bundled.wasm, tiles: bundled.tiles } });
+        }
+        const id = ++nextRequest;
+        return new Promise((resolve, reject) => {
+            requests.set(id, { resolve, reject });
+            worker.postMessage({ id, points });
+        });
+    }
+    function showPlaces(from, to, vacated) {
+        const moved = to && (Math.abs(from[0] - to[0]) > 1e-8 || Math.abs(wrap(from[1] - to[1])) > 1e-8);
+        const points = moved ? [from, to] : [from];
+        const key = JSON.stringify([points, vacated]);
+        if (performance.now() < retryAfter || key === shownPoint) return;
+        shownPoint = key;
+        places.textContent = 'Locating…';
+        lookupPlaces(points)
+            .then(([origin, destination]) => {
+                if (key !== shownPoint) return;
+                places.textContent = moved
+                    ? 'Land from ' + origin + '\nPlaced over ' + destination
+                    : vacated
+                      ? 'Formerly ' + origin
+                      : origin;
+            })
+            .catch(() => {
+                if (key !== shownPoint) return;
+                places.textContent = 'Place names unavailable';
+                shownPoint = '';
+                retryAfter = performance.now() + 5000;
+            });
+    }
     const rows = ['Location', 'Latitude', 'Longitude', 'Elevation', 'Air temp.'].map((label) => {
         const row = table.insertRow();
         const head = document.createElement('th');
@@ -60,7 +121,8 @@ const surfaceProbe = (() => {
         row.insertCell();
         return row;
     });
-    function show(label, from, to, elevations, temperatures) {
+    function show(label, from, to, elevations, temperatures, vacated = false) {
+        showPlaces(from, to, vacated);
         const coord = (v, a, b) => Math.abs(v).toFixed(2) + '° ' + (v < 0 ? a : b);
         const number = (v, places, unit) => (Number.isFinite(v) ? v.toFixed(places) + unit : '—');
         const values = [
@@ -93,6 +155,7 @@ const surfaceProbe = (() => {
     return {
         source,
         transport,
+        lookupPlaces,
         show,
         terrain,
         hide: () => {

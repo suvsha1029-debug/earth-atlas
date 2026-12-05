@@ -55,8 +55,9 @@ const studioBridge = (() => {
             frame.title = 'Three-dimensional terrain editor';
             frame.selection = selection;
             frame.countryCatalog = countries;
+            frame.placeLookup = surfaceProbe.lookupPlaces;
             frame.publish = publish;
-            frame.src = './terraform.html?v=kernel1';
+            frame.src = './terraform.html?v=places1';
             dialog.replaceChildren(frame);
             key = id;
         }
