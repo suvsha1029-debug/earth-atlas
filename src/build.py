@@ -40,8 +40,15 @@ def brand(template):
     favicon='data:image/svg+xml;base64,'+b64encode(svg.encode()).decode()
     template=template.replace('@@favicon@@',f'<link rel="icon" type="image/svg+xml" href="{favicon}">')
     for key,identifier,label in [('globe','status','Loading globe and tools'),('studio','loading','Loading 3D terrain and tools')]:
+        if f'@@{key}-loading@@' not in template:
+            continue
+        symbol=f'<div class="boot-symbol">{inline}</div>'
+        if key=='studio':
+            symbol=('<div class="studio-seal" aria-hidden="true">'+read('studio-seal.svg')+
+                    '</div><div class="seal-caption" aria-hidden="true">Terrain Studio</div>')
+            template=template.replace('@@studio-loader-css@@',read('studio-loader.css'))
         back='<button data-return hidden>Back to globe</button>' if key=='studio' else ''
-        template=template.replace(f'@@{key}-loading@@',f'<div id="{identifier}" class="boot-screen" role="status" aria-label="{label}"><div class="boot-symbol">{inline}</div><div class="boot-error" hidden><span></span><div><button>Retry</button>{back}</div></div></div>')
+        template=template.replace(f'@@{key}-loading@@',f'<div id="{identifier}" class="boot-screen" role="status" aria-label="{label}">{symbol}<div class="boot-error" hidden><span></span><div><button>Retry</button>{back}</div></div></div>')
     return template
 html=brand(read('atlas.html'))
 assets['terrain']=data_url(root/'terrain.jpg')
