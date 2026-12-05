@@ -61,7 +61,7 @@ const studioBridge = (() => {
             frame.countryCatalog = countries;
             frame.placeLookup = surfaceProbe.lookupPlaces;
             frame.publish = publish;
-            frame.src = './terraform.html?v=monthly1';
+            frame.src = './terraform.html?v=soi2';
             dialog.replaceChildren(frame);
             key = id;
         }

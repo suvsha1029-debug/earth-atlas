@@ -29,6 +29,38 @@ export async function loadElevation() {
         );
     };
 }
+// Index exact packed edges by latitude. Antialiased display pixels must never
+// decide which country's elevation and climate statistics include a border cell.
+export function vectorInside(region) {
+    const { span, tall, west, north, precision = 10000 } = region;
+    const bins = Array.from({ length: 2048 }, () => []);
+    const bucket = y => Math.max(0, Math.min(2047, Math.floor((north-y/precision)*2048/tall)));
+    function edge(x,y,a,b) {
+        if (y===b) return;
+        const low=bucket(Math.max(y,b)), high=bucket(Math.min(y,b));
+        for(let k=low;k<=high;k++) bins[k].push(x,y,a,b);
+    }
+    for(const ring of region.rings) {
+        let x=ring[0], y=ring[1];
+        for(let i=2;i<ring.length;i+=2) {
+            const a=x+ring[i], b=y+ring[i+1];
+            edge(x,y,a,b);
+            x=a; y=b;
+        }
+        edge(x,y,ring[0],ring[1]);
+    }
+    return (u,v)=>{
+        if(!(u>=0 && u<=1 && v>=0 && v<=1)) return false;
+        const x=(west+u*span)*precision, y=(north-v*tall)*precision;
+        const edges=bins[bucket(y)];
+        let hit=false;
+        for(let i=0;i<edges.length;i+=4){
+            const a=edges[i], b=edges[i+1], c=edges[i+2], d=edges[i+3];
+            if((b>y)!==(d>y) && x<a+(c-a)*(y-b)/(d-b)) hit=!hit;
+        }
+        return hit;
+    };
+}
 export function makeField(region, dem) {
     const { span, tall, west, north, anchor } = region,
         precision = region.precision || 10000;
@@ -78,7 +110,7 @@ export function makeField(region, dem) {
     ctx.fillStyle = 'white';
     ctx.fill(path, 'evenodd');
     const pixels = ctx.getImageData(0, 0, mask.width, mask.height).data;
-    const inside = (u, v) =>
+    const inside = region.name==='India' || region.excludesIndia ? vectorInside(region) : (u, v) =>
         u >= 0 &&
         v >= 0 &&
         u <= 1 &&

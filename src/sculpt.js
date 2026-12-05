@@ -1,7 +1,7 @@
 import { climateJobs } from './climate-jobs.js?v=monthly1';
 import { loadNormals, patchFor, point, cellPosition } from './monthly-response.js';
 import * as T from './vendor/three.module.min.js';
-import { makeField, loadElevation, stroke, restore, copyTerrain, limit } from './sculpt-model.js?v=kernel1';
+import { makeField, loadElevation, stroke, restore, copyTerrain, limit } from './sculpt-model.js?v=soi2';
 import { createGlobeLayer } from './sculpt-globe.js?v=monthly1';
 import { terrainLighting, makeTerrain, scales, difference } from './sculpt-terrain.js?v=monthly1';
 import { createWeather, createSwapFlight } from './sculpt-effects.js?v=monthly1';
@@ -521,10 +521,10 @@ async function start() {
             $(id).setAttribute('aria-pressed', i === active);
         }
         $('boundary-credit').replaceChildren();
-        if (codes().includes('IND')) {
+        if (worldFields().some(({code})=>code==='IND'||countries[code].excludesIndia)) {
             const a = document.createElement('a');
             a.href = 'https://surveyofindia.gov.in/pages/outline-maps-of-india';
-            a.textContent = 'Source: Survey of India, Government of India';
+            a.textContent = 'India boundary · Survey of India, Government of India';
             a.target = '_blank';
             a.rel = 'noopener';
             $('boundary-credit').append(a);

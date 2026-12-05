@@ -484,18 +484,26 @@ const workbench = (() => {
         const code = $('studio-region').value,
             r = countries[code];
         if (!r) return;
-        if (code !== selectedCode) {
-            selectedCode = code;
+        // Skip only subpixel movements. Fixed vertex strides cut across bends
+        // and erase long sections where the source has uneven vertex spacing.
+        const precision = r.precision || 10000;
+        const step = 2 ** Math.floor(Math.log2(.3 * (v.d-1) / v.f * 180 / Math.PI * precision));
+        const key = code + '/' + step;
+        if (key !== selectedCode) {
+            selectedCode = key;
             sourceLines = r.rings.map((ring) => {
                 let x = 0,
                     y = 0;
-                const points = [],
-                    skip = Math.max(1, Math.floor(ring.length / 1400));
+                const points = [];
+                let lastX, lastY;
                 for (let i = 0; i < ring.length; i += 2) {
                     x += ring[i];
                     y += ring[i + 1];
-                    if ((i / 2) % skip === 0)
-                        points.push(basis(y / (r.precision || 10000), x / (r.precision || 10000)).n);
+                    if (i<6 || i===ring.length-2 || Math.abs(x-lastX)+Math.abs(y-lastY)>=step) {
+                        points.push(basis(y/precision, x/precision).n);
+                        lastX=x;
+                        lastY=y;
+                    }
                 }
                 return points;
             });
