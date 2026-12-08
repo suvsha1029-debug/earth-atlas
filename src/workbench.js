@@ -211,7 +211,13 @@ const workbench = (() => {
         probeDirty = false,
         probeVersion = 0,
         lastProbe = -Infinity;
-    function hideProbe() {
+    const probeBox = $('surface-probe');
+    function hideProbe(event) {
+        if (event?.type === 'pointerleave' && probeBox.contains(event.relatedTarget)) {
+            cursor = null;
+            probeDirty = false;
+            return;
+        }
         cursor = null;
         probeVersion++;
         surfaceProbe.hide();
@@ -223,6 +229,9 @@ const workbench = (() => {
     });
     for (const event of ['pointerleave', 'pointerdown', 'pointercancel'])
         canvas.addEventListener(event, hideProbe);
+    probeBox.addEventListener('pointerleave', (e) => {
+        if (!probeBox.classList.contains('probe-dragging') && e.relatedTarget !== canvas) hideProbe();
+    });
     window.addEventListener('blur', hideProbe);
     function probe(now) {
         if (!cursor || !probeDirty || now - lastProbe < 80) return;

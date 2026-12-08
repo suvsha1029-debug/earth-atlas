@@ -14,7 +14,18 @@
         <link rel="stylesheet" href="./src/sculpt.css?v=bench1" />
         <style>/* Inline in each entry document so the mark can paint before application scripts. */
 #surface-probe{pointer-events:none;width:max-content;max-width:96vw;box-sizing:border-box;margin:8px 0;padding:8px 12px;background:#21171c;color:#f2ece3;border:1px solid #5e4f51;border-left:2px solid #cbae79;font:12px/1.45 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-main>#surface-probe{position:absolute;z-index:3;bottom:45px;left:50%;transform:translateX(-50%)}
+main>#surface-probe{pointer-events:auto;position:absolute;z-index:3;bottom:45px;left:50%;transform:translateX(-50%)}
+main>#surface-probe.probe-placed{max-height:calc(100% - 8px);overflow:auto;overscroll-behavior:contain;margin:0;bottom:auto;transform:none;z-index:5}
+.probe-bar{display:flex;align-items:center;gap:4px}
+#surface-probe .probe-grip,#surface-probe .probe-reset{border:0;background:transparent;color:#e6c797;padding:2px 0;font:inherit;min-height:24px}
+#surface-probe .probe-grip{display:flex;align-items:center;gap:7px;flex:1;text-align:left;cursor:grab;touch-action:none}
+.probe-grip::before{content:'⠿';font:16px/1 sans-serif;color:#cbae79}
+#surface-probe.probe-dragging .probe-grip{cursor:grabbing}
+#surface-probe .probe-reset{display:none;min-width:26px;cursor:pointer}
+#surface-probe.probe-placed .probe-reset{display:block}
+#surface-probe .probe-bar button:focus-visible{outline:2px solid #e6c797}
+.probe-idle-label,#surface-probe.probe-idle .probe-grip strong,#surface-probe.probe-idle .probe-places,#surface-probe.probe-idle table{display:none}
+.probe-idle .probe-idle-label{display:inline}
 #surface-probe strong{color:#e6c797}#surface-probe table{width:100%;border-collapse:collapse;margin-top:3px}
 #surface-probe .probe-places{white-space:pre-line;max-width:min(340px,85vw);font-weight:600;line-height:1.35;margin:3px 0 5px}
 #surface-probe th{text-align:left;font-weight:400;color:#c7bcb6}#surface-probe td{text-align:right;padding-left:14px}
@@ -756,7 +767,7 @@ svg.crimson-emblem { --ink: #f2e6d5; --accent: #e34b50; --hot: #ff8c82; --face: 
     return { begin, finish, fail };
 })();
 </script>
-        <script src="./src/surface-probe.js?v=a3faf4bf72"></script>
+        <script src="./src/surface-probe.js?v=29fb1e0097"></script>
         <script type="module" src="./src/sculpt.js?v=c66ffe2fb1"></script>
     </body>
 </html>
